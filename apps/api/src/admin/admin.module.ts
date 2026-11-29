@@ -13,11 +13,12 @@ import { AdminController } from './admin.controller';
 import { VehicleController, CampaignController, WinnerStoryController } from './public.controller';
 import { ReferralLinkController } from './referral-link.controller';
 import { R2Service } from '../common/r2.service';
+import { FirebaseService } from '../common/firebase.service';
 
 @Module({
   imports: [ScheduleModule.forRoot(), PrismaModule, NotificationModule],
   controllers: [AdminController, VehicleController, CampaignController, WinnerStoryController, ReferralLinkController],
-  providers: [AdminService, AuditService, VehicleService, CampaignService, WinnerStoryService, FraudService, ReferralLinkService, R2Service],
+  providers: [AdminService, AuditService, VehicleService, CampaignService, WinnerStoryService, FraudService, ReferralLinkService, R2Service, FirebaseService],
   exports: [AuditService, FraudService, ReferralLinkService, R2Service],
 })
 export class AdminModule {}

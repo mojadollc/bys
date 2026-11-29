@@ -21,6 +21,6 @@ import { FirebaseService } from '../common/firebase.service';
   ],
   controllers: [AuthController],
   providers: [AuthService, JwtStrategy, FirebaseService],
-  exports: [JwtModule, PassportModule, AuthService],
+  exports: [JwtModule, PassportModule, AuthService, FirebaseService],
 })
 export class AuthModule {}

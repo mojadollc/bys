@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowLeft, Shield, Trophy, Users, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, Shield, Trophy, Users } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { Raffle } from '@bys/types';
 import type { ApiVehicle } from '@/lib/types/api';
@@ -157,42 +157,10 @@ export default async function RaffleDetailPage({ params }: { params: { id: strin
           <SlotGridSection
             raffleId={raffle.id}
             ticketPrice={Number(raffle.ticketPrice)}
+            mechanics={raffle.mechanics}
           />
         </Section>
       )}
-
-      {/* Draw Mechanics */}
-      {raffle.mechanics?.length ? (
-        <Section>
-          <div className="max-w-3xl mx-auto">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="w-10 h-10 rounded-xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center flex-shrink-0">
-                <CheckCircle2 className="w-5 h-5 text-brand-500" />
-              </div>
-              <div>
-                <p className="text-brand-500 text-xs font-semibold uppercase tracking-widest">How It Works</p>
-                <h2 className="text-2xl font-bold text-white">Draw Mechanics</h2>
-              </div>
-            </div>
-            <div className="space-y-0">
-              {raffle.mechanics.map((m, i, arr) => (
-                <div key={m.step} className="flex gap-4">
-                  <div className="flex flex-col items-center">
-                    <div className="w-9 h-9 rounded-xl bg-brand-500/10 border border-brand-500/30 flex items-center justify-center flex-shrink-0">
-                      <span className="text-brand-500 font-black text-xs font-mono">{m.step}</span>
-                    </div>
-                    {i < arr.length - 1 && <div className="w-px flex-1 bg-dark-600 my-1" />}
-                  </div>
-                  <div className="pb-6">
-                    <h4 className="text-white font-semibold mb-1">{m.title}</h4>
-                    <p className="text-dark-100 text-sm leading-relaxed">{m.description}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </Section>
-      ) : null}
     </>
   );
 }

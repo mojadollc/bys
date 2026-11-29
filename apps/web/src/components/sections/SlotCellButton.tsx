@@ -78,17 +78,17 @@ export function SlotCellButton({ cell, inCart, onClick, disabled, ticketPrice }:
         <span className={cn('w-1.5 h-1.5 rounded-full', isMine ? STATE_DOT.MINE : STATE_DOT[cell.state])} />
       </button>
 
-      {/* Hover tooltip */}
+      {/* Hover tooltip — rendered above, pointer-events-none so clicks pass through to button */}
       {hover && (isAvailable || isMine) && (
-        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 z-50 pointer-events-none">
-          <div className="bg-dark-700 border border-dark-500 rounded-lg px-2.5 py-1.5 whitespace-nowrap shadow-lg">
+        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 z-50 pointer-events-none select-none">
+          <div className="bg-dark-900/95 border border-dark-500 rounded-lg px-2.5 py-1.5 whitespace-nowrap shadow-xl">
             <p className="text-white text-[10px] font-bold">#{cell.slotNumber}</p>
             <p className="text-dark-200 text-[9px]">{formatPrice(ticketPrice)}</p>
-            <p className={cn('text-[9px] font-medium mt-0.5', isMine ? 'text-red-400' : 'text-brand-400')}>
-              {isMine ? '✕ Remove' : '+ Add to cart'}
+            <p className={cn('text-[9px] font-semibold mt-0.5', isMine ? 'text-red-400' : 'text-brand-400')}>
+              {isMine ? '✕ Remove from cart' : '+ Add to cart'}
             </p>
           </div>
-          <div className="w-2 h-2 bg-dark-700 border-r border-b border-dark-500 rotate-45 mx-auto -mt-1" />
+          <div className="w-2 h-2 bg-dark-900/95 border-r border-b border-dark-500 rotate-45 mx-auto -mt-1" />
         </div>
       )}
     </div>

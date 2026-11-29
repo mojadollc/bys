@@ -20,6 +20,7 @@ import { WinnerStoryService, CreateWinnerStoryDto, UpdateWinnerStoryDto } from '
 import { FraudService } from './fraud.service';
 import { ReferralLinkService } from './referral-link.service';
 import { R2Service } from '../common/r2.service';
+import { FirebaseService } from '../common/firebase.service';
 import type { AuditContext } from './audit.service';
 
 class ChangeRoleDto {
@@ -59,6 +60,7 @@ export class AdminController {
     private referralLinks: ReferralLinkService,
     private r2: R2Service,
     private winnerStories: WinnerStoryService,
+    private firebase: FirebaseService,
   ) {}
 
   // ── Env vars ──────────────────────────────────────────────────────────────────
@@ -80,16 +82,34 @@ export class AdminController {
 
   @Post('env') @HttpCode(200)
   saveEnv(@Body() body: Record<string, string>) {
-    const envPath = join(process.cwd(), '../../.env');
-    const fallback = join(process.cwd(), '.env');
-    const target = existsSync(envPath) ? envPath : fallback;
+    // Apply to process.env immediately so services pick up values without restart
+    for (const [key, value] of Object.entries(body)) {
+      if (value) process.env[key] = value;
+    }
+
+    // Persist to .env file — try monorepo root first, then container root
+    const candidates = [
+      '/opt/bys/.env',
+      join(process.cwd(), '../../.env'),
+      join(process.cwd(), '.env'),
+    ];
+    const target = candidates.find((p) => existsSync(p)) ?? candidates[candidates.length - 1]!;
     let content = existsSync(target) ? readFileSync(target, 'utf8') : '';
     for (const [key, value] of Object.entries(body)) {
-      const line = `${key}=${value.includes('\n') ? `"${value}"` : value}`;
+      if (!value) continue;
+      const escaped = value.includes('\n') ? `"${value.replace(/"/g, '\\"')}"` : value;
+      const line = `${key}=${escaped}`;
       const regex = new RegExp(`^${key}=.*$`, 'm');
       content = regex.test(content) ? content.replace(regex, line) : content + `\n${line}`;
     }
     writeFileSync(target, content.trim() + '\n', 'utf8');
+
+    // Re-initialise Firebase Admin SDK in-process if its keys were updated
+    const firebaseKeys = ['FIREBASE_PROJECT_ID', 'FIREBASE_CLIENT_EMAIL', 'FIREBASE_PRIVATE_KEY'];
+    if (firebaseKeys.some((k) => k in body && body[k])) {
+      this.firebase.tryInit();
+    }
+
     return { message: 'Saved.' };
   }
 

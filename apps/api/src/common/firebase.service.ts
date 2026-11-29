@@ -11,12 +11,17 @@ export class FirebaseService implements OnModuleInit {
   constructor(private config: ConfigService) {}
 
   onModuleInit() {
-    const projectId   = this.config.get<string>('FIREBASE_PROJECT_ID');
-    const clientEmail = this.config.get<string>('FIREBASE_CLIENT_EMAIL');
-    const privateKey  = this.config.get<string>('FIREBASE_PRIVATE_KEY')?.replace(/\\n/g, '\n');
+    this.tryInit();
+  }
+
+  tryInit() {
+    const projectId   = process.env['FIREBASE_PROJECT_ID'];
+    const clientEmail = process.env['FIREBASE_CLIENT_EMAIL'];
+    const privateKey  = process.env['FIREBASE_PRIVATE_KEY']?.replace(/\\n/g, '\n');
 
     if (!projectId || !clientEmail || !privateKey) {
       this.logger.warn('Firebase Admin not configured — OTP verification disabled');
+      this.app = null;
       return;
     }
 
@@ -24,6 +29,7 @@ export class FirebaseService implements OnModuleInit {
     this.app = existing.length
       ? existing[0]!
       : initializeApp({ credential: cert({ projectId, clientEmail, privateKey }) });
+    this.logger.log(`Firebase Admin initialised (project: ${projectId})`);
   }
 
   async verifyIdToken(idToken: string): Promise<DecodedIdToken> {

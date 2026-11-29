@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ShieldCheck, Hash, Search, XCircle, Loader2, CheckCircle2, ExternalLink, Download } from 'lucide-react';
 import Link from 'next/link';
@@ -11,7 +11,7 @@ interface SnapshotResult {
   result: PublicDrawResult | null;
 }
 
-export default function VerifyPage() {
+function VerifyContent() {
   const searchParams = useSearchParams();
 
   const [raffleId, setRaffleId] = useState(() => searchParams.get('raffleId') ?? '');
@@ -251,5 +251,13 @@ export default function VerifyPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function VerifyPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-dark-900 pt-[var(--nav-height)]" />}>
+      <VerifyContent />
+    </Suspense>
   );
 }

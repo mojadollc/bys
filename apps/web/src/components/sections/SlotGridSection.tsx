@@ -68,7 +68,7 @@ export function SlotGridSection({ raffleId, ticketPrice, mechanics }: SlotGridSe
           />
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-4 lg:sticky lg:top-[calc(var(--nav-height)+1rem)] lg:self-start lg:max-h-[calc(100vh-var(--nav-height)-2rem)] lg:overflow-y-auto">
           <ReservationPanel
             raffleId={raffleId}
             cart={cart}

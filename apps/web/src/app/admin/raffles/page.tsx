@@ -77,23 +77,6 @@ function ImageUploadButton({
   );
 }
 
-interface Mechanic { step: string; title: string; description: string; }
-interface Prize { tier: string; label: string; description: string; imageUrl: string; }
-
-const TIER_META: Record<string, { label: string; color: string }> = {
-  grand:      { label: 'Grand Prize', color: 'text-yellow-500' },
-  '1st':      { label: '1st Prize',   color: 'text-slate-400' },
-  '2nd':      { label: '2nd Prize',   color: 'text-amber-600' },
-  '3rd':      { label: '3rd Prize',   color: 'text-slate-500' },
-  consolation:{ label: 'Consolation', color: 'text-slate-400' },
-};
-
-const DEFAULT_PRIZES: Prize[] = [
-  { tier: 'grand', label: '', description: '', imageUrl: '' },
-  { tier: '1st',   label: '', description: '', imageUrl: '' },
-  { tier: '2nd',   label: '', description: '', imageUrl: '' },
-];
-
 interface Raffle {
   id: string; title: string; description: string; prizeDescription: string;
   ticketPrice: number; maxTickets: number; soldTickets: number;

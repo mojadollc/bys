@@ -6,6 +6,7 @@ import { AuthProvider } from '@/context/AuthContext';
 import { PWAProvider, PWAInstallBanner } from '@/components/pwa/PWAProvider';
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') ?? 'https://bys.beegoo.app'),
   title: { default: 'BYS — Win Your Dream Car', template: '%s | BYS Raffle' },
   description: "Build Your Success. The world's most trusted luxury vehicle raffle platform. Licensed, audited, and transparent.",
   keywords: ['raffle', 'luxury car', 'win a car', 'BYS', 'vehicle raffle', 'supercar'],

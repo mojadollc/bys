@@ -62,6 +62,9 @@ enum AuditAction {
   CAMPAIGN_CREATED
   CAMPAIGN_UPDATED
   CAMPAIGN_DELETED
+  EVENT_CREATED
+  EVENT_UPDATED
+  EVENT_DELETED
   ORDER_REFUNDED
   REWARD_CREDITED
   REWARD_DEBITED
@@ -514,6 +517,43 @@ model Vehicle {
 
   @@index([isActive])
   @@map("vehicles")
+}
+
+// ─── Site Event ──────────────────────────────────────────────────────────────
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+}
+
+enum EventCategory {
+  SHOWCASE
+  DRAW
+  VIP
+  COMMUNITY
+  OTHER
+}
+
+model SiteEvent {
+  id              String        @id @default(uuid())
+  title           String
+  description     String
+  category        EventCategory @default(OTHER)
+  status          EventStatus   @default(DRAFT)
+  isFeatured      Boolean       @default(false)
+  imageUrl        String        @default("")
+  location        String
+  address         String        @default("")
+  date            DateTime
+  time            String        @default("")
+  registrationUrl String        @default("")
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([status])
+  @@index([date])
+  @@map("site_events")
 }
 
 // ─── Campaign ─────────────────────────────────────────────────────────────────

@@ -6,7 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import {
   LayoutDashboard, Users, ShoppingBag, Car, Megaphone,
   AlertTriangle, ScrollText, LogOut, Shield, Radio,
-  Settings, Tag, BookOpen, Menu, X, ChevronRight,
+  Settings, Tag, BookOpen, Menu, X, ChevronRight, CalendarDays,
 } from 'lucide-react';
 import { Loader2 } from 'lucide-react';
 
@@ -25,6 +25,7 @@ const NAV_GROUPS = [
       { href: '/admin/raffles',   icon: Tag,             label: 'Raffles' },
       { href: '/admin/vehicles',  icon: Car,             label: 'Vehicles' },
       { href: '/admin/campaigns', icon: Megaphone,       label: 'Campaigns' },
+      { href: '/admin/events',    icon: CalendarDays,    label: 'Events' },
     ],
   },
   {

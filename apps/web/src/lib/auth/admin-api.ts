@@ -72,6 +72,12 @@ export const adminApi = {
 
   listReferralLinks: () => adminFetch<ReferralLinkAdmin[]>('/admin/referral-links'),
 
+  // ── Events ───────────────────────────────────────────────────────────────────────────────
+  listAdminEvents:  () => adminFetch<SiteEvent[]>('/admin/events'),
+  createEvent:      (data: Partial<SiteEvent>) => adminFetch<SiteEvent>('/admin/events', { method: 'POST', body: JSON.stringify(data) }),
+  updateEvent:      (id: string, data: Partial<SiteEvent>) => adminFetch<SiteEvent>(`/admin/events/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  deleteEvent:      (id: string) => adminFetch(`/admin/events/${id}`, { method: 'DELETE' }),
+
   // ── Arena admin ───────────────────────────────────────────────────────────────────
 
   deleteDrawEvent: (id: string) =>
@@ -179,6 +185,23 @@ export interface ReferralLinkAdmin {
   id: string; userId: string; slug: string; clicks: number; conversions: number;
   url: string; createdAt: string;
   user?: { id: string; name: string; email: string };
+}
+
+export interface SiteEvent {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  status: string;
+  isFeatured: boolean;
+  imageUrl: string;
+  location: string;
+  address: string;
+  date: string;
+  time: string;
+  registrationUrl: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface AdminDrawEvent {

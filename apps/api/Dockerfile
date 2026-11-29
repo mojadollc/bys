@@ -13,7 +13,6 @@ RUN npm ci
 
 FROM installer AS builder
 COPY --from=pruner /app/out/full/ .
-# Copy root tsconfig.base.json — turbo prune does not include it
 COPY --from=pruner /app/tsconfig.base.json ./tsconfig.base.json
 RUN npx prisma generate --schema=apps/api/prisma/schema.prisma
 RUN turbo run build --filter=@bys/api
@@ -24,6 +23,5 @@ ENV NODE_ENV=production
 COPY --from=builder /app/apps/api/dist ./dist
 COPY --from=builder /app/apps/api/prisma ./prisma
 COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/apps/api/node_modules ./apps/api/node_modules
 EXPOSE 3001
 CMD ["sh", "-c", "npx prisma migrate deploy --schema=./prisma/schema.prisma && node dist/main"]

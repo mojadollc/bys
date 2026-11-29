@@ -43,7 +43,7 @@ export default function AdminRafflesPage() {
   function openEdit(r: Raffle) {
     setForm({
       title: r.title, description: r.description, prizeDescription: r.prizeDescription,
-      ticketPrice: r.ticketPrice, maxTickets: r.maxTickets,
+      ticketPrice: Number(r.ticketPrice), maxTickets: Number(r.maxTickets),
       drawDate: r.drawDate ? r.drawDate.slice(0, 16) : '',
       status: r.status,
     });
@@ -62,7 +62,12 @@ export default function AdminRafflesPage() {
     e.preventDefault();
     setSaving(true);
     try {
-      const payload = { ...form, drawDate: new Date(form.drawDate).toISOString() };
+      const payload = {
+        ...form,
+        ticketPrice: Number(form.ticketPrice),
+        maxTickets: Number(form.maxTickets),
+        drawDate: new Date(form.drawDate).toISOString(),
+      };
       if (modal.editing) await adminApi.updateRaffle(modal.editing.id, payload);
       else await adminApi.createRaffle(payload);
       closeModal();

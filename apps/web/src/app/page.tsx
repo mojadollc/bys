@@ -6,7 +6,7 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { api } from '@/lib/api';
 import type { Raffle } from '@bys/types';
 import type { ApiVehicle } from '@/lib/types/api';
-import { TESTIMONIALS, TRUST_STATS } from '@/lib/data/content';
+import { TESTIMONIALS } from '@/lib/data/content';
 
 export const dynamic = 'force-dynamic';
 
@@ -132,22 +132,6 @@ export default async function HomePage() {
       </section>
 
       {/* ── STATS STRIP ──────────────────────────────────────────────────── */}
-      <div className="bg-dark-800 border-y border-dark-500">
-        <div className="container-bys py-8">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-            {TRUST_STATS.map(({ icon, value, label }) => (
-              <div key={label} className="flex items-center gap-4">
-                <span className="text-3xl">{icon}</span>
-                <div>
-                  <p className="text-white font-black text-2xl leading-none">{value}</p>
-                  <p className="text-dark-300 text-xs mt-0.5">{label}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
       {/* ── ACTIVE RAFFLES ───────────────────────────────────────────────── */}
       {activeRaffles.length > 0 && (
         <section className="bg-dark-900 py-20">

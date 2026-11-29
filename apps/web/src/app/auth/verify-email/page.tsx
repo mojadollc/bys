@@ -1,11 +1,6 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Mail, CheckCircle2, Loader2, ArrowRight } from 'lucide-react';
-import {
-  sendSignInLinkToEmail, isSignInWithEmailLink,
-  signInWithEmailLink, type ActionCodeSettings,
-} from 'firebase/auth';
-import { auth } from '@/lib/firebase';
 import { authApi } from '@/lib/auth/api';
 import { useAuth } from '@/context/AuthContext';
 import Link from 'next/link';
@@ -14,49 +9,68 @@ type Step = 'send' | 'sent' | 'verifying' | 'done' | 'error';
 
 export default function VerifyEmailPage() {
   const { user, refreshUser } = useAuth();
-  const [step, setStep]       = useState<Step>(() => {
-    if (typeof window !== 'undefined' && isSignInWithEmailLink(auth, window.location.href)) return 'verifying';
-    return 'send';
-  });
-  const [error, setError]     = useState('');
+  const [step, setStep]   = useState<Step>('send');
+  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // Auto-complete if page loaded with the email link
-  if (step === 'verifying' && !loading) {
-    setLoading(true);
-    const email = user?.email ?? window.localStorage.getItem('bys_verify_email') ?? '';
-    signInWithEmailLink(auth, email, window.location.href)
-      .then(async (result) => {
+  // Check on mount if this is a Firebase email-link callback
+  useEffect(() => {
+    async function tryComplete() {
+      // Dynamically import so the page doesn't crash if Firebase isn't configured
+      let isLink = false;
+      try {
+        const { isSignInWithEmailLink } = await import('firebase/auth');
+        const { auth } = await import('@/lib/firebase');
+        if (!auth) return;
+        isLink = isSignInWithEmailLink(auth, window.location.href);
+      } catch { return; }
+
+      if (!isLink) return;
+
+      setStep('verifying');
+      setLoading(true);
+      try {
+        const { signInWithEmailLink } = await import('firebase/auth');
+        const { auth } = await import('@/lib/firebase');
+        const email = user?.email ?? window.localStorage.getItem('bys_verify_email') ?? '';
+        if (!email) { setError('Could not determine email address. Please try again.'); setStep('error'); return; }
+        const result = await signInWithEmailLink(auth, email, window.location.href);
         const idToken = await result.user.getIdToken();
         await authApi.verifyFirebaseEmail(idToken);
         await refreshUser();
         window.localStorage.removeItem('bys_verify_email');
         setStep('done');
-      })
-      .catch((err: Error) => { setError(err.message); setStep('error'); })
-      .finally(() => setLoading(false));
-  }
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : 'Verification failed');
+        setStep('error');
+      } finally { setLoading(false); }
+    }
+    tryComplete();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function handleSendLink() {
     if (!user?.email) return;
     setLoading(true);
     setError('');
     try {
-      const actionCodeSettings: ActionCodeSettings = {
+      const { sendSignInLinkToEmail } = await import('firebase/auth');
+      const { auth } = await import('@/lib/firebase');
+      if (!auth) throw new Error('Firebase is not configured. Contact the administrator.');
+      await sendSignInLinkToEmail(auth, user.email, {
         url: `${window.location.origin}/auth/verify-email`,
         handleCodeInApp: true,
-      };
-      await sendSignInLinkToEmail(auth, user.email, actionCodeSettings);
+      });
       window.localStorage.setItem('bys_verify_email', user.email);
       setStep('sent');
-    } catch (err: Error | unknown) {
+    } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to send link');
     } finally { setLoading(false); }
   }
 
   return (
     <div className="card p-8 text-center max-w-md mx-auto">
-      {step === 'send' && (
+      {(step === 'send' || step === 'sent') && step === 'send' && (
         <>
           <div className="w-16 h-16 rounded-2xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center mx-auto mb-5">
             <Mail className="w-8 h-8 text-brand-500" />
@@ -85,12 +99,14 @@ export default function VerifyEmailPage() {
             Click the link in the email to verify your account.
           </p>
           <p className="text-dark-300 text-xs">Didn't receive it?{' '}
-            <button onClick={handleSendLink} className="text-brand-400 hover:text-brand-300 underline">Resend</button>
+            <button onClick={handleSendLink} disabled={loading} className="text-brand-400 hover:text-brand-300 underline">
+              {loading ? 'Sending…' : 'Resend'}
+            </button>
           </p>
         </>
       )}
 
-      {(step === 'verifying' || loading) && (
+      {(step === 'verifying' || (step === 'send' && loading)) && (
         <>
           <Loader2 className="w-12 h-12 text-brand-500 mx-auto mb-4 animate-spin" />
           <h2 className="text-xl font-bold text-white">Verifying your email…</h2>

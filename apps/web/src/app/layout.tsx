@@ -3,6 +3,7 @@ import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
 import { PWAProvider, PWAInstallBanner } from '@/components/pwa/PWAProvider';
 import { RootShell } from '@/components/layout/RootShell';
+import { ChristmasOverlay } from '@/components/ui/ChristmasOverlay';
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') ?? 'https://bys.beegoo.app'),
@@ -51,6 +52,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="bg-dark-900 text-white font-sans antialiased">
         <AuthProvider>
           <PWAProvider />
+          <ChristmasOverlay />
           <RootShell>{children}</RootShell>
           <PWAInstallBanner />
         </AuthProvider>

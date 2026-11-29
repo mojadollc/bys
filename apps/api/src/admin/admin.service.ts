@@ -71,13 +71,55 @@ export class AdminService {
       where: { id },
       select: {
         ...SAFE_USER,
-        orders:   { select: { id: true, status: true, amountCents: true, createdAt: true }, take: 10, orderBy: { createdAt: 'desc' } },
-        rewards:  { select: { id: true, type: true, points: true, description: true, createdAt: true }, take: 10, orderBy: { createdAt: 'desc' } },
-        fraudFlags: { select: { id: true, reason: true, status: true, createdAt: true }, take: 5 },
+        orders: {
+          select: {
+            id: true, status: true, amountCents: true, slotNumber: true,
+            createdAt: true, paidAt: true,
+            raffle: { select: { id: true, title: true, prizeDescription: true } },
+          },
+          orderBy: { createdAt: 'desc' },
+        },
+        tickets: {
+          select: {
+            id: true, ticketNumber: true, status: true, purchasedAt: true, createdAt: true,
+            raffle: { select: { id: true, title: true, status: true, drawDate: true, prizeDescription: true } },
+          },
+          orderBy: { createdAt: 'desc' },
+        },
+        slotReservations: {
+          where: { state: { in: ['RESERVED', 'CONFIRMED'] } },
+          select: { slotNumber: true, state: true, createdAt: true, expiresAt: true,
+            raffle: { select: { id: true, title: true } } },
+          orderBy: { createdAt: 'desc' },
+          take: 20,
+        },
+        rewards:    { select: { id: true, type: true, points: true, description: true, createdAt: true }, orderBy: { createdAt: 'desc' }, take: 20 },
+        fraudFlags: { select: { id: true, reason: true, status: true, createdAt: true }, orderBy: { createdAt: 'desc' }, take: 10 },
+        referralsMade: { select: { id: true, createdAt: true, referred: { select: { id: true, name: true, email: true } } }, take: 20 },
       },
     });
     if (!user) throw new NotFoundException('User not found');
-    return user;
+
+    // Last known IP from audit logs (any action by or targeting this user)
+    const lastAudit = await this.prisma.auditLog.findFirst({
+      where: { OR: [{ adminId: id }, { targetId: id }] },
+      select: { ipAddress: true, createdAt: true },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    // Order stats
+    const orderStats = await this.prisma.order.groupBy({
+      by: ['status'], where: { userId: id }, _count: true, _sum: { amountCents: true },
+    });
+
+    return {
+      ...user,
+      lastIp: lastAudit?.ipAddress ?? null,
+      lastSeenAt: lastAudit?.createdAt ?? null,
+      orderStats: Object.fromEntries(orderStats.map((r) => [r.status, { count: r._count, totalCents: r._sum.amountCents ?? 0 }])),
+      totalSpentCents: orderStats.filter((r) => r.status === 'PAID').reduce((s, r) => s + (r._sum.amountCents ?? 0), 0),
+      totalTickets: (user as { tickets: unknown[] }).tickets.length,
+    };
   }
 
   async changeUserRole(targetId: string, role: 'USER' | 'ADMIN', ctx: AuditContext) {

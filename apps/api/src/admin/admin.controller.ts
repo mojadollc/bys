@@ -181,6 +181,19 @@ export class AdminController {
 
   @Get('users/:id') getUser(@Param('id') id: string) { return this.admin.getUser(id); }
 
+  @Get('users/:id/ip-location')
+  async getIpLocation(@Param('id') id: string) {
+    const user = await this.admin.getUser(id);
+    const ip = (user as { lastIp?: string | null }).lastIp;
+    if (!ip) return { ip: null, location: null };
+    try {
+      const res = await fetch(`http://ip-api.com/json/${ip}?fields=status,country,regionName,city,lat,lon,isp,query`);
+      const data = await res.json() as { status: string; country?: string; regionName?: string; city?: string; lat?: number; lon?: number; isp?: string; query?: string };
+      if (data.status !== 'success') return { ip, location: null };
+      return { ip, location: { country: data.country, region: data.regionName, city: data.city, lat: data.lat, lon: data.lon, isp: data.isp } };
+    } catch { return { ip, location: null }; }
+  }
+
   @Patch('users/:id/role')
   changeRole(@Param('id') id: string, @Body() dto: ChangeRoleDto, @CurrentUser() u: { id: string }, @Req() req: Request) {
     return this.admin.changeUserRole(id, dto.role, auditCtx(u, req));

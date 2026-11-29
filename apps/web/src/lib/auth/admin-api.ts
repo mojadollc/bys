@@ -71,7 +71,8 @@ export const adminApi = {
   getAudit:       (limit = 100, offset = 0) => adminFetch<AuditEntry[]>(`/admin/audit?limit=${limit}&offset=${offset}`),
 
   listUsers:      (search?: string) => adminFetch<AdminUser[]>(`/admin/users${search ? `?search=${encodeURIComponent(search)}` : ''}`),
-  getUser:        (id: string) => adminFetch<AdminUser>(`/admin/users/${id}`),
+  getUser:        (id: string) => adminFetch<AdminUserDetail>(`/admin/users/${id}`),
+  getIpLocation:  (id: string) => adminFetch<{ ip: string | null; location: IpLocation | null }>(`/admin/users/${id}/ip-location`),
   changeRole:     (id: string, role: 'USER' | 'ADMIN') => adminFetch(`/admin/users/${id}/role`, { method: 'PATCH', body: JSON.stringify({ role }) }),
   banUser:        (id: string) => adminFetch(`/admin/users/${id}/ban`, { method: 'POST' }),
   getLedger:      (id: string) => adminFetch<RewardEntry[]>(`/admin/users/${id}/rewards`),
@@ -169,6 +170,36 @@ export interface AdminUser {
   phone: string | null; isEmailVerified: boolean;
   referralCode: string; rewardPoints: number;
   createdAt: string; updatedAt: string;
+}
+
+export interface IpLocation {
+  country: string; region: string; city: string;
+  lat: number; lon: number; isp: string;
+}
+
+export interface AdminUserDetail extends AdminUser {
+  lastIp: string | null;
+  lastSeenAt: string | null;
+  totalSpentCents: number;
+  totalTickets: number;
+  orderStats: Record<string, { count: number; totalCents: number }>;
+  orders: Array<{
+    id: string; status: string; amountCents: number; slotNumber: number;
+    createdAt: string; paidAt: string | null;
+    raffle?: { id: string; title: string; prizeDescription: string };
+  }>;
+  tickets: Array<{
+    id: string; ticketNumber: number; status: string;
+    purchasedAt: string | null; createdAt: string;
+    raffle?: { id: string; title: string; status: string; drawDate: string; prizeDescription: string };
+  }>;
+  slotReservations: Array<{
+    slotNumber: number; state: string; createdAt: string; expiresAt: string;
+    raffle?: { id: string; title: string };
+  }>;
+  rewards: Array<{ id: string; type: string; points: number; description: string; createdAt: string }>;
+  fraudFlags: Array<{ id: string; reason: string; status: string; createdAt: string }>;
+  referralsMade: Array<{ id: string; createdAt: string; referred: { id: string; name: string; email: string } }>;
 }
 
 export interface AdminOrder {

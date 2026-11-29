@@ -169,9 +169,10 @@ export default function AdminCampaignsPage() {
             <div className="sm:col-span-2">
               <ImageUpload
                 folder="campaigns"
-                value={form.imageUrl}
-                onChange={(url) => setForm((f) => ({ ...f, imageUrl: url }))}
+                values={form.imageUrl ? [form.imageUrl] : []}
+                onChange={(urls) => setForm((f) => ({ ...f, imageUrl: urls[0] ?? '' }))}
                 label="Campaign Image"
+                max={1}
               />
             </div>
 

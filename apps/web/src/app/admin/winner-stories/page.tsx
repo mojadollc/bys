@@ -162,9 +162,11 @@ export default function AdminWinnerStoriesPage() {
                 className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition resize-none" />
             </div>
             <div className="sm:col-span-2">
-              <ImageUpload folder="winner-stories" value={form.imageUrl}
-                onChange={(url) => setForm((f) => ({ ...f, imageUrl: url }))}
-                label="Winner Photo" />
+              <ImageUpload folder="winner-stories"
+                values={form.imageUrl ? [form.imageUrl] : []}
+                onChange={(urls) => setForm((f) => ({ ...f, imageUrl: urls[0] ?? '' }))}
+                label="Winner Photo"
+                max={1} />
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">Sort Order</label>

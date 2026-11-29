@@ -17,7 +17,10 @@ export class FirebaseService implements OnModuleInit {
   async tryInit() {
     const projectId   = process.env['FIREBASE_PROJECT_ID'];
     const clientEmail = process.env['FIREBASE_CLIENT_EMAIL'];
-    const privateKey  = process.env['FIREBASE_PRIVATE_KEY']?.replace(/\\n/g, '\n');
+    // Support both real newlines and escaped \n from .env file
+    const privateKey  = process.env['FIREBASE_PRIVATE_KEY']
+      ?.replace(/\\n/g, '\n')
+      .replace(/^"|"$/g, ''); // strip surrounding quotes if dotenv didn't
 
     if (!projectId || !clientEmail || !privateKey) {
       this.logger.warn('Firebase Admin not configured — OTP verification disabled');
@@ -28,10 +31,17 @@ export class FirebaseService implements OnModuleInit {
     // Delete existing app so we can re-initialise with new credentials
     const existing = getApps();
     if (existing.length) {
-      await deleteApp(existing[0]!);
+      try { await deleteApp(existing[0]!); } catch { /* already deleted */ }
     }
-    this.app = initializeApp({ credential: cert({ projectId, clientEmail, privateKey }) });
-    this.logger.log(`Firebase Admin initialised (project: ${projectId})`);
+
+    try {
+      this.app = initializeApp({ credential: cert({ projectId, clientEmail, privateKey }) });
+      this.logger.log(`Firebase Admin initialised (project: ${projectId})`);
+    } catch (err) {
+      this.logger.error(`Firebase Admin init failed: ${err}`);
+      this.app = null;
+      throw err;
+    }
   }
 
   async verifyIdToken(idToken: string): Promise<DecodedIdToken> {

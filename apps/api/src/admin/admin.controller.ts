@@ -82,41 +82,53 @@ export class AdminController {
   }
 
   @Post('env') @HttpCode(200)
-  saveEnv(@Body() body: Record<string, string>) {
-    // Apply to process.env immediately so services pick up values without restart
-    for (const [key, value] of Object.entries(body)) {
-      if (value) process.env[key] = value;
-    }
+  async saveEnv(@Body() body: Record<string, string>) {
+    try {
+      // Apply to process.env immediately
+      for (const [key, value] of Object.entries(body)) {
+        if (value) process.env[key] = value;
+      }
 
-    // Persist to .env file — try monorepo root first, then container root
-    const candidates = [
-      '/opt/bys/.env',
-      join(process.cwd(), '../../.env'),
-      join(process.cwd(), '.env'),
-    ];
-    const target = candidates.find((p) => existsSync(p)) ?? candidates[0]!;
-    let content = existsSync(target) ? readFileSync(target, 'utf8') : '';
-    for (const [key, value] of Object.entries(body)) {
-      if (!value) continue;
-      // Always quote values that contain newlines or special chars so dotenv parses them correctly
-      const needsQuote = value.includes('\n') || value.includes('\\n') || value.includes('"') || value.includes('#');
-      const escaped = needsQuote
-        ? `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n')}"`
-        : value;
-      const line = `${key}=${escaped}`;
-      const regex = new RegExp(`^${key}=.*$`, 'm');
-      content = regex.test(content) ? content.replace(regex, line) : content + `\n${line}`;
-    }
-    writeFileSync(target, content.trim() + '\n', 'utf8');
-    this.logger.log(`Env vars saved to ${target}`);
+      // Persist to .env file
+      const candidates = [
+        '/opt/bys/.env',
+        join(process.cwd(), '../../.env'),
+        join(process.cwd(), '.env'),
+      ];
+      const target = candidates.find((p) => existsSync(p)) ?? candidates[0]!;
+      let lines = existsSync(target)
+        ? readFileSync(target, 'utf8').split('\n')
+        : [];
 
-    // Re-initialise Firebase Admin SDK in-process if its keys were updated
-    const firebaseKeys = ['FIREBASE_PROJECT_ID', 'FIREBASE_CLIENT_EMAIL', 'FIREBASE_PRIVATE_KEY'];
-    if (firebaseKeys.some((k) => k in body && body[k])) {
-      void this.firebase.tryInit();
-    }
+      for (const [key, value] of Object.entries(body)) {
+        if (!value) continue;
+        // Escape: backslashes first, then quotes, then collapse real newlines to \n
+        const safe = value
+          .replace(/\\/g, '\\\\')
+          .replace(/"/g, '\\"')
+          .replace(/\r?\n/g, '\\n');
+        const line = `${key}="${safe}"`;
+        const idx = lines.findIndex((l) => l.startsWith(`${key}=`));
+        if (idx >= 0) lines[idx] = line;
+        else lines.push(line);
+      }
 
-    return { message: 'Saved.' };
+      writeFileSync(target, lines.filter((l) => l !== undefined).join('\n').trimEnd() + '\n', 'utf8');
+      this.logger.log(`Env vars saved to ${target}`);
+
+      // Re-initialise Firebase Admin SDK in-process if its keys were updated
+      const firebaseKeys = ['FIREBASE_PROJECT_ID', 'FIREBASE_CLIENT_EMAIL', 'FIREBASE_PRIVATE_KEY'];
+      if (firebaseKeys.some((k) => k in body && body[k])) {
+        try { await this.firebase.tryInit(); } catch (e) {
+          this.logger.warn(`Firebase re-init failed: ${e}`);
+        }
+      }
+
+      return { message: 'Saved.' };
+    } catch (err: unknown) {
+      this.logger.error(`saveEnv failed: ${err}`);
+      throw err;
+    }
   }
 
   @Post('env/restart') @HttpCode(200)

@@ -13,6 +13,9 @@ RUN npm ci
 
 FROM installer AS builder
 COPY --from=pruner /app/out/full/ .
+# tsconfig.base.json lives at repo root — turbo prune may not include it
+COPY --from=pruner /app/tsconfig.base.json ./tsconfig.base.json
+RUN node scripts/generate-icons.js
 RUN turbo run build --filter=@bys/web
 
 FROM node:20-alpine AS runner

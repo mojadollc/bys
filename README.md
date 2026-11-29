@@ -14,6 +14,86 @@ A full-stack raffle ticketing platform built as a Turborepo monorepo.
 | Container | Docker Compose                      |
 | CI        | GitHub Actions                      |
 
+---
+
+## ⚠️ Critical Server Facts (READ BEFORE CHANGING ANYTHING)
+
+> These are production VPS facts that must never be overridden or assumed.
+
+| Fact | Value |
+|------|-------|
+| VPS deploy path | `/opt/bys` |
+| Docker Compose file | `docker-compose.prod.yml` |
+| Git remote | `https://github.com/mojadollc/bys.git` |
+| Branch | `main` |
+| API container port | `3001` (internal) |
+| Web container port | **`3011`** — set via `PORT=3011` in `.env` on the server. Do NOT change to 3000. Port 3000 is already in use on the host. |
+| Nginx proxy target | `http://172.20.0.21:3011` (web container IP + port) |
+| `.env` location | `/opt/bys/.env` — mounted into API container as volume |
+| `PORT` in `.env` | `3011` — this is the web port. The API port is hardcoded to `3001` in `docker-compose.prod.yml` and is NOT affected by `PORT` in `.env`. |
+
+### Port Rules — NEVER change these without updating nginx
+- **Web** listens on `3011` (from `PORT=3011` in `.env`)
+- **API** listens on `3001` (hardcoded in `docker-compose.prod.yml` `environment: PORT: 3001`)
+- **Port 3000 is taken** on the host — do not assign it to any container
+
+### Docker container IPs (fixed)
+| Service  | IP            |
+|----------|---------------|
+| postgres | 172.20.0.10   |
+| redis    | 172.20.0.11   |
+| api      | 172.20.0.20   |
+| web      | 172.20.0.21   |
+
+---
+
+## Deploy Commands
+
+### Web only (most common)
+```bash
+cd /opt/bys && git pull origin main && docker compose -f docker-compose.prod.yml build --no-cache web && docker compose -f docker-compose.prod.yml up -d --no-deps web
+```
+
+### API only
+```bash
+cd /opt/bys && git pull origin main && docker compose -f docker-compose.prod.yml build --no-cache api && docker compose -f docker-compose.prod.yml up -d --no-deps api
+```
+
+### Both API + Web
+```bash
+cd /opt/bys && git pull origin main && docker compose -f docker-compose.prod.yml build --no-cache api web && docker compose -f docker-compose.prod.yml up -d
+```
+
+### After Prisma schema changes (run after API deploy)
+```bash
+docker compose -f docker-compose.prod.yml exec api npx prisma migrate deploy
+```
+
+### Full redeploy with migrations
+```bash
+cd /opt/bys && git pull origin main && docker compose -f docker-compose.prod.yml build --no-cache api web && docker compose -f docker-compose.prod.yml up -d && docker compose -f docker-compose.prod.yml exec api npx prisma migrate deploy
+```
+
+---
+
+## Debugging 502 Bad Gateway
+
+```bash
+# 1. Check all container states
+docker compose -f docker-compose.prod.yml ps
+
+# 2. Check which port web is actually on
+docker compose -f docker-compose.prod.yml logs --tail=10 web
+
+# 3. Test web is responding internally
+docker compose -f docker-compose.prod.yml exec web wget -qO- http://localhost:3011 | head -5
+
+# 4. Check nginx config points to correct port
+cat /etc/nginx/sites-enabled/bys
+```
+
+---
+
 ## Repository Structure
 
 ```
@@ -30,7 +110,7 @@ bys-raffle/
 │   │   └── prisma/
 │   │       ├── schema.prisma
 │   │       └── seed.ts
-│   └── web/          # Next.js frontend (port 3000)
+│   └── web/          # Next.js frontend (port 3011 in prod)
 │       └── src/
 │           ├── app/          # App Router pages
 │           └── lib/          # API client
@@ -38,7 +118,9 @@ bys-raffle/
     └── types/        # Shared TypeScript types
 ```
 
-## Quick Start
+---
+
+## Quick Start (Local)
 
 ### Prerequisites
 - Node.js ≥ 20, npm ≥ 10
@@ -47,18 +129,13 @@ bys-raffle/
 ### Local Development (Docker)
 
 ```bash
-# Copy env
 cp .env.example .env
-
-# Start all services
 docker compose up -d
-
-# Run migrations + seed
 docker compose exec api npx prisma migrate deploy
 docker compose exec api npx ts-node prisma/seed.ts
 ```
 
-Services:
+Services (local):
 - Web: http://localhost:3000
 - API: http://localhost:3001/api
 - Swagger: http://localhost:3001/api/docs
@@ -67,18 +144,13 @@ Services:
 ### Local Development (without Docker)
 
 ```bash
-# Install dependencies
 npm install
-
-# Generate Prisma client
 npm run db:generate
-
-# Run migrations (requires running postgres)
 npm run db:migrate
-
-# Start dev servers
 npm run dev
 ```
+
+---
 
 ## API Endpoints
 
@@ -102,15 +174,7 @@ npm run dev
 
 Full interactive docs at `/api/docs` (Swagger UI).
 
-## Testing
-
-```bash
-# Run all tests
-npm run test
-
-# With coverage
-cd apps/api && npm run test:cov
-```
+---
 
 ## Environment Variables
 
@@ -121,8 +185,22 @@ See `.env.example` for all required variables.
 | DATABASE_URL          | PostgreSQL connection string   | postgresql://bys:...@localhost   |
 | REDIS_HOST            | Redis hostname                 | localhost                        |
 | REDIS_PORT            | Redis port                     | 6379                             |
-| PORT                  | API server port                | 3001                             |
+| PORT                  | **Web** server port in prod    | **3011** (3000 is taken on host) |
 | NEXT_PUBLIC_API_URL   | API base URL for frontend      | http://localhost:3001/api        |
+
+---
+
+## Known Issues & Fixes
+
+| Issue | Cause | Fix |
+|-------|-------|-----|
+| 502 Bad Gateway | Web container running on wrong port | Check `PORT` in `.env` — must be `3011`. Nginx must proxy to `172.20.0.21:3011` |
+| `saveEnv` 500 error | API container can't write to host `.env` | `.env` is volume-mounted into API at `/opt/bys/.env` in `docker-compose.prod.yml` |
+| Firebase re-init error | Wrong `App.delete()` method | Use `deleteApp()` from `firebase-admin/app` |
+| Web build fails with duplicate declarations | Code accidentally doubled in file | Check for duplicate `const`/`interface` at top of file |
+| `raffle is possibly null` TS error | Accessing `raffle.x` before null check | Move property access to after the `if (!raffle)` guard |
+
+---
 
 ## CI/CD
 
@@ -131,6 +209,8 @@ GitHub Actions runs on every push/PR to `main` and `develop`:
 2. Installs dependencies
 3. Generates Prisma client & runs migrations
 4. Lints, tests, and builds all packages
+
+---
 
 ## Phase Roadmap
 

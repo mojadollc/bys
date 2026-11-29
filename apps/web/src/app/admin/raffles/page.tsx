@@ -1,14 +1,17 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Tag, Plus, Pencil, Trash2, Loader2 } from 'lucide-react';
+import { Tag, Plus, Pencil, Trash2, Loader2, GripVertical, X } from 'lucide-react';
 import { adminApi } from '@/lib/auth/admin-api';
 import Modal from '@/components/ui/Modal';
 import { formatDate } from '@/lib/utils';
+
+interface Mechanic { step: string; title: string; description: string; }
 
 interface Raffle {
   id: string; title: string; description: string; prizeDescription: string;
   ticketPrice: number; maxTickets: number; soldTickets: number;
   drawDate: string; status: string; createdAt: string;
+  mechanics?: Mechanic[];
 }
 
 const STATUS_STYLE: Record<string, string> = {
@@ -18,28 +21,48 @@ const STATUS_STYLE: Record<string, string> = {
   CANCELLED: 'bg-red-50 text-red-600 ring-red-200',
 };
 
-const EMPTY = { title: '', description: '', prizeDescription: '', ticketPrice: 100, maxTickets: 100, drawDate: '', status: 'ACTIVE' };
+const DEFAULT_MECHANICS: Mechanic[] = [
+  { step: '01', title: 'Purchase a Slot', description: 'Choose your lucky slot number and complete payment via GCash, Maya, or card.' },
+  { step: '02', title: 'Ticket Confirmed', description: 'Your slot is locked in. You receive a confirmation with your unique ticket number.' },
+  { step: '03', title: 'Pre-Draw Snapshot', description: 'Before the draw, a SHA-256 hash of the full ticket pool is published publicly.' },
+  { step: '04', title: 'Live Draw', description: 'The draw is conducted live on Facebook & YouTube with an independent witness present.' },
+  { step: '05', title: 'Winner Announced', description: 'One ticket is selected at random. The winner is contacted within 1 hour.' },
+  { step: '06', title: 'Prize Delivered', description: 'Vehicle transferred to the winner\'s name via LTO within 30 days of claim approval.' },
+];
+
+const EMPTY_FORM = {
+  title: '', description: '', prizeDescription: '',
+  ticketPrice: 100, maxTickets: 100, drawDate: '', status: 'ACTIVE',
+};
+
+type Tab = 'details' | 'mechanics';
 
 export default function AdminRafflesPage() {
-  const [raffles, setRaffles] = useState<Raffle[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError]     = useState('');
-  const [saving, setSaving]   = useState(false);
-  const [modal, setModal]     = useState<{ open: boolean; editing: Raffle | null }>({ open: false, editing: null });
-  const [form, setForm]       = useState(EMPTY);
+  const [raffles, setRaffles]   = useState<Raffle[]>([]);
+  const [loading, setLoading]   = useState(true);
+  const [error, setError]       = useState('');
+  const [saving, setSaving]     = useState(false);
+  const [modal, setModal]       = useState<{ open: boolean; editing: Raffle | null }>({ open: false, editing: null });
+  const [form, setForm]         = useState(EMPTY_FORM);
+  const [mechanics, setMechanics] = useState<Mechanic[]>(DEFAULT_MECHANICS);
+  const [tab, setTab]           = useState<Tab>('details');
 
   async function load() {
     setLoading(true);
-    try {
-      const data = await adminApi.listRaffles();
-      setRaffles(data);
-    } catch { setError('Failed to load raffles'); }
+    try { setRaffles(await adminApi.listRaffles()); }
+    catch { setError('Failed to load raffles'); }
     finally { setLoading(false); }
   }
 
   useEffect(() => { load(); }, []);
 
-  function openCreate() { setForm(EMPTY); setModal({ open: true, editing: null }); }
+  function openCreate() {
+    setForm(EMPTY_FORM);
+    setMechanics(DEFAULT_MECHANICS);
+    setTab('details');
+    setModal({ open: true, editing: null });
+  }
+
   function openEdit(r: Raffle) {
     setForm({
       title: r.title, description: r.description, prizeDescription: r.prizeDescription,
@@ -47,15 +70,30 @@ export default function AdminRafflesPage() {
       drawDate: r.drawDate ? r.drawDate.slice(0, 16) : '',
       status: r.status,
     });
+    setMechanics(r.mechanics?.length ? r.mechanics : DEFAULT_MECHANICS);
+    setTab('details');
     setModal({ open: true, editing: r });
   }
+
   function closeModal() { setModal({ open: false, editing: null }); setError(''); }
 
-  function field(key: keyof typeof EMPTY) {
+  function field(key: keyof typeof EMPTY_FORM) {
     return (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
       const val = (key === 'ticketPrice' || key === 'maxTickets') ? Number(e.target.value) : e.target.value;
       setForm((f) => ({ ...f, [key]: val }));
     };
+  }
+
+  function updateMechanic(i: number, key: keyof Mechanic, value: string) {
+    setMechanics((m) => m.map((item, idx) => idx === i ? { ...item, [key]: value } : item));
+  }
+
+  function addMechanic() {
+    setMechanics((m) => [...m, { step: String(m.length + 1).padStart(2, '0'), title: '', description: '' }]);
+  }
+
+  function removeMechanic(i: number) {
+    setMechanics((m) => m.filter((_, idx) => idx !== i).map((item, idx) => ({ ...item, step: String(idx + 1).padStart(2, '0') })));
   }
 
   async function handleSave(e: React.FormEvent) {
@@ -67,6 +105,7 @@ export default function AdminRafflesPage() {
         ticketPrice: Number(form.ticketPrice),
         maxTickets: Number(form.maxTickets),
         drawDate: new Date(form.drawDate).toISOString(),
+        mechanics,
       };
       if (modal.editing) await adminApi.updateRaffle(modal.editing.id, payload);
       else await adminApi.createRaffle(payload);
@@ -90,7 +129,7 @@ export default function AdminRafflesPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Raffles</h1>
-          <p className="text-sm text-slate-500 mt-0.5">Manage raffle campaigns, slots & pricing</p>
+          <p className="text-sm text-slate-500 mt-0.5">Manage raffle campaigns, slots, pricing & draw mechanics</p>
         </div>
         <button onClick={openCreate} className="flex items-center gap-2 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg transition-colors">
           <Plus className="w-4 h-4" /> New Raffle
@@ -127,6 +166,11 @@ export default function AdminRafflesPage() {
                   <td className="px-5 py-4">
                     <p className="font-medium text-slate-900">{r.title}</p>
                     <p className="text-slate-400 text-xs truncate max-w-[200px]">{r.prizeDescription}</p>
+                    {r.mechanics?.length ? (
+                      <p className="text-indigo-400 text-xs mt-0.5">{r.mechanics.length} mechanic steps</p>
+                    ) : (
+                      <p className="text-amber-400 text-xs mt-0.5">No mechanics set</p>
+                    )}
                   </td>
                   <td className="px-5 py-4">
                     <p className="font-medium text-slate-900">{r.soldTickets} / {r.maxTickets}</p>
@@ -134,7 +178,7 @@ export default function AdminRafflesPage() {
                       <div className="h-1.5 bg-indigo-500 rounded-full" style={{ width: `${Math.min(100, (r.soldTickets / r.maxTickets) * 100)}%` }} />
                     </div>
                   </td>
-                  <td className="px-5 py-4 font-semibold text-slate-900">₱{r.ticketPrice.toLocaleString('en-PH')}</td>
+                  <td className="px-5 py-4 font-semibold text-slate-900">₱{Number(r.ticketPrice).toLocaleString('en-PH')}</td>
                   <td className="px-5 py-4 text-slate-500 text-xs">{formatDate(r.drawDate)}</td>
                   <td className="px-5 py-4">
                     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ring-1 ${STATUS_STYLE[r.status] ?? 'bg-slate-100 text-slate-600 ring-slate-200'}`}>
@@ -154,48 +198,109 @@ export default function AdminRafflesPage() {
         </div>
       )}
 
-      <Modal open={modal.open} onClose={closeModal} title={modal.editing ? 'Edit Raffle' : 'New Raffle'} maxWidth="max-w-xl">
+      <Modal open={modal.open} onClose={closeModal} title={modal.editing ? 'Edit Raffle' : 'New Raffle'} maxWidth="max-w-2xl">
         <form onSubmit={handleSave} className="space-y-4">
           {error && <div className="bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg px-3 py-2">{error}</div>}
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="col-span-2">
-              <label className="block text-xs font-medium text-slate-700 mb-1">Title <span className="text-red-500">*</span></label>
-              <input required value={form.title} onChange={field('title')} placeholder="Grand Prize Raffle" className={inputCls} />
-            </div>
-            <div className="col-span-2">
-              <label className="block text-xs font-medium text-slate-700 mb-1">Prize Description <span className="text-red-500">*</span></label>
-              <input required value={form.prizeDescription} onChange={field('prizeDescription')} placeholder="2024 Toyota Fortuner" className={inputCls} />
-            </div>
-            <div className="col-span-2">
-              <label className="block text-xs font-medium text-slate-700 mb-1">Description</label>
-              <textarea value={form.description} onChange={field('description')} rows={2} placeholder="Raffle details..." className={`${inputCls} resize-none`} />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Ticket Price (₱) <span className="text-red-500">*</span></label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">₱</span>
-                <input required type="number" min={1} value={form.ticketPrice} onChange={field('ticketPrice')} className={`${inputCls} pl-7`} />
+          {/* Tabs */}
+          <div className="flex border-b border-slate-200 -mt-1">
+            {(['details', 'mechanics'] as Tab[]).map((t) => (
+              <button
+                key={t} type="button"
+                onClick={() => setTab(t)}
+                className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors capitalize ${
+                  tab === t ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-700'
+                }`}
+              >
+                {t === 'mechanics' ? `Draw Mechanics (${mechanics.length})` : 'Details'}
+              </button>
+            ))}
+          </div>
+
+          {/* Details tab */}
+          {tab === 'details' && (
+            <div className="grid grid-cols-2 gap-4">
+              <div className="col-span-2">
+                <label className="block text-xs font-medium text-slate-700 mb-1">Title <span className="text-red-500">*</span></label>
+                <input required value={form.title} onChange={field('title')} placeholder="Grand Prize Raffle" className={inputCls} />
+              </div>
+              <div className="col-span-2">
+                <label className="block text-xs font-medium text-slate-700 mb-1">Prize Description <span className="text-red-500">*</span></label>
+                <input required value={form.prizeDescription} onChange={field('prizeDescription')} placeholder="2024 Toyota Fortuner" className={inputCls} />
+              </div>
+              <div className="col-span-2">
+                <label className="block text-xs font-medium text-slate-700 mb-1">Description</label>
+                <textarea value={form.description} onChange={field('description')} rows={2} placeholder="Raffle details..." className={`${inputCls} resize-none`} />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Ticket Price (₱) <span className="text-red-500">*</span></label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">₱</span>
+                  <input required type="number" min={1} value={form.ticketPrice} onChange={field('ticketPrice')} className={`${inputCls} pl-7`} />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Total Slots <span className="text-red-500">*</span></label>
+                <input required type="number" min={1} value={form.maxTickets} onChange={field('maxTickets')} placeholder="100" className={inputCls} />
+              </div>
+              <div className="col-span-2">
+                <label className="block text-xs font-medium text-slate-700 mb-1">Draw Date & Time <span className="text-red-500">*</span></label>
+                <input required type="datetime-local" value={form.drawDate} onChange={field('drawDate')} className={inputCls} />
+              </div>
+              <div className="col-span-2">
+                <label className="block text-xs font-medium text-slate-700 mb-1">Status</label>
+                <select value={form.status} onChange={field('status')} className={inputCls}>
+                  <option value="ACTIVE">Active — visible & open for ticket purchases</option>
+                  <option value="DRAFT">Draft — hidden from public</option>
+                  <option value="COMPLETED">Completed</option>
+                  <option value="CANCELLED">Cancelled</option>
+                </select>
               </div>
             </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Total Slots <span className="text-red-500">*</span></label>
-              <input required type="number" min={1} value={form.maxTickets} onChange={field('maxTickets')} placeholder="100" className={inputCls} />
+          )}
+
+          {/* Mechanics tab */}
+          {tab === 'mechanics' && (
+            <div className="space-y-3">
+              <p className="text-xs text-slate-500">
+                Define the step-by-step draw mechanics shown to participants on the raffle page. Steps are numbered automatically.
+              </p>
+              <div className="space-y-2 max-h-[380px] overflow-y-auto pr-1">
+                {mechanics.map((m, i) => (
+                  <div key={i} className="flex gap-2 items-start bg-slate-50 border border-slate-200 rounded-lg p-3">
+                    <GripVertical className="w-4 h-4 text-slate-300 mt-2 flex-shrink-0" />
+                    <div className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-black text-xs flex items-center justify-center flex-shrink-0 mt-0.5">
+                      {m.step}
+                    </div>
+                    <div className="flex-1 space-y-1.5">
+                      <input
+                        value={m.title}
+                        onChange={(e) => updateMechanic(i, 'title', e.target.value)}
+                        placeholder="Step title"
+                        className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                      />
+                      <textarea
+                        value={m.description}
+                        onChange={(e) => updateMechanic(i, 'description', e.target.value)}
+                        placeholder="Step description"
+                        rows={2}
+                        className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-none"
+                      />
+                    </div>
+                    <button type="button" onClick={() => removeMechanic(i)} className="text-slate-300 hover:text-red-500 transition-colors mt-1 flex-shrink-0">
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <button
+                type="button" onClick={addMechanic}
+                className="flex items-center gap-2 text-xs font-medium text-indigo-600 hover:text-indigo-800 transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Step
+              </button>
             </div>
-            <div className="col-span-2">
-              <label className="block text-xs font-medium text-slate-700 mb-1">Draw Date & Time <span className="text-red-500">*</span></label>
-              <input required type="datetime-local" value={form.drawDate} onChange={field('drawDate')} className={inputCls} />
-            </div>
-            <div className="col-span-2">
-              <label className="block text-xs font-medium text-slate-700 mb-1">Status</label>
-              <select value={form.status} onChange={field('status')} className={inputCls}>
-                <option value="ACTIVE">Active — visible & open for ticket purchases</option>
-                <option value="DRAFT">Draft — hidden from public</option>
-                <option value="COMPLETED">Completed</option>
-                <option value="CANCELLED">Cancelled</option>
-              </select>
-            </div>
-          </div>
+          )}
 
           <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
             <button type="button" onClick={closeModal} className="px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors">Cancel</button>

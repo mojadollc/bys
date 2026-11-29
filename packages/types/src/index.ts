@@ -2,6 +2,12 @@
 
 export type RaffleStatus = 'DRAFT' | 'ACTIVE' | 'DRAWING' | 'COMPLETED' | 'CANCELLED';
 
+export interface RaffleMechanic {
+  step: string;
+  title: string;
+  description: string;
+}
+
 export interface Raffle {
   id: string;
   title: string;
@@ -12,6 +18,7 @@ export interface Raffle {
   soldTickets: number;
   status: RaffleStatus;
   drawDate: string;
+  mechanics: RaffleMechanic[];
   createdAt: string;
   updatedAt: string;
 }

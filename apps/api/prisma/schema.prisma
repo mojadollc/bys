@@ -203,6 +203,7 @@ model Raffle {
   soldTickets      Int          @default(0)
   status           RaffleStatus @default(DRAFT)
   drawDate         DateTime
+  mechanics        Json         @default("[]")
   tickets          Ticket[]
   slotReservations SlotReservation[]
   orders           Order[]
@@ -611,6 +612,25 @@ model FraudFlag {
   @@index([status])
   @@index([userId])
   @@map("fraud_flags")
+}
+
+// ─── Winner Stories ─────────────────────────────────────────────────────────
+
+model WinnerStory {
+  id          String   @id @default(uuid())
+  winnerName  String
+  carName     String
+  imageUrl    String
+  quote       String
+  raffleTitle String
+  drawnAt     DateTime
+  isPublished Boolean  @default(false)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isPublished])
+  @@map("winner_stories")
 }
 
 // ─── Push Subscriptions ─────────────────────────────────────────────────────

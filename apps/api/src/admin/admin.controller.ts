@@ -16,6 +16,7 @@ import { AdminService } from './admin.service';
 import { AuditService } from './audit.service';
 import { VehicleService, CreateVehicleDto, UpdateVehicleDto } from './vehicle.service';
 import { CampaignService, CreateCampaignDto, UpdateCampaignDto } from './campaign.service';
+import { WinnerStoryService, CreateWinnerStoryDto, UpdateWinnerStoryDto } from './winner-story.service';
 import { FraudService } from './fraud.service';
 import { ReferralLinkService } from './referral-link.service';
 import { R2Service } from '../common/r2.service';
@@ -57,6 +58,7 @@ export class AdminController {
     private fraud: FraudService,
     private referralLinks: ReferralLinkService,
     private r2: R2Service,
+    private winnerStories: WinnerStoryService,
   ) {}
 
   // ── Env vars ──────────────────────────────────────────────────────────────────
@@ -68,6 +70,7 @@ export class AdminController {
       'STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET',
       'HITPAY_FEE_PERCENT', 'HITPAY_FEE_FIXED_CENTS',
       'STRIPE_FEE_PERCENT', 'STRIPE_FEE_FIXED_CENTS',
+      'FIREBASE_PROJECT_ID', 'FIREBASE_CLIENT_EMAIL', 'FIREBASE_PRIVATE_KEY',
     ];
     return Object.fromEntries(keys.map((k) => [k, process.env[k] ?? '']));
   }
@@ -190,4 +193,16 @@ export class AdminController {
 
   // ── Referral links ────────────────────────────────────────────────────────────
   @Get('referral-links') listReferralLinks() { return this.referralLinks.listAll(); }
+
+  // ── Winner Stories ────────────────────────────────────────────────────────────
+  @Get('winner-stories') listWinnerStories() { return this.winnerStories.findAll(); }
+  @Post('winner-stories') createWinnerStory(@Body() dto: CreateWinnerStoryDto, @CurrentUser() u: { id: string }, @Req() req: Request) {
+    return this.winnerStories.create(dto, auditCtx(u, req));
+  }
+  @Patch('winner-stories/:id') updateWinnerStory(@Param('id') id: string, @Body() dto: UpdateWinnerStoryDto, @CurrentUser() u: { id: string }, @Req() req: Request) {
+    return this.winnerStories.update(id, dto, auditCtx(u, req));
+  }
+  @Delete('winner-stories/:id') removeWinnerStory(@Param('id') id: string, @CurrentUser() u: { id: string }, @Req() req: Request) {
+    return this.winnerStories.remove(id, auditCtx(u, req));
+  }
 }

@@ -34,3 +34,15 @@ export class ChangePasswordDto {
   @ApiProperty() @IsString()             currentPassword!: string;
   @ApiProperty() @IsString() @MinLength(8) newPassword!: string;
 }
+
+export class FirebaseVerifyEmailDto {
+  @ApiProperty({ description: 'Firebase ID token after email link sign-in' })
+  @IsString() idToken!: string;
+}
+
+export class FirebaseVerifyPhoneDto {
+  @ApiProperty({ description: 'Firebase ID token after phone OTP sign-in' })
+  @IsString() idToken!: string;
+  @ApiProperty({ description: 'E.164 phone number confirmed by Firebase' })
+  @IsString() phone!: string;
+}

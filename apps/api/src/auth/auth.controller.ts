@@ -1,9 +1,10 @@
-import { Controller, Post, Body, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Body, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import {
   RegisterDto, LoginDto, RefreshTokenDto,
   VerifyEmailDto, ForgotPasswordDto, ResetPasswordDto, ChangePasswordDto,
+  FirebaseVerifyEmailDto, FirebaseVerifyPhoneDto,
 } from './auth.dto';
 import { JwtAuthGuard, CurrentUser } from './jwt-auth.guard';
 
@@ -59,5 +60,29 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   changePassword(@CurrentUser() user: { id: string }, @Body() dto: ChangePasswordDto) {
     return this.authService.changePassword(user.id, dto);
+  }
+
+  @Post('firebase/verify-email')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.OK)
+  verifyFirebaseEmail(@CurrentUser() user: { id: string }, @Body() dto: FirebaseVerifyEmailDto) {
+    return this.authService.verifyFirebaseEmail(user.id, dto);
+  }
+
+  @Post('firebase/verify-phone')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.OK)
+  verifyFirebasePhone(@CurrentUser() user: { id: string }, @Body() dto: FirebaseVerifyPhoneDto) {
+    return this.authService.verifyFirebasePhone(user.id, dto);
+  }
+
+  @Get('firebase/status')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  firebaseStatus() {
+    const configured = !!(process.env.FIREBASE_PROJECT_ID && process.env.FIREBASE_CLIENT_EMAIL && process.env.FIREBASE_PRIVATE_KEY);
+    return { configured, projectId: process.env.FIREBASE_PROJECT_ID ?? null };
   }
 }

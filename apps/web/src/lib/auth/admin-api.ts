@@ -98,6 +98,12 @@ export const adminApi = {
 
   listReferralLinks: () => adminFetch<ReferralLinkAdmin[]>('/admin/referral-links'),
 
+  // ── Winner Stories ───────────────────────────────────────────────────────────────────────────────
+  listWinnerStories:  () => adminFetch<WinnerStory[]>('/admin/winner-stories'),
+  createWinnerStory:  (data: Partial<WinnerStory>) => adminFetch<WinnerStory>('/admin/winner-stories', { method: 'POST', body: JSON.stringify(data) }),
+  updateWinnerStory:  (id: string, data: Partial<WinnerStory>) => adminFetch<WinnerStory>(`/admin/winner-stories/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  deleteWinnerStory:  (id: string) => adminFetch(`/admin/winner-stories/${id}`, { method: 'DELETE' }),
+
   // ── Events ───────────────────────────────────────────────────────────────────────────────
   listAdminEvents:  () => adminFetch<SiteEvent[]>('/admin/events'),
   createEvent:      (data: Partial<SiteEvent>) => adminFetch<SiteEvent>('/admin/events', { method: 'POST', body: JSON.stringify(data) }),
@@ -265,4 +271,18 @@ export interface AdminWinnerClaim {
   reviewedBy: string | null; reviewedAt: string | null; reviewNote: string | null;
   createdAt: string;
   draw?: { raffle?: { id: string; title: string } };
+}
+
+export interface WinnerStory {
+  id: string;
+  winnerName: string;
+  carName: string;
+  imageUrl: string;
+  quote: string;
+  raffleTitle: string;
+  drawnAt: string;
+  isPublished: boolean;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
 }

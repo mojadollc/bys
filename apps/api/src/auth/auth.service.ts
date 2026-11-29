@@ -5,11 +5,13 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../common/prisma.service';
+import { FirebaseService } from '../common/firebase.service';
 import * as bcrypt from 'bcryptjs';
 import { randomBytes } from 'crypto';
 import {
   RegisterDto, LoginDto, RefreshTokenDto,
   VerifyEmailDto, ForgotPasswordDto, ResetPasswordDto, ChangePasswordDto,
+  FirebaseVerifyEmailDto, FirebaseVerifyPhoneDto,
 } from './auth.dto';
 
 const SAFE_USER = {
@@ -25,6 +27,7 @@ export class AuthService {
     private prisma: PrismaService,
     private jwt: JwtService,
     private config: ConfigService,
+    private firebase: FirebaseService,
   ) {}
 
   // ── Register ────────────────────────────────────────────────────────────────
@@ -166,6 +169,38 @@ export class AuthService {
     await this.prisma.refreshToken.deleteMany({ where: { userId } });
     await this.createNotification(userId, 'PASSWORD_CHANGED', 'Password Changed', 'Your password was changed successfully.');
     return { message: 'Password changed' };
+  }
+
+  // ── Firebase OTP — Email ────────────────────────────────────────────────────
+
+  async verifyFirebaseEmail(userId: string, dto: FirebaseVerifyEmailDto) {
+    const decoded = await this.firebase.verifyIdToken(dto.idToken).catch(() => {
+      throw new BadRequestException('Invalid Firebase token');
+    });
+    if (!decoded.email_verified) throw new BadRequestException('Email not verified in Firebase token');
+
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new NotFoundException();
+    if (decoded.email !== user.email) throw new BadRequestException('Token email does not match account email');
+
+    await this.prisma.user.update({ where: { id: userId }, data: { isEmailVerified: true } });
+    await this.createNotification(userId, 'ACCOUNT_VERIFIED', 'Email Verified', 'Your email address has been verified successfully.');
+    return { message: 'Email verified' };
+  }
+
+  // ── Firebase OTP — Phone ────────────────────────────────────────────────────
+
+  async verifyFirebasePhone(userId: string, dto: FirebaseVerifyPhoneDto) {
+    const decoded = await this.firebase.verifyIdToken(dto.idToken).catch(() => {
+      throw new BadRequestException('Invalid Firebase token');
+    });
+    const firebasePhone = decoded.phone_number;
+    if (!firebasePhone) throw new BadRequestException('No phone number in Firebase token');
+    if (firebasePhone !== dto.phone) throw new BadRequestException('Phone number mismatch');
+
+    await this.prisma.user.update({ where: { id: userId }, data: { phone: dto.phone } });
+    await this.createNotification(userId, 'ACCOUNT_VERIFIED', 'Phone Verified', `Your phone number ${dto.phone} has been verified.`);
+    return { message: 'Phone verified' };
   }
 
   // ── Helpers ─────────────────────────────────────────────────────────────────

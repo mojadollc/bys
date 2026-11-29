@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
   Shield, CheckCircle2, FileText, Lock, Eye, Award,
-  Banknote, PhoneCall, RefreshCw, Users, Zap, HeartHandshake,
+  Banknote, PhoneCall, RefreshCw, Users, Zap, HeartHandshake, Trophy, Quote,
 } from 'lucide-react';
 import { Section, SectionHeader } from '@/components/ui/Section';
 
@@ -10,6 +10,15 @@ export const metadata: Metadata = {
   title: 'Trust Center — Why You Can Trust BYS',
   description: 'BYS is a licensed, transparent, and fair Philippine vehicle raffle platform. Learn how we protect your money and guarantee every draw.',
 };
+
+async function getWinnerStories() {
+  try {
+    const base = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
+    const res = await fetch(`${base}/winner-stories`, { next: { revalidate: 300 } });
+    if (!res.ok) return [];
+    return res.json() as Promise<{ id: string; winnerName: string; carName: string; imageUrl: string; quote: string; raffleTitle: string; drawnAt: string }[]>;
+  } catch { return []; }
+}
 
 const TRUST_PILLARS = [
   {
@@ -101,7 +110,8 @@ const PAYMENT_METHODS = [
   { name: 'Bank Transfer', fee: '0%', fixed: '₱0', note: 'Manual, 1–2 days' },
 ];
 
-export default function TrustPage() {
+export default async function TrustPage() {
+  const winnerStories = await getWinnerStories();
   return (
     <>
       {/* Hero */}
@@ -170,6 +180,36 @@ export default function TrustPage() {
           ))}
         </div>
       </Section>
+
+      {/* Winner Stories */}
+      {winnerStories.length > 0 && (
+        <Section dark>
+          <SectionHeader
+            eyebrow="Real Winners. Real Cars."
+            title="Winner Stories"
+            subtitle="Every raffle has a winner. Here are some of theirs."
+            centered
+          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {winnerStories.map((s) => (
+              <div key={s.id} className="card p-0 overflow-hidden flex flex-col">
+                {s.imageUrl && (
+                  <img src={s.imageUrl} alt={s.winnerName} className="w-full h-48 object-cover" />
+                )}
+                <div className="p-5 flex flex-col flex-1">
+                  <Quote className="w-5 h-5 text-brand-500 mb-2 flex-shrink-0" />
+                  <p className="text-dark-100 text-sm leading-relaxed italic flex-1">"{s.quote}"</p>
+                  <div className="mt-4 pt-4 border-t border-dark-600">
+                    <p className="text-white font-bold text-sm">{s.winnerName}</p>
+                    <p className="text-brand-400 text-xs font-medium">{s.carName}</p>
+                    <p className="text-dark-300 text-xs mt-0.5">{s.raffleTitle}</p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
 
       {/* How the draw works */}
       <Section dark>

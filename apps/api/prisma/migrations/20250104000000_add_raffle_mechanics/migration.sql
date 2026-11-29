@@ -1,0 +1,1 @@
+ALTER TABLE "raffles" ADD COLUMN "mechanics" JSONB NOT NULL DEFAULT '[]';

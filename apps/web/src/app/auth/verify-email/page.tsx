@@ -1,55 +1,118 @@
 'use client';
-import { Suspense, useEffect, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
-import Link from 'next/link';
-import { CheckCircle2, XCircle, Loader2 } from 'lucide-react';
+import { useState } from 'react';
+import { Mail, CheckCircle2, Loader2, ArrowRight } from 'lucide-react';
+import {
+  sendSignInLinkToEmail, isSignInWithEmailLink,
+  signInWithEmailLink, type ActionCodeSettings,
+} from 'firebase/auth';
+import { auth } from '@/lib/firebase';
 import { authApi } from '@/lib/auth/api';
+import { useAuth } from '@/context/AuthContext';
+import Link from 'next/link';
 
-function VerifyEmailContent() {
-  const params = useSearchParams();
-  const token  = params.get('token') ?? '';
-  const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
-  const [message, setMessage] = useState('');
+type Step = 'send' | 'sent' | 'verifying' | 'done' | 'error';
 
-  useEffect(() => {
-    if (!token) { setStatus('error'); setMessage('No verification token provided.'); return; }
-    authApi.verifyEmail(token)
-      .then(() => setStatus('success'))
-      .catch((err: Error) => { setStatus('error'); setMessage(err.message); });
-  }, [token]);
+export default function VerifyEmailPage() {
+  const { user, refreshUser } = useAuth();
+  const [step, setStep]       = useState<Step>(() => {
+    if (typeof window !== 'undefined' && isSignInWithEmailLink(auth, window.location.href)) return 'verifying';
+    return 'send';
+  });
+  const [error, setError]     = useState('');
+  const [loading, setLoading] = useState(false);
+
+  // Auto-complete if page loaded with the email link
+  if (step === 'verifying' && !loading) {
+    setLoading(true);
+    const email = user?.email ?? window.localStorage.getItem('bys_verify_email') ?? '';
+    signInWithEmailLink(auth, email, window.location.href)
+      .then(async (result) => {
+        const idToken = await result.user.getIdToken();
+        await authApi.verifyFirebaseEmail(idToken);
+        await refreshUser();
+        window.localStorage.removeItem('bys_verify_email');
+        setStep('done');
+      })
+      .catch((err: Error) => { setError(err.message); setStep('error'); })
+      .finally(() => setLoading(false));
+  }
+
+  async function handleSendLink() {
+    if (!user?.email) return;
+    setLoading(true);
+    setError('');
+    try {
+      const actionCodeSettings: ActionCodeSettings = {
+        url: `${window.location.origin}/auth/verify-email`,
+        handleCodeInApp: true,
+      };
+      await sendSignInLinkToEmail(auth, user.email, actionCodeSettings);
+      window.localStorage.setItem('bys_verify_email', user.email);
+      setStep('sent');
+    } catch (err: Error | unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to send link');
+    } finally { setLoading(false); }
+  }
 
   return (
-    <div className="card p-8 text-center">
-      {status === 'loading' && (
+    <div className="card p-8 text-center max-w-md mx-auto">
+      {step === 'send' && (
+        <>
+          <div className="w-16 h-16 rounded-2xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center mx-auto mb-5">
+            <Mail className="w-8 h-8 text-brand-500" />
+          </div>
+          <h2 className="text-2xl font-bold text-white mb-2">Verify Your Email</h2>
+          <p className="text-dark-100 text-sm mb-1">We'll send a sign-in link to:</p>
+          <p className="text-white font-semibold mb-6">{user?.email}</p>
+          {error && <p className="text-red-400 text-sm mb-4">{error}</p>}
+          <button
+            onClick={handleSendLink}
+            disabled={loading}
+            className="btn-primary w-full flex items-center justify-center gap-2"
+          >
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
+            Send Verification Link
+          </button>
+        </>
+      )}
+
+      {step === 'sent' && (
+        <>
+          <Mail className="w-16 h-16 text-brand-500 mx-auto mb-4" />
+          <h2 className="text-2xl font-bold text-white mb-2">Check Your Email</h2>
+          <p className="text-dark-100 text-sm mb-6">
+            A verification link has been sent to <span className="text-white font-semibold">{user?.email}</span>.
+            Click the link in the email to verify your account.
+          </p>
+          <p className="text-dark-300 text-xs">Didn't receive it?{' '}
+            <button onClick={handleSendLink} className="text-brand-400 hover:text-brand-300 underline">Resend</button>
+          </p>
+        </>
+      )}
+
+      {(step === 'verifying' || loading) && (
         <>
           <Loader2 className="w-12 h-12 text-brand-500 mx-auto mb-4 animate-spin" />
           <h2 className="text-xl font-bold text-white">Verifying your email…</h2>
         </>
       )}
-      {status === 'success' && (
+
+      {step === 'done' && (
         <>
           <CheckCircle2 className="w-16 h-16 text-emerald-500 mx-auto mb-4" />
           <h2 className="text-2xl font-bold text-white mb-2">Email Verified!</h2>
           <p className="text-dark-100 mb-6">Your email has been verified successfully.</p>
-          <Link href="/dashboard" className="btn-primary">Go to Dashboard</Link>
+          <Link href="/dashboard/profile" className="btn-primary">Back to Profile</Link>
         </>
       )}
-      {status === 'error' && (
+
+      {step === 'error' && (
         <>
-          <XCircle className="w-16 h-16 text-red-500 mx-auto mb-4" />
           <h2 className="text-2xl font-bold text-white mb-2">Verification Failed</h2>
-          <p className="text-dark-100 mb-6">{message || 'Invalid or expired verification link.'}</p>
-          <Link href="/dashboard" className="btn-secondary">Back to Dashboard</Link>
+          <p className="text-red-400 text-sm mb-6">{error}</p>
+          <button onClick={() => { setStep('send'); setError(''); }} className="btn-secondary">Try Again</button>
         </>
       )}
     </div>
-  );
-}
-
-export default function VerifyEmailPage() {
-  return (
-    <Suspense>
-      <VerifyEmailContent />
-    </Suspense>
   );
 }

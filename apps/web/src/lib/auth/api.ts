@@ -174,6 +174,21 @@ export const authApi = {
 
   getMyClaim: () =>
     authFetchWithToken<WinnerClaim | null>('/arena/claims/mine'),
+
+  // ── Firebase OTP ───────────────────────────────────────────────────────────────────────────────
+
+  verifyFirebaseEmail: (idToken: string) =>
+    authFetchWithToken<{ message: string }>('/auth/firebase/verify-email', {
+      method: 'POST', body: JSON.stringify({ idToken }),
+    }),
+
+  verifyFirebasePhone: (idToken: string, phone: string) =>
+    authFetchWithToken<{ message: string }>('/auth/firebase/verify-phone', {
+      method: 'POST', body: JSON.stringify({ idToken, phone }),
+    }),
+
+  getFirebaseStatus: () =>
+    authFetchWithToken<{ configured: boolean; projectId: string | null }>('/auth/firebase/status'),
 };
 
 // ─── Types ────────────────────────────────────────────────────────────────────

@@ -5,7 +5,7 @@ import { useAuth } from '@/context/AuthContext';
 import { cn } from '@/lib/utils';
 import {
   LayoutDashboard, Ticket, Users, Gift, Bell,
-  User, Shield, LogOut, ChevronRight, ShoppingBag,
+  User, Shield, LogOut, ChevronRight, ShoppingBag, Settings,
 } from 'lucide-react';
 
 const NAV = [
@@ -70,6 +70,16 @@ export function DashboardSidebar({ unreadCount = 0 }: { unreadCount?: number }) 
           );
         })}
       </nav>
+
+      {/* Admin shortcut */}
+      {user?.role === 'ADMIN' && (
+        <div className="px-3 pb-2">
+          <Link href="/admin" className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 hover:bg-indigo-500/20 transition-all">
+            <Settings className="w-4 h-4" />
+            <span className="flex-1">Admin Console</span>
+          </Link>
+        </div>
+      )}
 
       {/* Logout */}
       <div className="p-3 border-t border-dark-500">

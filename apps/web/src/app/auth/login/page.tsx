@@ -1,5 +1,5 @@
 'use client';
-import { Suspense, useState } from 'react';
+import { Suspense, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Eye, EyeOff, LogIn } from 'lucide-react';
@@ -7,7 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
 
 function LoginForm() {
-  const { login } = useAuth();
+  const { login, user } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
   const from = params.get('from') ?? '/dashboard';
@@ -17,13 +17,17 @@ function LoginForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError]   = useState('');
 
+  // Redirect after login based on role
+  useEffect(() => {
+    if (user) router.push(user.role === 'ADMIN' ? '/admin' : from);
+  }, [user, router, from]);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
     setLoading(true);
     try {
       await login(form.email, form.password);
-      router.push(from);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Login failed');
     } finally {

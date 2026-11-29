@@ -41,6 +41,11 @@ export const adminApi = {
   listOrders:     (status?: string) => adminFetch<AdminOrder[]>(`/admin/orders${status ? `?status=${status}` : ''}`),
   adminRefund:    (id: string, reason: string) => adminFetch(`/admin/orders/${id}/refund`, { method: 'POST', body: JSON.stringify({ reason }) }),
 
+  listRaffles:   () => adminFetch<AdminRaffle[]>('/raffles'),
+  createRaffle:  (data: Partial<AdminRaffle>) => adminFetch<AdminRaffle>('/raffles', { method: 'POST', body: JSON.stringify(data) }),
+  updateRaffle:  (id: string, data: Partial<AdminRaffle>) => adminFetch<AdminRaffle>(`/raffles/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  deleteRaffle:  (id: string) => adminFetch(`/raffles/${id}`, { method: 'DELETE' }),
+
   listVehicles:   () => adminFetch<AdminVehicle[]>('/admin/vehicles'),
   createVehicle:  (data: Partial<AdminVehicle>) => adminFetch<AdminVehicle>('/admin/vehicles', { method: 'POST', body: JSON.stringify(data) }),
   updateVehicle:  (id: string, data: Partial<AdminVehicle>) => adminFetch<AdminVehicle>(`/admin/vehicles/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
@@ -114,6 +119,12 @@ export interface AdminOrder {
   createdAt: string;
   user?: { id: string; name: string; email: string };
   raffle?: { id: string; title: string };
+}
+
+export interface AdminRaffle {
+  id: string; title: string; description: string; prizeDescription: string;
+  ticketPrice: number; maxTickets: number; soldTickets: number;
+  drawDate: string; status: string; createdAt: string;
 }
 
 export interface AdminVehicle {

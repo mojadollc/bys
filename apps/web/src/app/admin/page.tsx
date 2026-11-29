@@ -26,7 +26,7 @@ export default function AdminPage() {
   const cards = stats ? [
     { icon: Users,         label: 'Total Users',      value: stats.users,                               change: 'All time', color: 'text-indigo-600', bg: 'bg-indigo-50' },
     { icon: ShoppingBag,   label: 'Total Orders',     value: stats.orders,                              change: 'All time', color: 'text-violet-600', bg: 'bg-violet-50' },
-    { icon: DollarSign,    label: 'Revenue',          value: `$${(stats.revenueCents / 100).toFixed(2)}`, change: 'SGD',    color: 'text-emerald-600', bg: 'bg-emerald-50' },
+    { icon: DollarSign,    label: 'Revenue',          value: `₱${(stats.revenueCents / 100).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`, change: 'PHP', color: 'text-emerald-600', bg: 'bg-emerald-50' },
     { icon: AlertTriangle, label: 'Open Fraud Flags', value: stats.openFraudFlags,                      change: 'Pending review', color: 'text-red-600', bg: 'bg-red-50' },
   ] : [];
 

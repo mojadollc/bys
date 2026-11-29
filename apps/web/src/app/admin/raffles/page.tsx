@@ -1,9 +1,81 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { Tag, Plus, Pencil, Trash2, Loader2, GripVertical, X, Trophy } from 'lucide-react';
+import { useEffect, useState, useRef } from 'react';
+import { Tag, Plus, Pencil, Trash2, Loader2, GripVertical, X, Trophy, Upload, ImageIcon } from 'lucide-react';
 import { adminApi } from '@/lib/auth/admin-api';
 import Modal from '@/components/ui/Modal';
 import { formatDate } from '@/lib/utils';
+import Image from 'next/image';
+
+interface Mechanic { step: string; title: string; description: string; }
+interface Prize { tier: string; label: string; description: string; imageUrl: string; }
+
+const TIER_META: Record<string, { label: string; color: string }> = {
+  grand:      { label: 'Grand Prize', color: 'text-yellow-500' },
+  '1st':      { label: '1st Prize',   color: 'text-slate-400' },
+  '2nd':      { label: '2nd Prize',   color: 'text-amber-600' },
+  '3rd':      { label: '3rd Prize',   color: 'text-slate-500' },
+  consolation:{ label: 'Consolation', color: 'text-slate-400' },
+};
+
+const DEFAULT_PRIZES: Prize[] = [
+  { tier: 'grand', label: '', description: '', imageUrl: '' },
+  { tier: '1st',   label: '', description: '', imageUrl: '' },
+  { tier: '2nd',   label: '', description: '', imageUrl: '' },
+];
+
+// ── Reusable image upload button ─────────────────────────────────────────────
+function ImageUploadButton({
+  value, onChange, folder, label,
+}: { value: string; onChange: (url: string) => void; folder: string; label?: string }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const [err, setErr] = useState('');
+
+  async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true); setErr('');
+    try {
+      const [url] = await adminApi.uploadFiles(folder, [file]);
+      onChange(url);
+    } catch (ex: unknown) {
+      setErr(ex instanceof Error ? ex.message : 'Upload failed');
+    } finally {
+      setUploading(false);
+      if (ref.current) ref.current.value = '';
+    }
+  }
+
+  return (
+    <div className="space-y-1.5">
+      {label && <p className="text-xs font-medium text-slate-600">{label}</p>}
+      <div className="flex gap-2 items-start">
+        {/* Preview */}
+        <div className="w-16 h-16 rounded-lg border border-slate-200 bg-slate-50 flex-shrink-0 overflow-hidden flex items-center justify-center">
+          {value
+            ? <Image src={value} alt="preview" width={64} height={64} className="object-cover w-full h-full" unoptimized />
+            : <ImageIcon className="w-6 h-6 text-slate-300" />}
+        </div>
+        <div className="flex-1 space-y-1">
+          <input ref={ref} type="file" accept="image/*" className="hidden" onChange={handleFile} />
+          <button
+            type="button"
+            onClick={() => ref.current?.click()}
+            disabled={uploading}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-dashed border-indigo-400/60 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 transition-colors disabled:opacity-50 w-full justify-center"
+          >
+            {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+            {uploading ? 'Uploading…' : value ? 'Replace Image' : 'Upload Image'}
+          </button>
+          {value && (
+            <button type="button" onClick={() => onChange('')} className="text-xs text-red-400 hover:text-red-600 w-full text-center">Remove</button>
+          )}
+          {err && <p className="text-xs text-red-500">{err}</p>}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 interface Mechanic { step: string; title: string; description: string; }
 interface Prize { tier: string; label: string; description: string; imageUrl: string; }
@@ -25,7 +97,7 @@ const DEFAULT_PRIZES: Prize[] = [
 interface Raffle {
   id: string; title: string; description: string; prizeDescription: string;
   ticketPrice: number; maxTickets: number; soldTickets: number;
-  drawDate: string; status: string; createdAt: string;
+  drawDate: string; status: string; createdAt: string; imageUrl?: string;
   mechanics?: Mechanic[];
   prizes?: Prize[];
 }
@@ -47,7 +119,7 @@ const DEFAULT_MECHANICS: Mechanic[] = [
 ];
 
 const EMPTY_FORM = {
-  title: '', description: '', prizeDescription: '',
+  title: '', description: '', prizeDescription: '', imageUrl: '',
   ticketPrice: 100, maxTickets: 100, drawDate: '', status: 'ACTIVE',
 };
 
@@ -84,6 +156,7 @@ export default function AdminRafflesPage() {
   function openEdit(r: Raffle) {
     setForm({
       title: r.title, description: r.description, prizeDescription: r.prizeDescription,
+      imageUrl: r.imageUrl ?? '',
       ticketPrice: Number(r.ticketPrice), maxTickets: Number(r.maxTickets),
       drawDate: r.drawDate ? r.drawDate.slice(0, 16) : '',
       status: r.status,
@@ -277,6 +350,14 @@ export default function AdminRafflesPage() {
                   <option value="CANCELLED">Cancelled</option>
                 </select>
               </div>
+              <div className="col-span-2">
+                <ImageUploadButton
+                  label="Raffle Cover Image"
+                  folder="raffles"
+                  value={form.imageUrl}
+                  onChange={(url) => setForm((f) => ({ ...f, imageUrl: url }))}
+                />
+              </div>
             </div>
           )}
 
@@ -318,11 +399,10 @@ export default function AdminRafflesPage() {
                         placeholder="Short description (optional)"
                         className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
                       />
-                      <input
+                      <ImageUploadButton
+                        folder="prizes"
                         value={p.imageUrl}
-                        onChange={(e) => setPrizes((ps) => ps.map((x, idx) => idx === i ? { ...x, imageUrl: e.target.value } : x))}
-                        placeholder="Image URL (optional)"
-                        className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent font-mono"
+                        onChange={(url) => setPrizes((ps) => ps.map((x, idx) => idx === i ? { ...x, imageUrl: url } : x))}
                       />
                     </div>
                   );

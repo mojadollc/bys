@@ -20,6 +20,7 @@ export interface Raffle {
   title: string;
   description: string;
   prizeDescription: string;
+  imageUrl: string;
   ticketPrice: number;
   maxTickets: number;
   soldTickets: number;

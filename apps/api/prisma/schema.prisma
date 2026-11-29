@@ -205,6 +205,7 @@ model Raffle {
   drawDate         DateTime
   mechanics        Json         @default("[]")
   prizes           Json         @default("[]")
+  imageUrl         String       @default("")
   tickets          Ticket[]
   slotReservations SlotReservation[]
   orders           Order[]

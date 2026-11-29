@@ -36,7 +36,7 @@ export default async function RaffleDetailPage({ params }: { params: { id: strin
     getRaffle(params.id),
     getVehicleForRaffle(params.id),
   ]);
-  const image = vehicle?.imageUrls?.[0] ?? 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=1200&q=80';
+  const image = raffle.imageUrl || vehicle?.imageUrls?.[0] ?? 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=1200&q=80';
   const priceDisplay = vehicle ? `₱${(vehicle.priceCents / 100).toLocaleString('en-PH')}` : null;
 
   if (!raffle) {

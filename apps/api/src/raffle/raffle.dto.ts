@@ -23,6 +23,7 @@ export class CreateRaffleDto {
   @ApiProperty() @Type(() => Number) @IsNumber() @Min(1) maxTickets!: number;
   @ApiProperty() @IsDateString() drawDate!: string;
   @ApiPropertyOptional() @IsOptional() @IsString() status?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() imageUrl?: string;
   @ApiPropertyOptional() @IsOptional() @IsArray() mechanics?: RaffleMechanicItemDto[];
   @ApiPropertyOptional() @IsOptional() @IsArray() prizes?: RafflePrizeDto[];
 }

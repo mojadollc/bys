@@ -6,43 +6,80 @@ import { authApi } from '@/lib/auth/api';
 import { useAuth } from '@/context/AuthContext';
 import Link from 'next/link';
 
-type Step = 'input' | 'otp' | 'done' | 'error';
+type Step = 'input' | 'otp' | 'done';
+
+const COUNTRIES = [
+  { code: 'PH', label: '🇵🇭 +63', prefix: '+63', placeholder: '09XX XXX XXXX' },
+  { code: 'CA', label: '🇨🇦 +1',  prefix: '+1',  placeholder: '(XXX) XXX-XXXX' },
+] as const;
+
+/** Normalise local formats to E.164 */
+function toE164(raw: string, prefix: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (prefix === '+63') {
+    // 09XXXXXXXXX → +639XXXXXXXXX
+    if (digits.startsWith('0')) return `+63${digits.slice(1)}`;
+    if (digits.startsWith('63')) return `+${digits}`;
+    return `+63${digits}`;
+  }
+  // Canada: strip leading 1 if present
+  if (digits.startsWith('1') && digits.length === 11) return `+${digits}`;
+  return `+1${digits}`;
+}
+
+const RECAPTCHA_ID = 'bys-recaptcha-container';
 
 export default function VerifyPhonePage() {
   const { user, refreshUser }           = useAuth();
   const [step, setStep]                 = useState<Step>('input');
-  const [phone, setPhone]               = useState(user?.phone ?? '');
+  const [country, setCountry]           = useState<typeof COUNTRIES[number]>(COUNTRIES[0]!);
+  const [phone, setPhone]               = useState('');
   const [otp, setOtp]                   = useState('');
   const [loading, setLoading]           = useState(false);
   const [error, setError]               = useState('');
   const [confirmation, setConfirmation] = useState<ConfirmationResult | null>(null);
   const recaptchaRef                    = useRef<RV | null>(null);
-  const containerRef                    = useRef<HTMLDivElement>(null);
 
+  // Pre-fill from user profile, stripping country prefix back to local
   useEffect(() => {
-    return () => { recaptchaRef.current?.clear(); };
-  }, []);
+    if (user?.phone) setPhone(user.phone);
+  }, [user?.phone]);
+
+  function clearRecaptcha() {
+    try { recaptchaRef.current?.clear(); } catch { /* ignore */ }
+    recaptchaRef.current = null;
+    // Remove and re-add the container div so Firebase can re-render into it
+    const old = document.getElementById(RECAPTCHA_ID);
+    if (old) {
+      const fresh = document.createElement('div');
+      fresh.id = RECAPTCHA_ID;
+      old.replaceWith(fresh);
+    }
+  }
 
   async function handleSendOtp(e: React.FormEvent) {
     e.preventDefault();
     if (!phone.trim()) return;
     setLoading(true);
     setError('');
+    clearRecaptcha();
     try {
       const { RecaptchaVerifier, signInWithPhoneNumber } = await import('firebase/auth');
       const { auth } = await import('@/lib/firebase');
       if (!auth) throw new Error('Firebase is not configured. Contact the administrator.');
 
-      if (!recaptchaRef.current) {
-        recaptchaRef.current = new RecaptchaVerifier(auth, containerRef.current!, { size: 'invisible' });
-      }
-      const result = await signInWithPhoneNumber(auth, phone.trim(), recaptchaRef.current);
+      const e164 = toE164(phone.trim(), country.prefix);
+
+      recaptchaRef.current = new RecaptchaVerifier(auth, RECAPTCHA_ID, { size: 'invisible' });
+      await recaptchaRef.current.render();
+
+      const result = await signInWithPhoneNumber(auth, e164, recaptchaRef.current);
       setConfirmation(result);
+      setPhone(e164); // store normalised for display
       setStep('otp');
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to send OTP');
-      recaptchaRef.current?.clear();
-      recaptchaRef.current = null;
+      clearRecaptcha();
     } finally { setLoading(false); }
   }
 
@@ -54,7 +91,7 @@ export default function VerifyPhonePage() {
     try {
       const result  = await confirmation.confirm(otp.trim());
       const idToken = await result.user.getIdToken();
-      await authApi.verifyFirebasePhone(idToken, phone.trim());
+      await authApi.verifyFirebasePhone(idToken, phone);
       await refreshUser();
       setStep('done');
     } catch (err: unknown) {
@@ -66,14 +103,13 @@ export default function VerifyPhonePage() {
     setStep('input');
     setOtp('');
     setError('');
-    recaptchaRef.current?.clear();
-    recaptchaRef.current = null;
+    clearRecaptcha();
   }
 
   return (
     <div className="card p-8 max-w-md mx-auto">
-      {/* invisible recaptcha container */}
-      <div ref={containerRef} />
+      {/* reCAPTCHA mounts here — must have a stable id */}
+      <div id={RECAPTCHA_ID} />
 
       {step === 'input' && (
         <form onSubmit={handleSendOtp} className="space-y-5 text-center">
@@ -82,18 +118,38 @@ export default function VerifyPhonePage() {
           </div>
           <h2 className="text-2xl font-bold text-white">Verify Phone Number</h2>
           <p className="text-dark-100 text-sm">Enter your mobile number. We'll send a one-time code via SMS.</p>
+
           <div className="text-left">
             <label className="block text-dark-100 text-sm mb-1.5">Phone Number</label>
-            <input
-              type="tel"
-              required
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="+63 9XX XXX XXXX"
-              className="input w-full"
-            />
-            <p className="text-dark-400 text-xs mt-1">Include country code, e.g. +63 for Philippines</p>
+            <div className="flex gap-2">
+              <select
+                value={country.code}
+                onChange={(e) => {
+                  setCountry(COUNTRIES.find((c) => c.code === e.target.value) ?? COUNTRIES[0]!);
+                  setPhone('');
+                }}
+                className="input w-36 flex-shrink-0"
+              >
+                {COUNTRIES.map((c) => (
+                  <option key={c.code} value={c.code}>{c.label}</option>
+                ))}
+              </select>
+              <input
+                type="tel"
+                required
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder={country.placeholder}
+                className="input flex-1"
+              />
+            </div>
+            <p className="text-dark-400 text-xs mt-1">
+              {country.code === 'PH'
+                ? 'Enter as 09XX XXX XXXX or +639XX XXX XXXX'
+                : 'Enter as (XXX) XXX-XXXX or +1XXXXXXXXXX'}
+            </p>
           </div>
+
           {error && <p className="text-red-400 text-sm">{error}</p>}
           <button type="submit" disabled={loading} className="btn-primary w-full flex items-center justify-center gap-2">
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
@@ -141,14 +197,6 @@ export default function VerifyPhonePage() {
           <h2 className="text-2xl font-bold text-white">Phone Verified!</h2>
           <p className="text-dark-100 text-sm">{phone} has been verified successfully.</p>
           <Link href="/dashboard/profile" className="btn-primary inline-block">Back to Profile</Link>
-        </div>
-      )}
-
-      {step === 'error' && (
-        <div className="text-center space-y-4">
-          <h2 className="text-2xl font-bold text-white">Verification Failed</h2>
-          <p className="text-red-400 text-sm">{error}</p>
-          <button onClick={resetToInput} className="btn-secondary">Try Again</button>
         </div>
       )}
     </div>

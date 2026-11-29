@@ -62,6 +62,12 @@ export class AdminController {
   ) {}
 
   // ── Env vars ──────────────────────────────────────────────────────────────────
+  @Get('env')
+  getEnv() {
+    const keys = ['R2_ACCOUNT_ID', 'R2_BUCKET', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_PUBLIC_URL'];
+    return Object.fromEntries(keys.map((k) => [k, process.env[k] ?? '']));
+  }
+
   @Post('env') @HttpCode(200)
   saveEnv(@Body() body: Record<string, string>) {
     const envPath = join(process.cwd(), '../../.env');

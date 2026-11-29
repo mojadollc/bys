@@ -27,6 +27,9 @@ async function adminFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const adminApi = {
+  getEnvVars: () =>
+    adminFetch<Record<string, string>>('/admin/env'),
+
   saveEnvVars: (vars: Record<string, string>) =>
     adminFetch<{ message: string }>('/admin/env', { method: 'POST', body: JSON.stringify(vars) }),
 

@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { authApi } from '@/lib/auth/api';
 import { adminApi } from '@/lib/auth/admin-api';
@@ -96,6 +96,16 @@ export default function AdminSettingsPage() {
   const [r2Saving, setR2Saving] = useState(false);
   const [r2Msg, setR2Msg] = useState('');
   const [r2Err, setR2Err] = useState('');
+
+  useEffect(() => {
+    adminApi.getEnvVars().then((env) => setR2((f) => ({
+      R2_ACCOUNT_ID: env.R2_ACCOUNT_ID || f.R2_ACCOUNT_ID,
+      R2_BUCKET: env.R2_BUCKET || f.R2_BUCKET,
+      R2_ACCESS_KEY_ID: env.R2_ACCESS_KEY_ID || f.R2_ACCESS_KEY_ID,
+      R2_SECRET_ACCESS_KEY: env.R2_SECRET_ACCESS_KEY || f.R2_SECRET_ACCESS_KEY,
+      R2_PUBLIC_URL: env.R2_PUBLIC_URL || f.R2_PUBLIC_URL,
+    }))).catch(() => {});
+  }, []);
 
   // Payment env vars
   const [pay, setPay] = useState({ MOCK_WEBHOOK_SECRET: '', PAYMENT_PROVIDER: 'mock', HITPAY_API_KEY: '', HITPAY_WEBHOOK_SALT: '', STRIPE_SECRET_KEY: '', STRIPE_WEBHOOK_SECRET: '' });

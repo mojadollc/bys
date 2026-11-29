@@ -48,7 +48,10 @@ export default async function HomePage() {
         <div className="absolute top-0 left-0 w-px h-full bg-gradient-to-b from-transparent via-brand-500/20 to-transparent" />
 
         <div className="relative z-10 container-bys w-full pb-10 pt-[calc(var(--nav-height)+2rem)]">
-          <div className="max-w-2xl mx-auto text-center">
+          <div className="max-w-5xl mx-auto flex flex-col lg:flex-row items-center gap-8">
+
+            {/* Left — text + countdown */}
+            <div className="flex-1 text-center lg:text-left">
             {/* Live pill */}
             <div className="inline-flex items-center gap-2 bg-dark-800/80 backdrop-blur-sm border border-dark-500 rounded-full px-4 py-1.5 mb-6">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
@@ -73,7 +76,7 @@ export default async function HomePage() {
             </h1>
 
             {/* Price + countdown row — centered */}
-            <div className="flex flex-wrap items-stretch justify-center gap-4 mb-6">
+            <div className="flex flex-wrap items-stretch justify-center lg:justify-start gap-4 mb-6">
               {ticketPrice && (
                 <div className="relative bg-brand-500/15 border border-brand-500/30 rounded-2xl px-5 py-3 backdrop-blur-sm overflow-hidden">
                   {/* Blinking lights top */}
@@ -106,12 +109,12 @@ export default async function HomePage() {
             </div>
 
             {heroRaffle && (
-              <div className="mb-6 max-w-sm mx-auto">
+              <div className="mb-6 max-w-sm mx-auto lg:mx-0">
                 <ProgressBar sold={heroRaffle.soldTickets} max={heroRaffle.maxTickets} />
               </div>
             )}
 
-            <div className="flex flex-wrap justify-center gap-3 mb-6">
+            <div className="flex flex-wrap justify-center lg:justify-start gap-3 mb-6">
               <Link href={raffleHref} className="btn-primary text-base px-8 py-4 shadow-[0_0_40px_-8px_rgba(249,115,22,0.6)]">
                 <Zap className="w-5 h-5" />
                 {ticketPrice ? `Pick a Slot — ₱${ticketPrice.toLocaleString('en-PH')}` : 'Pick a Slot'}
@@ -121,7 +124,7 @@ export default async function HomePage() {
               </Link>
             </div>
 
-            <div className="flex flex-wrap justify-center gap-5 text-sm text-dark-200">
+            <div className="flex flex-wrap justify-center lg:justify-start gap-5 text-sm text-dark-200">
               {[
                 { icon: Trophy, text: 'Live Verified Draws' },
                 { icon: Users,  text: '180,000+ Members' },
@@ -131,10 +134,23 @@ export default async function HomePage() {
                 </span>
               ))}
             </div>
+            </div>{/* end left col */}
+
+            {/* Right — promo girl image */}
+            <div className="hidden lg:flex flex-shrink-0 items-end self-end">
+              <Image
+                src="/imggirlpromo.png"
+                alt="BYS Promo"
+                width={300}
+                height={400}
+                className="object-contain drop-shadow-2xl"
+                priority
+                unoptimized
+              />
+            </div>
+
           </div>
         </div>
-
-        {/* Bottom fade */}
         <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-dark-900 to-transparent" />
       </section>
 

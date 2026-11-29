@@ -5,7 +5,7 @@ import { authApi } from '@/lib/auth/api';
 import { adminApi } from '@/lib/auth/admin-api';
 import {
   Eye, EyeOff, Save, Lock, User, CheckCircle2, Mail,
-  Settings, CreditCard, Copy, ExternalLink, Cloud, Loader2, Check, RefreshCw, Flame, XCircle,
+  Settings, CreditCard, Copy, ExternalLink, Cloud, Loader2, Check, RefreshCw, Flame,
 } from 'lucide-react';
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? 'https://bys.beegoo.app/api';
@@ -124,6 +124,12 @@ export default function AdminSettingsPage() {
         FIREBASE_PROJECT_ID:   env.FIREBASE_PROJECT_ID   || f.FIREBASE_PROJECT_ID,
         FIREBASE_CLIENT_EMAIL: env.FIREBASE_CLIENT_EMAIL || f.FIREBASE_CLIENT_EMAIL,
         FIREBASE_PRIVATE_KEY:  env.FIREBASE_PRIVATE_KEY  || f.FIREBASE_PRIVATE_KEY,
+        NEXT_PUBLIC_FIREBASE_API_KEY:            env.NEXT_PUBLIC_FIREBASE_API_KEY            || f.NEXT_PUBLIC_FIREBASE_API_KEY,
+        NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN:        env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN        || f.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+        NEXT_PUBLIC_FIREBASE_PROJECT_ID:         env.NEXT_PUBLIC_FIREBASE_PROJECT_ID         || f.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+        NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET:     env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET     || f.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+        NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || f.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+        NEXT_PUBLIC_FIREBASE_APP_ID:             env.NEXT_PUBLIC_FIREBASE_APP_ID             || f.NEXT_PUBLIC_FIREBASE_APP_ID,
       }));
     }).catch(() => {});
     authApi.getFirebaseStatus().then(setFbStatus).catch(() => {});
@@ -142,11 +148,18 @@ export default function AdminSettingsPage() {
   const [payErr, setPayErr] = useState('');
 
   // Firebase Admin SDK env vars
-  const [fb, setFb] = useState({ FIREBASE_PROJECT_ID: '', FIREBASE_CLIENT_EMAIL: '', FIREBASE_PRIVATE_KEY: '' });
+  const [fb, setFb] = useState({
+    FIREBASE_PROJECT_ID: '', FIREBASE_CLIENT_EMAIL: '', FIREBASE_PRIVATE_KEY: '',
+    NEXT_PUBLIC_FIREBASE_API_KEY: '', NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: '',
+    NEXT_PUBLIC_FIREBASE_PROJECT_ID: '', NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: '',
+    NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: '', NEXT_PUBLIC_FIREBASE_APP_ID: '',
+  });
   const [fbSaving, setFbSaving] = useState(false);
   const [fbMsg, setFbMsg] = useState('');
   const [fbErr, setFbErr] = useState('');
   const [fbStatus, setFbStatus] = useState<{ configured: boolean; projectId: string | null } | null>(null);
+  const [fbRebuilding, setFbRebuilding] = useState(false);
+  const [fbRebuildMsg, setFbRebuildMsg] = useState('');
 
   async function handleProfileSave(e: React.FormEvent) {
     e.preventDefault(); setProfileErr(''); setProfileMsg(''); setProfileSaving(true);
@@ -230,11 +243,27 @@ export default function AdminSettingsPage() {
   async function handleFbSave(e: React.FormEvent) {
     e.preventDefault(); setFbErr(''); setFbMsg(''); setFbSaving(true);
     try {
-      await saveAndRestart(fb, () => setFbMsg('Saved — restarting API…'));
+      // Save all keys to .env
+      await adminApi.saveEnvVars(fb);
+      setFbMsg('Saved — restarting API…');
+      // Restart API so server-side Firebase Admin SDK picks up new keys
+      try { await adminApi.restartApi(); } catch { /* process exits */ }
+      await pollUntilOnline();
       const status = await authApi.getFirebaseStatus().catch(() => null);
       if (status) setFbStatus(status);
+      setFbMsg('API keys applied ✅ — click "Rebuild Web" to apply Web SDK keys.');
     } catch (err: unknown) { setFbErr(err instanceof Error ? err.message : 'Failed'); }
     finally { setFbSaving(false); }
+  }
+
+  async function handleFbRebuildWeb() {
+    setFbRebuildMsg(''); setFbRebuilding(true);
+    try {
+      await adminApi.rebuildWeb();
+      setFbRebuildMsg('Web rebuild started — this takes ~2 min. Refresh the site when done.');
+    } catch (err: unknown) {
+      setFbRebuildMsg(err instanceof Error ? err.message : 'Rebuild failed');
+    } finally { setFbRebuilding(false); }
   }
 
   const webhookUrl = `${BASE}/orders/webhook/${pay.PAYMENT_PROVIDER === 'mock' ? 'mock' : pay.PAYMENT_PROVIDER}`;
@@ -443,7 +472,7 @@ export default function AdminSettingsPage() {
         {/* Live status badge */}
         <div className="flex items-center gap-3 mb-5 p-3 rounded-lg border bg-gray-800/50 border-gray-700">
           <div className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${
-            fbStatus === null ? 'bg-gray-600' :
+            fbStatus === null ? 'bg-gray-600 animate-pulse' :
             fbStatus.configured ? 'bg-emerald-500 shadow-[0_0_6px_#10b981]' : 'bg-red-500'
           }`} />
           <div className="flex-1 min-w-0">
@@ -465,67 +494,95 @@ export default function AdminSettingsPage() {
           </button>
         </div>
 
-        <form onSubmit={handleFbSave} className="space-y-4">
+        <form onSubmit={handleFbSave} className="space-y-5">
           {fbErr && <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">{fbErr}</p>}
           {fbMsg && <p className="text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-3 py-2 flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5" />{fbMsg}</p>}
 
-          <EnvField
-            label="Project ID"
-            envKey="FIREBASE_PROJECT_ID"
-            value={fb.FIREBASE_PROJECT_ID}
-            onChange={(v) => setFb((f) => ({ ...f, FIREBASE_PROJECT_ID: v }))}
-          />
-          <EnvField
-            label="Client Email (service account)"
-            envKey="FIREBASE_CLIENT_EMAIL"
-            value={fb.FIREBASE_CLIENT_EMAIL}
-            onChange={(v) => setFb((f) => ({ ...f, FIREBASE_CLIENT_EMAIL: v }))}
-          />
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className={labelCls}>Private Key</label>
-              <code className="text-xs text-indigo-400 bg-gray-800 border border-gray-700 px-1.5 py-0.5 rounded">FIREBASE_PRIVATE_KEY</code>
+          {/* ── Server-side keys ── */}
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 mb-1">
+              <div className="h-px flex-1 bg-gray-800" />
+              <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Admin SDK — Server Side</span>
+              <div className="h-px flex-1 bg-gray-800" />
             </div>
-            <textarea
-              rows={4}
-              value={fb.FIREBASE_PRIVATE_KEY}
-              onChange={(e) => setFb((f) => ({ ...f, FIREBASE_PRIVATE_KEY: e.target.value }))}
-              placeholder={`-----BEGIN PRIVATE KEY-----\nMIIE...\n-----END PRIVATE KEY-----`}
-              className="w-full rounded-lg border border-gray-700 bg-gray-800 px-3 py-2 text-xs text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition font-mono resize-none"
-            />
-            <p className="text-xs text-gray-600 mt-1">Paste the full private key including the BEGIN/END lines. Use <code className="text-gray-500">\n</code> or actual newlines.</p>
-          </div>
-
-          <div className="bg-gray-800/60 border border-gray-700 rounded-lg p-3 space-y-1.5">
-            <p className="text-xs font-semibold text-gray-300">Web SDK keys (set in server .env or CI)</p>
-            {[
-              'NEXT_PUBLIC_FIREBASE_API_KEY',
-              'NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN',
-              'NEXT_PUBLIC_FIREBASE_PROJECT_ID',
-              'NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID',
-              'NEXT_PUBLIC_FIREBASE_APP_ID',
-            ].map((k) => (
-              <div key={k} className="flex items-center gap-2">
-                <XCircle className="w-3 h-3 text-gray-600 flex-shrink-0" />
-                <code className="text-xs text-gray-500">{k}</code>
+            <p className="text-xs text-gray-600">From Firebase Console → Project Settings → Service Accounts → Generate new private key</p>
+            <EnvField label="Project ID" envKey="FIREBASE_PROJECT_ID"
+              value={fb.FIREBASE_PROJECT_ID}
+              onChange={(v) => setFb((f) => ({ ...f, FIREBASE_PROJECT_ID: v }))} />
+            <EnvField label="Client Email" envKey="FIREBASE_CLIENT_EMAIL"
+              value={fb.FIREBASE_CLIENT_EMAIL}
+              onChange={(v) => setFb((f) => ({ ...f, FIREBASE_CLIENT_EMAIL: v }))} />
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className={labelCls}>Private Key</label>
+                <code className="text-xs text-indigo-400 bg-gray-800 border border-gray-700 px-1.5 py-0.5 rounded">FIREBASE_PRIVATE_KEY</code>
               </div>
-            ))}
-            <p className="text-xs text-gray-600 pt-1">These are baked into the Next.js build. Add them to your <code className="text-gray-500">.env</code> on the VPS before rebuilding the web container.</p>
+              <textarea
+                rows={5}
+                value={fb.FIREBASE_PRIVATE_KEY}
+                onChange={(e) => setFb((f) => ({ ...f, FIREBASE_PRIVATE_KEY: e.target.value }))}
+                placeholder={`-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0B...\n-----END PRIVATE KEY-----`}
+                className="w-full rounded-lg border border-gray-700 bg-gray-800 px-3 py-2 text-xs text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition font-mono resize-none"
+              />
+              <p className="text-xs text-gray-600 mt-1">Paste the full key including <code className="text-gray-500">-----BEGIN/END PRIVATE KEY-----</code> lines.</p>
+            </div>
           </div>
 
-          <div className="flex items-center justify-between pt-1">
-            <a
-              href="https://console.firebase.google.com/"
-              target="_blank" rel="noopener noreferrer"
-              className="flex items-center gap-1.5 text-xs text-indigo-400 hover:text-indigo-300 transition-colors"
-            >
+          {/* ── Web SDK keys ── */}
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 mb-1">
+              <div className="h-px flex-1 bg-gray-800" />
+              <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Web SDK — Client Side</span>
+              <div className="h-px flex-1 bg-gray-800" />
+            </div>
+            <p className="text-xs text-gray-600">From Firebase Console → Project Settings → Your apps → Web app → SDK setup</p>
+            <EnvField label="API Key" envKey="NEXT_PUBLIC_FIREBASE_API_KEY"
+              value={fb.NEXT_PUBLIC_FIREBASE_API_KEY}
+              onChange={(v) => setFb((f) => ({ ...f, NEXT_PUBLIC_FIREBASE_API_KEY: v }))} secret />
+            <EnvField label="Auth Domain" envKey="NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN"
+              value={fb.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN}
+              onChange={(v) => setFb((f) => ({ ...f, NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: v }))} />
+            <EnvField label="Project ID" envKey="NEXT_PUBLIC_FIREBASE_PROJECT_ID"
+              value={fb.NEXT_PUBLIC_FIREBASE_PROJECT_ID}
+              onChange={(v) => setFb((f) => ({ ...f, NEXT_PUBLIC_FIREBASE_PROJECT_ID: v }))} />
+            <EnvField label="Storage Bucket" envKey="NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET"
+              value={fb.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET}
+              onChange={(v) => setFb((f) => ({ ...f, NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: v }))} />
+            <EnvField label="Messaging Sender ID" envKey="NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID"
+              value={fb.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID}
+              onChange={(v) => setFb((f) => ({ ...f, NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: v }))} />
+            <EnvField label="App ID" envKey="NEXT_PUBLIC_FIREBASE_APP_ID"
+              value={fb.NEXT_PUBLIC_FIREBASE_APP_ID}
+              onChange={(v) => setFb((f) => ({ ...f, NEXT_PUBLIC_FIREBASE_APP_ID: v }))} />
+
+            {/* Rebuild web banner */}
+            <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-3 space-y-2">
+              <p className="text-xs text-amber-300 font-semibold">Web SDK keys require a frontend rebuild</p>
+              <p className="text-xs text-amber-400/70">After saving, click <strong>Rebuild Web</strong> to bake the new keys into the Next.js bundle. Takes ~2 minutes.</p>
+              {fbRebuildMsg && (
+                <p className={`text-xs font-medium ${
+                  fbRebuildMsg.includes('started') ? 'text-indigo-400' : 'text-red-400'
+                }`}>{fbRebuildMsg}</p>
+              )}
+              <button
+                type="button"
+                onClick={handleFbRebuildWeb}
+                disabled={fbRebuilding || fbSaving}
+                className="flex items-center gap-2 px-3 py-1.5 text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 rounded-lg transition-colors disabled:opacity-60"
+              >
+                {fbRebuilding ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                {fbRebuilding ? 'Rebuilding…' : 'Rebuild Web Container'}
+              </button>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between pt-1 border-t border-gray-800">
+            <a href="https://console.firebase.google.com/" target="_blank" rel="noopener noreferrer"
+              className="flex items-center gap-1.5 text-xs text-indigo-400 hover:text-indigo-300 transition-colors">
               <ExternalLink className="w-3.5 h-3.5" /> Firebase Console
             </a>
-            <button
-              type="submit"
-              disabled={fbSaving || restarting}
-              className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white rounded-lg transition-colors"
-            >
+            <button type="submit" disabled={fbSaving || restarting}
+              className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white rounded-lg transition-colors">
               {fbSaving || restarting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
               {restarting ? 'Restarting…' : 'Save & Apply'}
             </button>

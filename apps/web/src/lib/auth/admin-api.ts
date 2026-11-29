@@ -36,6 +36,9 @@ export const adminApi = {
   restartApi: () =>
     adminFetch<{ message: string }>('/admin/env/restart', { method: 'POST' }),
 
+  rebuildWeb: () =>
+    adminFetch<{ message: string }>('/admin/env/rebuild-web', { method: 'POST' }),
+
   uploadFiles: async (folder: string, files: File[]): Promise<string[]> => {
     let token = tokenStore.getAccess();
     if (!token || isTokenExpired(token)) {

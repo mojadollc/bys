@@ -71,6 +71,9 @@ export class AdminController {
       'HITPAY_FEE_PERCENT', 'HITPAY_FEE_FIXED_CENTS',
       'STRIPE_FEE_PERCENT', 'STRIPE_FEE_FIXED_CENTS',
       'FIREBASE_PROJECT_ID', 'FIREBASE_CLIENT_EMAIL', 'FIREBASE_PRIVATE_KEY',
+      'NEXT_PUBLIC_FIREBASE_API_KEY', 'NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN',
+      'NEXT_PUBLIC_FIREBASE_PROJECT_ID', 'NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET',
+      'NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID', 'NEXT_PUBLIC_FIREBASE_APP_ID',
     ];
     return Object.fromEntries(keys.map((k) => [k, process.env[k] ?? '']));
   }
@@ -82,7 +85,7 @@ export class AdminController {
     const target = existsSync(envPath) ? envPath : fallback;
     let content = existsSync(target) ? readFileSync(target, 'utf8') : '';
     for (const [key, value] of Object.entries(body)) {
-      const line = `${key}=${value}`;
+      const line = `${key}=${value.includes('\n') ? `"${value}"` : value}`;
       const regex = new RegExp(`^${key}=.*$`, 'm');
       content = regex.test(content) ? content.replace(regex, line) : content + `\n${line}`;
     }
@@ -92,9 +95,23 @@ export class AdminController {
 
   @Post('env/restart') @HttpCode(200)
   restartApi() {
-    // Docker restart: always will bring the container back up automatically.
     setTimeout(() => process.exit(0), 300);
     return { message: 'Restarting…' };
+  }
+
+  @Post('env/rebuild-web') @HttpCode(200)
+  rebuildWeb() {
+    // Runs in background — client polls health to know when done
+    const { execSync } = require('child_process') as typeof import('child_process');
+    setTimeout(() => {
+      try {
+        execSync(
+          'docker compose -f /opt/bys/docker-compose.prod.yml build --no-cache web && docker compose -f /opt/bys/docker-compose.prod.yml up -d --no-deps web',
+          { stdio: 'ignore', timeout: 300_000 },
+        );
+      } catch { /* logged by docker */ }
+    }, 300);
+    return { message: 'Web rebuild started…' };
   }
 
   // ── R2 Upload (server-side, avoids CORS) ─────────────────────────────────────

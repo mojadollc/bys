@@ -263,3 +263,20 @@
 body {
   padding-bottom: 2.75rem;
 }
+
+/* ── Hero slot price blinking bulbs ───────────────────────────────────── */
+.xmas-hero-bulb {
+  display: inline-block;
+  width: 7px;
+  height: 9px;
+  border-radius: 50% 50% 45% 45%;
+  background: var(--bulb-color);
+  box-shadow: 0 0 5px 2px var(--bulb-color);
+  animation: heroBulbBlink 1.2s ease-in-out infinite;
+  margin-top: 2px;
+}
+
+@keyframes heroBulbBlink {
+  0%, 100% { opacity: 1;   box-shadow: 0 0 6px 3px var(--bulb-color); }
+  50%       { opacity: 0.2; box-shadow: none; }
+}

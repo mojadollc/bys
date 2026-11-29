@@ -75,14 +75,31 @@ export default async function HomePage() {
             {/* Price + countdown row — centered */}
             <div className="flex flex-wrap items-stretch justify-center gap-4 mb-6">
               {ticketPrice && (
-                <div className="bg-brand-500/15 border border-brand-500/30 rounded-2xl px-5 py-3 backdrop-blur-sm">
-                  <p className="text-brand-300 text-[10px] uppercase tracking-[0.2em] mb-0.5">Slot Price</p>
-                  <p className="text-white text-3xl font-black">₱{ticketPrice.toLocaleString('en-PH')}</p>
+                <div className="relative bg-brand-500/15 border border-brand-500/30 rounded-2xl px-5 py-3 backdrop-blur-sm overflow-hidden">
+                  {/* Blinking lights top */}
+                  <div className="absolute top-0 left-0 right-0 flex justify-around px-1 pointer-events-none">
+                    {['#ef4444','#22c55e','#facc15','#3b82f6','#f97316','#ec4899','#ef4444','#22c55e'].map((col, i) => (
+                      <span key={i} className="xmas-hero-bulb" style={{ '--bulb-color': col, animationDelay: `${i * 0.18}s` } as React.CSSProperties} />
+                    ))}
+                  </div>
+                  <div className="mt-3">
+                    <p className="text-brand-300 text-[10px] uppercase tracking-[0.2em] mb-0.5 text-center">Slot Price</p>
+                    <div className="flex items-center justify-center gap-2">
+                      <span className="text-3xl select-none" title="Santa">🎅</span>
+                      <p className="text-white text-3xl font-black">₱{ticketPrice.toLocaleString('en-PH')}</p>
+                    </div>
+                  </div>
+                  {/* Blinking lights bottom */}
+                  <div className="absolute bottom-0 left-0 right-0 flex justify-around px-1 pointer-events-none">
+                    {['#22c55e','#facc15','#ef4444','#ec4899','#3b82f6','#f97316','#22c55e','#facc15'].map((col, i) => (
+                      <span key={i} className="xmas-hero-bulb" style={{ '--bulb-color': col, animationDelay: `${i * 0.18 + 0.09}s` } as React.CSSProperties} />
+                    ))}
+                  </div>
                 </div>
               )}
               {heroRaffle && (
                 <div className="bg-dark-800/60 border border-dark-500 rounded-2xl px-5 py-3 backdrop-blur-sm">
-                  <p className="text-dark-300 text-[10px] uppercase tracking-[0.2em] mb-1">Draw closes in</p>
+                  <p className="text-dark-300 text-[10px] uppercase tracking-[0.2em] mb-1 text-center">Draw closes in</p>
                   <Countdown target={heroRaffle.drawDate} />
                 </div>
               )}

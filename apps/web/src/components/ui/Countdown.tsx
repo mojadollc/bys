@@ -12,13 +12,25 @@ function getTimeLeft(target: string) {
   };
 }
 
-export function Countdown({ target }: { target: string }) {
+export function Countdown({ target, compact }: { target: string; compact?: boolean }) {
   const [t, setT] = useState(getTimeLeft(target));
 
   useEffect(() => {
     const id = setInterval(() => setT(getTimeLeft(target)), 1000);
     return () => clearInterval(id);
   }, [target]);
+
+  if (compact) {
+    const parts = [];
+    if (t.days > 0)  parts.push(`${t.days}d`);
+    if (t.hours > 0) parts.push(`${t.hours}h`);
+    parts.push(`${String(t.mins).padStart(2,'0')}m`);
+    return (
+      <span className="text-white font-bold tabular-nums">
+        {parts.join(' ')} {t.days === 0 && t.hours === 0 ? `${String(t.secs).padStart(2,'0')}s` : ''}
+      </span>
+    );
+  }
 
   const units = [
     { label: 'Days',  value: t.days },

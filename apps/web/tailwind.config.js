@@ -47,6 +47,7 @@ module.exports = {
       backgroundImage: {
         'hero-gradient': 'linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 50%, #2d1a0a 100%)',
         'brand-gradient': 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)',
+        'brand-gradient-bar': 'linear-gradient(90deg, #f97316 0%, #ea580c 100%)',
         'card-gradient': 'linear-gradient(180deg, transparent 40%, rgba(0,0,0,0.85) 100%)',
       },
       animation: {

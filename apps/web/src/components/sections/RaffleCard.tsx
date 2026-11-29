@@ -4,12 +4,10 @@ import type { Raffle } from '@bys/types';
 import { Badge } from '@/components/ui/Badge';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Countdown } from '@/components/ui/Countdown';
-import { formatPrice, formatDate } from '@/lib/utils';
-import { VEHICLES } from '@/lib/data/vehicles';
+import { formatPrice } from '@/lib/utils';
 
 export function RaffleCard({ raffle }: { raffle: Raffle }) {
-  const vehicle = VEHICLES.find((v) => v.raffleId === raffle.id);
-  const image = vehicle?.images[0] ?? 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=800&q=80';
+  const image = raffle.imageUrl || 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=800&q=80';
 
   return (
     <div className="card flex flex-col">

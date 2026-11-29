@@ -13,8 +13,10 @@ RUN npm ci
 
 FROM installer AS builder
 COPY --from=pruner /app/out/full/ .
-# Copy root tsconfig.base.json — turbo prune does not include it
+# Copy root-level files turbo prune excludes
 COPY --from=pruner /app/tsconfig.base.json ./tsconfig.base.json
+COPY --from=pruner /app/scripts ./scripts
+# Generate placeholder icons (sharp not available in build — real icons via scripts/generate-icons.js locally)
 RUN node scripts/generate-icons.js
 RUN turbo run build --filter=@bys/web
 

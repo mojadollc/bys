@@ -234,10 +234,15 @@ export default function ArenaPage() {
           <p className="text-dark-100 max-w-xl mx-auto">
             Watch live draws, verify results, and track your winning tickets — all in one place.
           </p>
-          <Link href="/arena/calendar" className="inline-flex items-center gap-2 text-sm text-brand-400 hover:text-brand-300 transition-colors">
-            <Calendar className="w-4 h-4" /> View full event calendar
-            <ExternalLink className="w-3 h-3" />
-          </Link>
+          <div className="flex items-center justify-center gap-4 flex-wrap">
+            <Link href="/arena/calendar" className="inline-flex items-center gap-2 text-sm text-brand-400 hover:text-brand-300 transition-colors">
+              <Calendar className="w-4 h-4" /> View full event calendar
+              <ExternalLink className="w-3 h-3" />
+            </Link>
+            <Link href="/arena/verify" className="inline-flex items-center gap-2 text-sm text-brand-400 hover:text-brand-300 transition-colors">
+              <ShieldCheck className="w-4 h-4" /> Verify a draw snapshot
+            </Link>
+          </div>
         </div>
 
         {loading ? (

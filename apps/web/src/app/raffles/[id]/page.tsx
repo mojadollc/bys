@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowLeft, Shield, Trophy, Users, Medal } from 'lucide-react';
+import { ArrowLeft, Shield, Trophy, Users, Medal, Hash, ShieldCheck } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { Raffle } from '@bys/types';
 import type { ApiVehicle } from '@/lib/types/api';
@@ -136,6 +136,27 @@ export default async function RaffleDetailPage({ params }: { params: { id: strin
                       {priceDisplay && <p className="text-brand-400 font-bold">{priceDisplay}</p>}
                     </div>
                     <Link href={`/vehicles/${vehicle.id}`} className="ml-auto btn-ghost text-xs">View →</Link>
+                  </div>
+                </div>
+              )}
+
+              {/* Snapshot badge — shown once draw is completed */}
+              {raffle.status === 'COMPLETED' && (
+                <div className="bg-dark-800 border border-brand-500/20 rounded-2xl p-4 flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-brand-500/10 flex items-center justify-center flex-shrink-0">
+                    <ShieldCheck className="w-5 h-5 text-brand-500" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-white text-sm font-bold mb-0.5">Draw Snapshot Published</p>
+                    <p className="text-dark-200 text-xs leading-relaxed">
+                      A SHA-256 hash of the ticket pool was recorded before this draw. You can independently verify the result.
+                    </p>
+                    <a
+                      href={`/arena/verify?raffleId=${raffle.id}`}
+                      className="inline-flex items-center gap-1.5 mt-2 text-xs text-brand-400 hover:text-brand-300 font-semibold transition-colors"
+                    >
+                      <Hash className="w-3.5 h-3.5" /> Verify this draw
+                    </a>
                   </div>
                 </div>
               )}

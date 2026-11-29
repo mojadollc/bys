@@ -43,6 +43,11 @@ export class ArenaController {
   ) {
     return this.arena.verifySnapshot(snapshotId, hash);
   }
+
+  @Get('snapshots/:snapshotId/tickets')
+  getSnapshotTickets(@Param('snapshotId') snapshotId: string) {
+    return this.arena.getSnapshotTickets(snapshotId);
+  }
 }
 
 // ── Authenticated user endpoints ──────────────────────────────────────────────

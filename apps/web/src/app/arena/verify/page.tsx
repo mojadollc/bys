@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { ShieldCheck, Hash, Search, XCircle, Loader2, CheckCircle2, ExternalLink } from 'lucide-react';
+import { ShieldCheck, Hash, Search, XCircle, Loader2, CheckCircle2, ExternalLink, Download } from 'lucide-react';
 import Link from 'next/link';
 import { authApi, type DrawSnapshot, type PublicDrawResult } from '@/lib/auth/api';
 import { formatDate } from '@/lib/utils';
@@ -145,6 +145,27 @@ export default function VerifyPage() {
               </p>
             </div>
 
+            {/* Download ticket list */}
+            <div className="flex items-center justify-between">
+              <p className="text-dark-300 text-xs">Download the ticket list to re-hash independently:</p>
+              <button
+                onClick={async () => {
+                  const res = await authApi.getSnapshotTickets(data.snapshot.id);
+                  const text = res.ticketIds.join('\n');
+                  const blob = new Blob([text], { type: 'text/plain' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `bys-snapshot-${data.snapshot.id.slice(0, 8)}.txt`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-dark-700 hover:bg-dark-600 border border-dark-500 text-white rounded-lg transition-colors"
+              >
+                <Download className="w-3.5 h-3.5" /> ticket-list.txt
+              </button>
+            </div>
+
             {/* Draw result (if published) */}
             {data.result && (
               <div className="border border-brand-500/20 bg-brand-500/5 rounded-xl p-4 space-y-2 text-sm">
@@ -210,7 +231,7 @@ export default function VerifyPage() {
             {[
               'Enter the Raffle ID from the raffle page or Arena.',
               'Copy the recorded SHA-256 hash shown above.',
-              'After the draw, download the full ticket list from the Arena results page.',
+              'After the draw, click "ticket-list.txt" above to download the exact ticket IDs used in the snapshot.',
               'Hash the ticket list yourself using any SHA-256 tool (e.g. sha256sum on Linux/macOS).',
               'Paste your computed hash above — it must match the recorded hash exactly.',
               'Confirm the winning ticket number appears in the verified list.',

@@ -167,6 +167,9 @@ export const authApi = {
   verifySnapshot: (snapshotId: string, hash: string) =>
     authFetch<{ match: boolean; recorded: string }>(`/arena/snapshots/${snapshotId}/verify?hash=${encodeURIComponent(hash)}`),
 
+  getSnapshotTickets: (snapshotId: string) =>
+    authFetch<{ id: string; ticketPoolHash: string; ticketCount: number; ticketIds: string[]; createdAt: string }>(`/arena/snapshots/${snapshotId}/tickets`),
+
   // ── Arena (authenticated user) ────────────────────────────────────────────────────────
 
   submitClaim: (data: { drawId: string; fullName: string; contactEmail: string; contactPhone: string; idDocRef: string; notes?: string }) =>

@@ -260,15 +260,16 @@ model DrawEvent {
 }
 
 model DrawSnapshot {
-  id             String    @id @default(uuid())
-  drawEventId    String
-  raffleId       String
-  ticketCount    Int       // number of PAID tickets at snapshot time
-  participantCount Int     // distinct users
-  ticketPoolHash String    // SHA-256 of sorted ticket IDs
-  takenById      String    // admin who triggered snapshot
-  drawEvent      DrawEvent @relation(fields: [drawEventId], references: [id])
-  createdAt      DateTime  @default(now())
+  id               String    @id @default(uuid())
+  drawEventId      String
+  raffleId         String
+  ticketCount      Int       // number of PAID tickets at snapshot time
+  participantCount Int       // distinct users
+  ticketPoolHash   String    // SHA-256 of sorted ticket IDs
+  ticketIds        String[]  @default([]) // sorted ticket IDs used to generate the hash
+  takenById        String    // admin who triggered snapshot
+  drawEvent        DrawEvent @relation(fields: [drawEventId], references: [id])
+  createdAt        DateTime  @default(now())
 
   @@index([drawEventId])
   @@map("draw_snapshots")

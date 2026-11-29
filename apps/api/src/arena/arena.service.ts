@@ -128,6 +128,7 @@ export class ArenaService {
         ticketCount: tickets.length,
         participantCount: participantIds.length,
         ticketPoolHash,
+        ticketIds,
         takenById: ctx.adminId,
       },
     });
@@ -144,6 +145,15 @@ export class ArenaService {
     const s = await this.prisma.drawSnapshot.findUnique({ where: { id: snapshotId } });
     if (!s) throw new NotFoundException('Snapshot not found');
     return { match: s.ticketPoolHash === claimedHash, recorded: s.ticketPoolHash };
+  }
+
+  async getSnapshotTickets(snapshotId: string) {
+    const s = await this.prisma.drawSnapshot.findUnique({
+      where: { id: snapshotId },
+      select: { id: true, ticketPoolHash: true, ticketCount: true, ticketIds: true, createdAt: true },
+    });
+    if (!s) throw new NotFoundException('Snapshot not found');
+    return s;
   }
 
   // ── Witnesses ─────────────────────────────────────────────────────────────

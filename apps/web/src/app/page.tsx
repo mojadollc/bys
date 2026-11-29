@@ -33,7 +33,7 @@ export default async function HomePage() {
   return (
     <>
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
-      <section className="relative min-h-[70vh] flex items-end overflow-hidden bg-dark-900">
+      <section className="relative min-h-[70vh] flex items-center overflow-hidden bg-dark-900">
         <div className="absolute inset-0">
           <Image
             src={heroImage}
@@ -48,7 +48,7 @@ export default async function HomePage() {
         <div className="absolute top-0 left-0 w-px h-full bg-gradient-to-b from-transparent via-brand-500/20 to-transparent" />
 
         <div className="relative z-10 container-bys w-full pb-10 pt-[calc(var(--nav-height)+2rem)]">
-          <div className="max-w-2xl">
+          <div className="max-w-2xl mx-auto text-center">
             {/* Live pill */}
             <div className="inline-flex items-center gap-2 bg-dark-800/80 backdrop-blur-sm border border-dark-500 rounded-full px-4 py-1.5 mb-6">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
@@ -63,17 +63,17 @@ export default async function HomePage() {
             <h1 className="text-6xl sm:text-7xl font-black text-white leading-[0.95] mb-4 tracking-tight">
               {heroVehicle ? (
                 <>
-                  {heroVehicle.year}<br />
+                  {heroVehicle.year}{' '}
                   {heroVehicle.make}{' '}
                   <span className="gradient-text">{heroVehicle.model}</span>
                 </>
               ) : (
-                <>Win Your<br /><span className="gradient-text">Dream Car</span></>
+                <>Win Your <span className="gradient-text">Dream Car</span></>
               )}
             </h1>
 
-            {/* Price + countdown row */}
-            <div className="flex flex-wrap items-stretch gap-4 mb-7">
+            {/* Price + countdown row — centered */}
+            <div className="flex flex-wrap items-stretch justify-center gap-4 mb-6">
               {ticketPrice && (
                 <div className="bg-brand-500/15 border border-brand-500/30 rounded-2xl px-5 py-3 backdrop-blur-sm">
                   <p className="text-brand-300 text-[10px] uppercase tracking-[0.2em] mb-0.5">Slot Price</p>
@@ -89,12 +89,12 @@ export default async function HomePage() {
             </div>
 
             {heroRaffle && (
-              <div className="mb-8 max-w-sm">
+              <div className="mb-6 max-w-sm mx-auto">
                 <ProgressBar sold={heroRaffle.soldTickets} max={heroRaffle.maxTickets} />
               </div>
             )}
 
-            <div className="flex flex-wrap gap-3 mb-8">
+            <div className="flex flex-wrap justify-center gap-3 mb-6">
               <Link href={raffleHref} className="btn-primary text-base px-8 py-4 shadow-[0_0_40px_-8px_rgba(249,115,22,0.6)]">
                 <Zap className="w-5 h-5" />
                 {ticketPrice ? `Pick a Slot — ₱${ticketPrice.toLocaleString('en-PH')}` : 'Pick a Slot'}
@@ -104,7 +104,7 @@ export default async function HomePage() {
               </Link>
             </div>
 
-            <div className="flex flex-wrap gap-5 text-sm text-dark-200">
+            <div className="flex flex-wrap justify-center gap-5 text-sm text-dark-200">
               {[
                 { icon: Trophy, text: 'Live Verified Draws' },
                 { icon: Users,  text: '180,000+ Members' },

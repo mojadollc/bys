@@ -1,22 +1,36 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 
-const MESSAGES = [
+const FLAKES = ['❄', '❅', '❆', '✦', '⋆'];
+const ICONS  = ['🎄', '🎅', '⭐', '🎁', '🔔', '🦌'];
+
+const STATIC_MESSAGES = [
   '🎉 Guaranteed Winner Every Draw!',
-  '🎄 Only ₱250 Per Slot!',
   '🏆 Be The Lucky One!',
   '🎁 Win Your Dream Car This Christmas!',
   '⭐ Join Now — Limited Slots Left!',
 ];
 
-const FLAKES = ['❄', '❅', '❆', '✦', '⋆'];
-const ICONS  = ['🎄', '🎅', '⭐', '🎁', '🔔', '🦌'];
-
 export function ChristmasOverlay() {
-  const tickerRef = useRef<HTMLDivElement>(null);
+  const [messages, setMessages] = useState<string[]>(STATIC_MESSAGES);
 
-  // Duplicate messages for seamless loop
-  const allMessages = [...MESSAGES, ...MESSAGES];
+  useEffect(() => {
+    const base = process.env.NEXT_PUBLIC_API_URL ?? '/api';
+    fetch(`${base}/raffles`)
+      .then((r) => r.json())
+      .then((raffles: { status: string; ticketPrice: string | number; title: string }[]) => {
+        const active = raffles.filter((r) => r.status === 'ACTIVE');
+        if (!active.length) return;
+        const priceMessages = active.map((r) => {
+          const price = Number(r.ticketPrice).toLocaleString('en-PH');
+          return `🎄 Only ₱${price} Per Slot — ${r.title}!`;
+        });
+        setMessages([...priceMessages, ...STATIC_MESSAGES]);
+      })
+      .catch(() => { /* keep static messages */ });
+  }, []);
+
+  const allMessages = [...messages, ...messages];
 
   return (
     <>
@@ -42,7 +56,7 @@ export function ChristmasOverlay() {
 
       {/* ── Flashing ticker banner ──────────────────────────────────── */}
       <div className="xmas-ticker-wrap" aria-label="Promotional messages">
-        <div className="xmas-ticker" ref={tickerRef}>
+        <div className="xmas-ticker">
           {allMessages.map((msg, i) => (
             <span key={i} className="xmas-ticker-item">
               {msg}

@@ -1,11 +1,11 @@
 'use client';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { authApi } from '@/lib/auth/api';
 import { adminApi } from '@/lib/auth/admin-api';
 import {
   Eye, EyeOff, Save, Lock, User, CheckCircle2, Mail,
-  Settings, CreditCard, Copy, ExternalLink, Cloud, Loader2, Check, RefreshCw, Flame,
+  Settings, CreditCard, Copy, ExternalLink, Cloud, Loader2, Check, RefreshCw, Flame, Upload,
 } from 'lucide-react';
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? 'https://bys.beegoo.app/api';
@@ -69,6 +69,62 @@ function EnvField({ label, envKey, value, onChange, secret }: {
         </div>
         <CopyButton value={value} />
       </div>
+    </div>
+  );
+}
+
+function ServiceAccountUpload({ onParsed }: {
+  onParsed: (v: { FIREBASE_PROJECT_ID: string; FIREBASE_CLIENT_EMAIL: string; FIREBASE_PRIVATE_KEY: string }) => void;
+}) {
+  const [status, setStatus] = useState<'idle' | 'ok' | 'err'>('idle');
+  const [msg, setMsg] = useState('');
+  const ref = useRef<HTMLInputElement>(null);
+
+  function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const json = JSON.parse(reader.result as string);
+        if (!json.project_id || !json.client_email || !json.private_key) {
+          setStatus('err'); setMsg('Invalid service account JSON — missing required fields.');
+          return;
+        }
+        onParsed({
+          FIREBASE_PROJECT_ID:   json.project_id,
+          FIREBASE_CLIENT_EMAIL: json.client_email,
+          FIREBASE_PRIVATE_KEY:  json.private_key,
+        });
+        setStatus('ok'); setMsg(`Loaded: ${json.project_id}`);
+      } catch {
+        setStatus('err'); setMsg('Could not parse JSON file.');
+      }
+      // reset so same file can be re-uploaded
+      if (ref.current) ref.current.value = '';
+    };
+    reader.readAsText(file);
+  }
+
+  return (
+    <div>
+      <input ref={ref} type="file" accept=".json,application/json" className="hidden" onChange={handleFile} />
+      <button
+        type="button"
+        onClick={() => ref.current?.click()}
+        className="flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg border border-dashed border-indigo-500/50 bg-indigo-500/5 hover:bg-indigo-500/10 text-indigo-400 hover:text-indigo-300 transition-colors w-full justify-center"
+      >
+        <Upload className="w-3.5 h-3.5" />
+        Upload service-account.json — auto-fill fields below
+      </button>
+      {status === 'ok' && (
+        <p className="text-xs text-emerald-400 flex items-center gap-1.5 mt-1.5">
+          <CheckCircle2 className="w-3.5 h-3.5" /> {msg}
+        </p>
+      )}
+      {status === 'err' && (
+        <p className="text-xs text-red-400 mt-1.5">{msg}</p>
+      )}
     </div>
   );
 }
@@ -506,6 +562,10 @@ export default function AdminSettingsPage() {
               <div className="h-px flex-1 bg-gray-800" />
             </div>
             <p className="text-xs text-gray-600">From Firebase Console → Project Settings → Service Accounts → Generate new private key</p>
+
+            {/* JSON file upload */}
+            <ServiceAccountUpload onParsed={(v) => setFb((f) => ({ ...f, ...v }))} />
+
             <EnvField label="Project ID" envKey="FIREBASE_PROJECT_ID"
               value={fb.FIREBASE_PROJECT_ID}
               onChange={(v) => setFb((f) => ({ ...f, FIREBASE_PROJECT_ID: v }))} />

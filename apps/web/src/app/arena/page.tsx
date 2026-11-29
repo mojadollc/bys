@@ -1,8 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Radio, Calendar, CheckCircle2, Clock, Users, Ticket, ShieldCheck, Loader2, ExternalLink } from 'lucide-react';
+import { Radio, Calendar, CheckCircle2, Clock, Users, Ticket, ShieldCheck, Loader2, ExternalLink, Hash, XCircle } from 'lucide-react';
 import Link from 'next/link';
-import { authApi, type DrawEvent, type PublicDrawResult } from '@/lib/auth/api';
+import { authApi, type DrawEvent, type PublicDrawResult, type DrawSnapshot } from '@/lib/auth/api';
 import { formatDate } from '@/lib/utils';
 
 const STATUS_BADGE: Record<string, string> = {
@@ -26,7 +26,85 @@ function YouTubeEmbed({ videoId }: { videoId: string }) {
   );
 }
 
-function DrawResultCard({ result }: { result: PublicDrawResult }) {
+function SnapshotVerifier({ snapshotId, recordedHash, ticketCount, participantCount, takenAt }: {
+  snapshotId: string;
+  recordedHash: string;
+  ticketCount: number;
+  participantCount: number;
+  takenAt: string;
+}) {
+  const [input, setInput] = useState('');
+  const [result, setResult] = useState<{ match: boolean } | null>(null);
+  const [checking, setChecking] = useState(false);
+
+  async function verify() {
+    if (!input.trim()) return;
+    setChecking(true);
+    try {
+      const res = await authApi.verifySnapshot(snapshotId, input.trim());
+      setResult(res);
+    } catch { setResult({ match: false }); }
+    finally { setChecking(false); }
+  }
+
+  return (
+    <div className="mt-4 rounded-xl border border-dark-500 bg-dark-800 p-4 space-y-3">
+      <div className="flex items-center gap-2">
+        <Hash className="w-4 h-4 text-brand-400" />
+        <h4 className="text-white text-sm font-bold">Verify Ticket Pool</h4>
+      </div>
+      <div className="grid grid-cols-3 gap-2 text-xs">
+        <div className="bg-dark-700 rounded-lg p-2.5">
+          <p className="text-dark-300">Tickets in pool</p>
+          <p className="text-white font-bold text-base">{ticketCount}</p>
+        </div>
+        <div className="bg-dark-700 rounded-lg p-2.5">
+          <p className="text-dark-300">Participants</p>
+          <p className="text-white font-bold text-base">{participantCount}</p>
+        </div>
+        <div className="bg-dark-700 rounded-lg p-2.5">
+          <p className="text-dark-300">Snapshot taken</p>
+          <p className="text-white font-bold text-[11px]">{formatDate(takenAt)}</p>
+        </div>
+      </div>
+      <div>
+        <p className="text-dark-300 text-xs mb-1">Recorded SHA-256 hash</p>
+        <p className="font-mono text-[10px] text-brand-300 break-all bg-dark-700 rounded-lg px-3 py-2 select-all">{recordedHash}</p>
+      </div>
+      <div className="space-y-2">
+        <p className="text-dark-300 text-xs">Paste a hash to verify it matches the recorded pool:</p>
+        <div className="flex gap-2">
+          <input
+            value={input}
+            onChange={(e) => { setInput(e.target.value); setResult(null); }}
+            placeholder="Paste SHA-256 hash…"
+            className="flex-1 bg-dark-700 border border-dark-500 rounded-lg px-3 py-2 text-xs text-white font-mono placeholder-dark-400 focus:outline-none focus:ring-1 focus:ring-brand-500"
+          />
+          <button
+            onClick={verify}
+            disabled={checking || !input.trim()}
+            className="px-3 py-2 text-xs font-semibold bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white rounded-lg transition-colors"
+          >
+            {checking ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Verify'}
+          </button>
+        </div>
+        {result && (
+          <div className={`flex items-center gap-2 text-xs font-semibold px-3 py-2 rounded-lg ${
+            result.match
+              ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-400'
+              : 'bg-red-500/10 border border-red-500/20 text-red-400'
+          }`}>
+            {result.match
+              ? <><ShieldCheck className="w-3.5 h-3.5" /> Hash matches — ticket pool is unmodified</>  
+              : <><XCircle className="w-3.5 h-3.5" /> Hash does not match</>}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function DrawResultCard({ result, snapshot }: { result: PublicDrawResult; snapshot?: DrawSnapshot }) {
   return (
     <div className="card p-6 border-brand-500/30 bg-brand-500/5">
       <div className="flex items-center gap-2 mb-4">
@@ -54,18 +132,32 @@ function DrawResultCard({ result }: { result: PublicDrawResult }) {
           </div>
         ))}
       </div>
+      {snapshot && (
+        <SnapshotVerifier
+          snapshotId={snapshot.id}
+          recordedHash={snapshot.ticketPoolHash}
+          ticketCount={snapshot.ticketCount}
+          participantCount={snapshot.participantCount}
+          takenAt={snapshot.createdAt}
+        />
+      )}
     </div>
   );
 }
 
 function EventCard({ event }: { event: DrawEvent }) {
   const [result, setResult] = useState<PublicDrawResult | null>(null);
+  const [snapshot, setSnapshot] = useState<DrawSnapshot | null>(null);
 
   useEffect(() => {
     if (event.status === 'COMPLETED') {
       authApi.getPublicResult(event.raffleId).then(setResult).catch(() => {});
+      authApi.getDrawEvent(event.id).then((ev) => {
+        const latest = ev.snapshots?.[0];
+        if (latest) setSnapshot(latest);
+      }).catch(() => {});
     }
-  }, [event.raffleId, event.status]);
+  }, [event.raffleId, event.id, event.status]);
 
   return (
     <div className="card p-6 space-y-4">
@@ -109,7 +201,7 @@ function EventCard({ event }: { event: DrawEvent }) {
         <YouTubeEmbed videoId={event.youtubeVideoId} />
       )}
 
-      {result && <DrawResultCard result={result} />}
+      {result && <DrawResultCard result={result} snapshot={snapshot ?? undefined} />}
 
       {event.status === 'COMPLETED' && !result && (
         <p className="text-dark-200 text-sm text-center py-2">Result pending publication.</p>

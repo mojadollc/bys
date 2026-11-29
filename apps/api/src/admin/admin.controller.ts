@@ -1,7 +1,7 @@
 import {
   Controller, Get, Post, Patch, Delete,
   Param, Body, Query, UseGuards, Req, HttpCode,
-  UseInterceptors, UploadedFiles,
+  UseInterceptors, UploadedFiles, Logger,
 } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { ApiTags, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
@@ -51,6 +51,7 @@ function auditCtx(user: { id: string }, req: Request): AuditContext {
 @UseGuards(AdminGuard)
 @Controller('admin')
 export class AdminController {
+  private readonly logger = new Logger(AdminController.name);
   constructor(
     private admin: AdminService,
     private audit: AuditService,
@@ -93,16 +94,21 @@ export class AdminController {
       join(process.cwd(), '../../.env'),
       join(process.cwd(), '.env'),
     ];
-    const target = candidates.find((p) => existsSync(p)) ?? candidates[candidates.length - 1]!;
+    const target = candidates.find((p) => existsSync(p)) ?? candidates[0]!;
     let content = existsSync(target) ? readFileSync(target, 'utf8') : '';
     for (const [key, value] of Object.entries(body)) {
       if (!value) continue;
-      const escaped = value.includes('\n') ? `"${value.replace(/"/g, '\\"')}"` : value;
+      // Always quote values that contain newlines or special chars so dotenv parses them correctly
+      const needsQuote = value.includes('\n') || value.includes('\\n') || value.includes('"') || value.includes('#');
+      const escaped = needsQuote
+        ? `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n')}"`
+        : value;
       const line = `${key}=${escaped}`;
       const regex = new RegExp(`^${key}=.*$`, 'm');
       content = regex.test(content) ? content.replace(regex, line) : content + `\n${line}`;
     }
     writeFileSync(target, content.trim() + '\n', 'utf8');
+    this.logger.log(`Env vars saved to ${target}`);
 
     // Re-initialise Firebase Admin SDK in-process if its keys were updated
     const firebaseKeys = ['FIREBASE_PROJECT_ID', 'FIREBASE_CLIENT_EMAIL', 'FIREBASE_PRIVATE_KEY'];

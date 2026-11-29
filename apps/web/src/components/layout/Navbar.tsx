@@ -10,6 +10,7 @@ const NAV_LINKS = [
   { href: '/',          label: 'Home' },
   { href: '/vehicles',  label: 'Vehicles' },
   { href: '/raffles',   label: 'Raffles' },
+  { href: '/arena',     label: 'Arena' },
   { href: '/campaigns', label: 'Campaigns' },
   { href: '/events',    label: 'Events' },
   { href: '/trust',     label: 'Trust Center' },

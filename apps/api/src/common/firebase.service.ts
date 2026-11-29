@@ -25,10 +25,12 @@ export class FirebaseService implements OnModuleInit {
       return;
     }
 
+    // Delete existing app so we can re-initialise with new credentials
     const existing = getApps();
-    this.app = existing.length
-      ? existing[0]!
-      : initializeApp({ credential: cert({ projectId, clientEmail, privateKey }) });
+    if (existing.length) {
+      existing[0]!.delete().catch(() => {});
+    }
+    this.app = initializeApp({ credential: cert({ projectId, clientEmail, privateKey }) });
     this.logger.log(`Firebase Admin initialised (project: ${projectId})`);
   }
 

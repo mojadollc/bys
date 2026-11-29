@@ -27,8 +27,6 @@ export default async function VehicleDetailPage({ params }: { params: { id: stri
     notFound();
   }
 
-  const price = (vehicle.priceCents / 100).toLocaleString('en-PH', { style: 'currency', currency: 'PHP', maximumFractionDigits: 0 });
-
   return (
     <>
       <div className="pt-[var(--nav-height)] bg-dark-900">
@@ -49,11 +47,6 @@ export default async function VehicleDetailPage({ params }: { params: { id: stri
               </h1>
               <p className="text-dark-100 text-lg mb-4">{vehicle.trim}</p>
               <p className="text-dark-100 leading-relaxed mb-6">{vehicle.description}</p>
-
-              <div className="bg-dark-800 border border-dark-500 rounded-2xl p-5 mb-6">
-                <p className="text-dark-200 text-sm mb-1">Prize Value</p>
-                <p className="text-4xl font-black text-white">{price}</p>
-              </div>
 
               {vehicle.raffleId ? (
                 <Link href={`/raffles/${vehicle.raffleId}`} className="btn-primary text-base py-4 mb-3">

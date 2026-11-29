@@ -72,15 +72,6 @@ export default async function HomePage() {
               )}
             </h1>
 
-            {heroVehicle && (
-              <p className="text-dark-100 text-lg mb-6 flex items-center gap-2">
-                Prize value:
-                <span className="text-white font-black text-2xl">
-                  ₱{(heroVehicle.priceCents / 100).toLocaleString('en-PH')}
-                </span>
-              </p>
-            )}
-
             {/* Price + countdown row */}
             <div className="flex flex-wrap items-stretch gap-4 mb-7">
               {ticketPrice && (
@@ -165,7 +156,6 @@ export default async function HomePage() {
                         {vehicle && (
                           <div className="absolute bottom-3 left-3 right-3 hidden md:block">
                             <p className="text-white font-bold text-sm drop-shadow">{vehicle.year} {vehicle.make} {vehicle.model}</p>
-                            <p className="text-brand-400 text-xs font-semibold">₱{(vehicle.priceCents / 100).toLocaleString('en-PH')} value</p>
                           </div>
                         )}
                       </div>

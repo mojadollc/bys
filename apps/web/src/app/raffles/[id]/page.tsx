@@ -36,7 +36,6 @@ export default async function RaffleDetailPage({ params }: { params: { id: strin
     getRaffle(params.id),
     getVehicleForRaffle(params.id),
   ]);
-  const priceDisplay = vehicle ? `₱${(vehicle.priceCents / 100).toLocaleString('en-PH')}` : null;
 
   if (!raffle) {
     return (
@@ -133,7 +132,6 @@ export default async function RaffleDetailPage({ params }: { params: { id: strin
                     <div>
                       <p className="text-white font-semibold">{vehicle.year} {vehicle.make} {vehicle.model}</p>
                       <p className="text-dark-100 text-sm">{vehicle.trim}</p>
-                      {priceDisplay && <p className="text-brand-400 font-bold">{priceDisplay}</p>}
                     </div>
                     <Link href={`/vehicles/${vehicle.id}`} className="ml-auto btn-ghost text-xs">View →</Link>
                   </div>

@@ -22,6 +22,7 @@ export class RaffleService {
         ...dto,
         ticketPrice: dto.ticketPrice,
         drawDate: new Date(dto.drawDate),
+        ...(dto.status && { status: dto.status as never }),
       },
     });
   }

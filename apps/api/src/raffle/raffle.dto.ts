@@ -1,5 +1,5 @@
-import { IsString, IsNumber, IsDateString, IsPositive, Min } from 'class-validator';
-import { ApiProperty, PartialType } from '@nestjs/swagger';
+import { IsString, IsNumber, IsDateString, IsPositive, Min, IsOptional } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 
 export class CreateRaffleDto {
   @ApiProperty() @IsString() title!: string;
@@ -8,6 +8,7 @@ export class CreateRaffleDto {
   @ApiProperty() @IsNumber() @IsPositive() ticketPrice!: number;
   @ApiProperty() @IsNumber() @Min(1) maxTickets!: number;
   @ApiProperty() @IsDateString() drawDate!: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() status?: string;
 }
 
 export class UpdateRaffleDto extends PartialType(CreateRaffleDto) {}

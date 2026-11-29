@@ -246,9 +246,11 @@ function ClaimsPanel() {
 export default function AdminArenaPage() {
   const [section, setSection] = useState<Section>('events');
   const [events, setEvents]   = useState<AdminDrawEvent[]>([]);
+  const [raffles, setRaffles] = useState<{ id: string; title: string; status: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
   const [creating, setCreating]     = useState(false);
+  const [createErr, setCreateErr]   = useState('');
   const [createForm, setCreateForm] = useState({ raffleId: '', title: '', description: '', scheduledAt: '', youtubeVideoId: '' });
 
   function loadEvents() {
@@ -257,7 +259,10 @@ export default function AdminArenaPage() {
       .then((r) => r.json()).then(setEvents).catch(() => {}).finally(() => setLoading(false));
   }
 
-  useEffect(() => { loadEvents(); }, []);
+  useEffect(() => {
+    loadEvents();
+    adminApi.listRaffles().then(setRaffles).catch(() => {});
+  }, []);
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault(); setCreating(true);
@@ -271,6 +276,8 @@ export default function AdminArenaPage() {
       setShowCreate(false);
       setCreateForm({ raffleId: '', title: '', description: '', scheduledAt: '', youtubeVideoId: '' });
       loadEvents();
+    } catch (e: unknown) {
+      alert(e instanceof Error ? e.message : 'Failed to create event');
     } finally { setCreating(false); }
   }
 
@@ -310,9 +317,20 @@ export default function AdminArenaPage() {
           {showCreate && (
             <form onSubmit={handleCreate} className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
               <h3 className="font-semibold text-slate-900">New Draw Event</h3>
+              {createErr && <p className="text-red-600 text-xs bg-red-50 border border-red-200 rounded-lg px-3 py-2">{createErr}</p>}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-slate-600 mb-1">Raffle <span className="text-red-500">*</span></label>
+                  <select required value={createForm.raffleId}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, raffleId: e.target.value }))}
+                    className={inputCls}>
+                    <option value="">— Select a raffle —</option>
+                    {raffles.map((r) => (
+                      <option key={r.id} value={r.id}>{r.title} ({r.status})</option>
+                    ))}
+                  </select>
+                </div>
                 {[
-                  { name: 'raffleId',       label: 'Raffle ID',        placeholder: 'UUID of the raffle', required: true },
                   { name: 'title',          label: 'Event Title',      placeholder: 'BYS December Draw',  required: true },
                   { name: 'description',    label: 'Description',      placeholder: 'Optional',           required: false },
                   { name: 'youtubeVideoId', label: 'YouTube Video ID', placeholder: 'e.g. dQw4w9WgXcQ',  required: false },
@@ -325,7 +343,7 @@ export default function AdminArenaPage() {
                   </div>
                 ))}
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">Scheduled At</label>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">Scheduled At <span className="text-red-500">*</span></label>
                   <input required type="datetime-local" value={createForm.scheduledAt}
                     onChange={(e) => setCreateForm((f) => ({ ...f, scheduledAt: e.target.value }))}
                     className={inputCls} />

@@ -6,7 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import {
   LayoutDashboard, Users, ShoppingBag, Car, Megaphone,
   AlertTriangle, ScrollText, LogOut, Shield, Radio, ChevronRight,
-  Settings, Tag,
+  Settings, Tag, BookOpen,
 } from 'lucide-react';
 import { Loader2 } from 'lucide-react';
 
@@ -21,6 +21,7 @@ const NAV = [
   { href: '/admin/arena',     icon: Radio,           label: 'Draw Arena' },
   { href: '/admin/audit',     icon: ScrollText,      label: 'Audit Log' },
   { href: '/admin/settings',  icon: Settings,        label: 'Settings' },
+  { href: '/admin/help',      icon: BookOpen,        label: 'Help' },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

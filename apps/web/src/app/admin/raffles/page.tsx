@@ -18,7 +18,7 @@ const STATUS_STYLE: Record<string, string> = {
   CANCELLED: 'bg-red-50 text-red-600 ring-red-200',
 };
 
-const EMPTY = { title: '', description: '', prizeDescription: '', ticketPrice: 100, maxTickets: 100, drawDate: '' };
+const EMPTY = { title: '', description: '', prizeDescription: '', ticketPrice: 100, maxTickets: 100, drawDate: '', status: 'ACTIVE' };
 
 export default function AdminRafflesPage() {
   const [raffles, setRaffles] = useState<Raffle[]>([]);
@@ -45,6 +45,7 @@ export default function AdminRafflesPage() {
       title: r.title, description: r.description, prizeDescription: r.prizeDescription,
       ticketPrice: r.ticketPrice, maxTickets: r.maxTickets,
       drawDate: r.drawDate ? r.drawDate.slice(0, 16) : '',
+      status: r.status,
     });
     setModal({ open: true, editing: r });
   }
@@ -179,6 +180,15 @@ export default function AdminRafflesPage() {
             <div className="col-span-2">
               <label className="block text-xs font-medium text-slate-700 mb-1">Draw Date & Time <span className="text-red-500">*</span></label>
               <input required type="datetime-local" value={form.drawDate} onChange={field('drawDate')} className={inputCls} />
+            </div>
+            <div className="col-span-2">
+              <label className="block text-xs font-medium text-slate-700 mb-1">Status</label>
+              <select value={form.status} onChange={field('status')} className={inputCls}>
+                <option value="ACTIVE">Active — visible & open for ticket purchases</option>
+                <option value="DRAFT">Draft — hidden from public</option>
+                <option value="COMPLETED">Completed</option>
+                <option value="CANCELLED">Cancelled</option>
+              </select>
             </div>
           </div>
 

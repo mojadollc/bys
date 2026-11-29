@@ -162,7 +162,8 @@ export default function AdminSettingsPage() {
     finally { setPaySaving(false); }
   }
 
-  const webhookUrl = `${process.env.NEXT_PUBLIC_API_URL ?? 'https://bys.beegoo.app/api'}/orders/webhook/mock`;
+  const base = process.env.NEXT_PUBLIC_API_URL ?? 'https://bys.beegoo.app/api';
+  const webhookUrl = `${base}/orders/webhook/${pay.PAYMENT_PROVIDER === 'mock' ? 'mock' : pay.PAYMENT_PROVIDER}`;
 
   return (
     <div className="space-y-6 max-w-2xl">

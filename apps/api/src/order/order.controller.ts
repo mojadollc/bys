@@ -57,14 +57,35 @@ export class OrderController {
    */
   @Post('webhook/mock')
   @HttpCode(200)
-  async webhook(
+  async webhookMock(
     @Req() req: RawBodyRequest<Request>,
     @Headers('x-mock-signature') signature: string,
   ) {
-    const rawBody = (req.rawBody ?? Buffer.from(JSON.stringify(req.body))).toString('utf8');
-    const result = this.payment.verifyWebhook(rawBody, signature ?? '');
-    if (!result.valid) return { received: false, reason: 'Invalid signature' };
+    return this.handleWebhook(req, signature ?? '');
+  }
 
+  @Post('webhook/hitpay')
+  @HttpCode(200)
+  async webhookHitpay(
+    @Req() req: RawBodyRequest<Request>,
+    @Headers('x-hitpay-signature') signature: string,
+  ) {
+    return this.handleWebhook(req, signature ?? '');
+  }
+
+  @Post('webhook/stripe')
+  @HttpCode(200)
+  async webhookStripe(
+    @Req() req: RawBodyRequest<Request>,
+    @Headers('stripe-signature') signature: string,
+  ) {
+    return this.handleWebhook(req, signature ?? '');
+  }
+
+  private async handleWebhook(req: RawBodyRequest<Request>, signature: string) {
+    const rawBody = (req.rawBody ?? Buffer.from(JSON.stringify(req.body))).toString('utf8');
+    const result = this.payment.verifyWebhook(rawBody, signature);
+    if (!result.valid) return { received: false, reason: 'Invalid signature' };
     await this.orderService.handleWebhook(
       result.orderId, result.status, result.providerRef, result.amountCents,
     );

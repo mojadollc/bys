@@ -3,7 +3,6 @@ import Image from 'next/image';
 import { ArrowRight, Shield, Trophy, Users, Zap, CheckCircle2 } from 'lucide-react';
 import { Countdown } from '@/components/ui/Countdown';
 import { ProgressBar } from '@/components/ui/ProgressBar';
-import { StatsBar } from '@/components/sections/StatsBar';
 import { TestimonialsSection } from '@/components/sections/TestimonialsSection';
 import { api } from '@/lib/api';
 import type { Raffle } from '@bys/types';
@@ -130,8 +129,6 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
-
-      <StatsBar />
 
       {/* ── ACTIVE RAFFLES — slot-first layout ───────────────────────────── */}
       {activeRaffles.length > 0 && (

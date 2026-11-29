@@ -1,0 +1,3 @@
+-- Baseline migration: existing schema was applied directly before Prisma migrations were introduced.
+-- This file is intentionally empty. It exists only to establish the migration baseline.
+-- All tables (users, raffles, tickets, orders, etc.) already exist in the database.

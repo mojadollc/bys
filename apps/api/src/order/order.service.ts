@@ -158,9 +158,14 @@ export class OrderService {
     return this.buildResponse(finalOrders, subtotalCents, feeCents, grandTotal);
   }
 
-  private buildResponse(orders: any[], subtotalCents?: number, feeCents?: number, grandTotalCents?: number) {
-    const sub   = subtotalCents  ?? orders.reduce((s, o) => s + o.amountCents, 0);
-    const fee   = feeCents       ?? orders.reduce((s, o) => s + (o.feeCents ?? 0), 0);
+  private buildResponse(
+    orders: Array<{ amountCents: number; feeCents: number | null; slotNumber: number; id: string; [key: string]: unknown }>,
+    subtotalCents?: number,
+    feeCents?: number,
+    grandTotalCents?: number,
+  ) {
+    const sub   = subtotalCents   ?? orders.reduce((s, o) => s + o.amountCents, 0);
+    const fee   = feeCents        ?? orders.reduce((s, o) => s + (o.feeCents ?? 0), 0);
     const grand = grandTotalCents ?? sub + fee;
     return { orders, subtotalCents: sub, feeCents: fee, grandTotalCents: grand };
   }
@@ -307,7 +312,7 @@ export class OrderService {
     await this.redis.publishGridUpdate(order.raffleId, { event: 'CONFIRMED', slotNumber: order.slotNumber });
     await this.notifications.createForUser(
       order.userId, 'TICKET_PURCHASED', 'Payment Confirmed',
-      `Slot #${order.slotNumber} confirmed. ₱${((order.amountCents + order.feeCents) / 100).toLocaleString('en-PH')} charged.`,
+      `Slot #${order.slotNumber} confirmed. ₱${((order.amountCents + (order.feeCents ?? 0)) / 100).toLocaleString('en-PH')} charged.`,
     );
     this.fraud.checkVelocity(order.userId, orderId).catch(() => {});
   }

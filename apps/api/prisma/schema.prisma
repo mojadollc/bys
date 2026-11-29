@@ -427,8 +427,8 @@ model Order {
   raffleId        String
   slotNumber      Int
   amountCents     Int         // ticket price in cents
-  feePercent      Decimal     @default(0) @db.Decimal(5, 4) // payment provider fee rate
-  feeCents        Int         @default(0)                   // payment provider fee in cents
+  feePercent      Decimal?    @db.Decimal(5, 4) // payment provider fee rate
+  feeCents        Int         @default(0)       // payment provider fee in cents
   currency        String      @default("PHP")
   status          OrderStatus @default(PENDING)
   idempotencyKey  String      @unique  // prevents duplicate orders

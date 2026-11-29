@@ -43,20 +43,22 @@ export function Navbar() {
   return (
     <header
       className={cn(
-        'fixed top-0 left-0 right-0 z-50 transition-all duration-300',
-        scrolled ? 'bg-dark-900/95 backdrop-blur-md border-b border-dark-500 shadow-lg' : 'bg-transparent',
+        'fixed top-0 left-0 right-0 z-50 transition-all duration-300 backdrop-blur-md',
+        scrolled
+          ? 'bg-dark-900/95 border-b border-dark-500 shadow-lg'
+          : 'bg-dark-900/60 border-b border-white/5',
       )}
       style={{ height: 'var(--nav-height)' }}
     >
       <div className="container-bys h-full flex items-center justify-between">
         {/* Logo */}
-        <Link href="/" className="flex items-center gap-2.5 group">
-          <div className="w-9 h-9 rounded-xl bg-brand-gradient flex items-center justify-center shadow-brand group-hover:scale-105 transition-transform">
+        <Link href="/" className="flex items-center gap-3 group">
+          <div className="w-10 h-10 rounded-xl bg-brand-gradient flex items-center justify-center shadow-brand group-hover:scale-105 transition-transform flex-shrink-0">
             <Ticket className="w-5 h-5 text-white" />
           </div>
-          <div className="flex flex-col leading-tight">
-            <span className="text-xl font-bold text-white">BYS<span className="text-brand-500">.</span></span>
-            <span className="text-[10px] text-dark-300 tracking-widest uppercase">Build Your Success</span>
+          <div className="flex flex-col leading-none gap-0.5">
+            <span className="text-[22px] font-black text-white tracking-tight">BYS<span className="text-brand-500">.</span></span>
+            <span className="text-[9px] text-dark-200 tracking-[0.2em] uppercase font-medium">Build Your Success</span>
           </div>
         </Link>
 

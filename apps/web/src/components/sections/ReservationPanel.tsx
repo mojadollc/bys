@@ -70,18 +70,16 @@ function VerificationGate({ needsEmail, needsPhone }: { needsEmail: boolean; nee
         </div>
       )}
 
-          {needsPhone && (
-            <form onSubmit={handleSave} className="space-y-2">
-              <a
-                href="/auth/verify-phone"
-                className="flex items-center gap-2 p-2.5 rounded-lg bg-dark-700 border border-dark-500 hover:border-brand-500/40 transition-colors"
-              >
-                <Phone className="w-4 h-4 text-brand-400 flex-shrink-0" />
-                <span className="flex-1 text-dark-200 text-xs">Add & verify phone number</span>
-                <ArrowRight className="w-3.5 h-3.5 text-brand-400" />
-              </a>
-            </form>
-          )}
+      {needsPhone && (
+        <a
+          href="/auth/verify-phone"
+          className="flex items-center gap-2 p-2.5 rounded-lg bg-dark-700 border border-dark-500 hover:border-brand-500/40 transition-colors"
+        >
+          <Phone className="w-4 h-4 text-brand-400 flex-shrink-0" />
+          <span className="flex-1 text-dark-200 text-xs">Add &amp; verify phone number</span>
+          <ArrowRight className="w-3.5 h-3.5 text-brand-400" />
+        </a>
+      )}
     </div>
   );
 }

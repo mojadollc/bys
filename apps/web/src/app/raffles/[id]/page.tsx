@@ -36,7 +36,6 @@ export default async function RaffleDetailPage({ params }: { params: { id: strin
     getRaffle(params.id),
     getVehicleForRaffle(params.id),
   ]);
-  const image = raffle.imageUrl || vehicle?.imageUrls?.[0] || 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=1200&q=80';
   const priceDisplay = vehicle ? `₱${(vehicle.priceCents / 100).toLocaleString('en-PH')}` : null;
 
   if (!raffle) {
@@ -62,7 +61,7 @@ export default async function RaffleDetailPage({ params }: { params: { id: strin
             {/* Left — image + details */}
             <div className="lg:col-span-3 space-y-6">
               <div className="relative aspect-[16/9] rounded-2xl overflow-hidden bg-dark-700">
-                <Image src={image} alt={raffle.title} fill className="object-cover" priority unoptimized />
+                <Image src={raffle.imageUrl || vehicle?.imageUrls?.[0] || 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=1200&q=80'} alt={raffle.title} fill className="object-cover" priority unoptimized />
                 <div className="absolute inset-0 bg-card-gradient" />
                 <div className="absolute top-4 left-4">
                   <Badge label={raffle.status} variant={raffle.status === 'ACTIVE' ? 'green' : 'gray'} />

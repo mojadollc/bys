@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Car, Plus, Pencil, Trash2, Loader2 } from 'lucide-react';
 import { adminApi, type AdminVehicle } from '@/lib/auth/admin-api';
 import Modal from '@/components/ui/Modal';
+import ImageUpload from '@/components/ui/ImageUpload';
 
 const CONDITION_STYLE: Record<string, string> = {
   NEW:       'bg-emerald-50 text-emerald-700 ring-emerald-200',
@@ -10,7 +11,7 @@ const CONDITION_STYLE: Record<string, string> = {
   CERTIFIED: 'bg-blue-50 text-blue-700 ring-blue-200',
 };
 
-const EMPTY_FORM = { make: '', model: '', year: new Date().getFullYear(), trim: '', condition: 'NEW', priceCents: 0, description: '' };
+const EMPTY_FORM = { make: '', model: '', year: new Date().getFullYear(), trim: '', condition: 'NEW', priceCents: 0, description: '', imageUrl: '' };
 type VehicleForm = typeof EMPTY_FORM;
 
 export default function AdminVehiclesPage() {
@@ -32,7 +33,7 @@ export default function AdminVehiclesPage() {
 
   function openCreate() { setForm(EMPTY_FORM); setModal({ open: true, editing: null }); }
   function openEdit(v: AdminVehicle) {
-    setForm({ make: v.make, model: v.model, year: v.year, trim: v.trim, condition: v.condition, priceCents: v.priceCents, description: v.description });
+    setForm({ make: v.make, model: v.model, year: v.year, trim: v.trim, condition: v.condition, priceCents: v.priceCents, description: v.description, imageUrl: v.imageUrls?.[0] ?? '' });
     setModal({ open: true, editing: v });
   }
   function closeModal() { setModal({ open: false, editing: null }); setError(''); }
@@ -48,8 +49,8 @@ export default function AdminVehiclesPage() {
     e.preventDefault();
     setSaving(true);
     try {
-      if (modal.editing) await adminApi.updateVehicle(modal.editing.id, form);
-      else await adminApi.createVehicle(form);
+      if (modal.editing) await adminApi.updateVehicle(modal.editing.id, { ...form, imageUrls: form.imageUrl ? [form.imageUrl] : [] });
+      else await adminApi.createVehicle({ ...form, imageUrls: form.imageUrl ? [form.imageUrl] : [] });
       closeModal();
       await load();
     } catch (err: unknown) {
@@ -191,6 +192,14 @@ export default function AdminVehiclesPage() {
                   className={`${inputCls} pl-7`}
                 />
               </div>
+            </div>
+            <div className="col-span-2">
+              <ImageUpload
+                folder="vehicles"
+                value={form.imageUrl}
+                onChange={(url) => setForm((f) => ({ ...f, imageUrl: url }))}
+                label="Vehicle Image"
+              />
             </div>
             <div className="col-span-2">
               <label className="block text-xs font-medium text-slate-700 mb-1">Description</label>

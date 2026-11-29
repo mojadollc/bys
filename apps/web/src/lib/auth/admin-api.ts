@@ -27,6 +27,11 @@ async function adminFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const adminApi = {
+  presignUpload: (folder: string, contentType: string, sizeBytes: number) =>
+    adminFetch<{ uploadUrl: string; publicUrl: string; key: string }>('/admin/upload/presign', {
+      method: 'POST', body: JSON.stringify({ folder, contentType, sizeBytes }),
+    }),
+
   getStats:       () => adminFetch<AdminStats>('/admin/stats'),
   getAudit:       (limit = 100, offset = 0) => adminFetch<AuditEntry[]>(`/admin/audit?limit=${limit}&offset=${offset}`),
 

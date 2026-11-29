@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { authApi } from '@/lib/auth/api';
-import { Eye, EyeOff, Save, Lock, User, CheckCircle2, Mail, Settings, CreditCard, Copy, ExternalLink } from 'lucide-react';
+import { Eye, EyeOff, Save, Lock, User, CheckCircle2, Mail, Settings, CreditCard, Copy, ExternalLink, Cloud } from 'lucide-react';
 import { Loader2 } from 'lucide-react';
 
 function Section({ icon: Icon, title, children }: { icon: React.ElementType; title: string; children: React.ReactNode }) {
@@ -173,6 +173,62 @@ export default function AdminSettingsPage() {
             </button>
           </div>
         </form>
+      </Section>
+
+      {/* Cloudflare R2 Storage */}
+      <Section icon={Cloud} title="Cloudflare R2 Storage">
+        <div className="space-y-4">
+          <div className="rounded-lg border border-slate-200 overflow-hidden">
+            <div className="bg-slate-50 px-4 py-2.5 border-b border-slate-200">
+              <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider">Environment Variables — set in <code className="normal-case font-mono bg-white border border-slate-200 px-1 rounded">/opt/bys/.env</code></p>
+            </div>
+            <div className="divide-y divide-slate-100">
+              {[
+                { key: 'R2_ACCOUNT_ID',       desc: 'Cloudflare Account ID — found in the right sidebar of your Cloudflare dashboard', required: true },
+                { key: 'R2_BUCKET',           desc: 'R2 bucket name (e.g. bys-media)', required: true },
+                { key: 'R2_ACCESS_KEY_ID',    desc: 'R2 API token Access Key ID — create under R2 → Manage API Tokens', required: true },
+                { key: 'R2_SECRET_ACCESS_KEY',desc: 'R2 API token Secret Access Key', required: true },
+                { key: 'R2_PUBLIC_URL',       desc: 'Public bucket URL e.g. https://pub-xxxx.r2.dev or your custom domain', required: true },
+              ].map(({ key, desc, required }) => (
+                <div key={key} className="flex items-start gap-3 px-4 py-3">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <code className="text-xs font-mono bg-slate-100 text-indigo-700 px-1.5 py-0.5 rounded">{key}</code>
+                      {required && <span className="text-xs text-red-500 font-medium">required</span>}
+                    </div>
+                    <p className="text-xs text-slate-500 mt-0.5">{desc}</p>
+                  </div>
+                  <button type="button" onClick={() => navigator.clipboard.writeText(key)}
+                    className="flex-shrink-0 p-1.5 rounded text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors" title="Copy key name">
+                    <Copy className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-xs text-blue-800 space-y-1.5">
+            <p className="font-semibold">Setup steps:</p>
+            <ol className="list-decimal list-inside space-y-1 text-blue-700">
+              <li>Go to Cloudflare Dashboard → R2 → Create bucket (name: <code className="bg-white px-1 rounded">bys-media</code>)</li>
+              <li>Enable public access on the bucket → copy the public URL</li>
+              <li>R2 → Manage API Tokens → Create token with <strong>Object Read & Write</strong> on your bucket</li>
+              <li>Add all 5 vars to <code className="bg-white px-1 rounded">/opt/bys/.env</code> on the VPS</li>
+              <li>Restart the API: <code className="bg-white px-1 rounded">docker compose -f docker-compose.prod.yml up -d --force-recreate api</code></li>
+            </ol>
+          </div>
+
+          <div className="flex gap-2">
+            <a href="https://dash.cloudflare.com/?to=/:account/r2" target="_blank" rel="noopener noreferrer"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-lg text-slate-600 hover:text-indigo-600 hover:border-indigo-300 transition-colors">
+              <ExternalLink className="w-3.5 h-3.5" /> Cloudflare R2 Dashboard
+            </a>
+            <a href="https://developers.cloudflare.com/r2/api/s3/" target="_blank" rel="noopener noreferrer"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-lg text-slate-600 hover:text-indigo-600 hover:border-indigo-300 transition-colors">
+              <ExternalLink className="w-3.5 h-3.5" /> R2 S3 API Docs
+            </a>
+          </div>
+        </div>
       </Section>
 
       {/* Payment Gateway */}

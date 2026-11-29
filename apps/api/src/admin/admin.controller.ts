@@ -14,6 +14,7 @@ import { VehicleService, CreateVehicleDto, UpdateVehicleDto } from './vehicle.se
 import { CampaignService, CreateCampaignDto, UpdateCampaignDto } from './campaign.service';
 import { FraudService } from './fraud.service';
 import { ReferralLinkService } from './referral-link.service';
+import { R2Service } from '../common/r2.service';
 import type { AuditContext } from './audit.service';
 
 class ChangeRoleDto {
@@ -29,6 +30,11 @@ class RewardAdjustDto {
 class ResolveFlagDto {
   @ApiProperty() @IsString() note!: string;
   @ApiPropertyOptional() @IsOptional() dismiss?: boolean;
+}
+class PresignDto {
+  @ApiProperty() @IsString() folder!: string;
+  @ApiProperty() @IsString() contentType!: string;
+  @ApiProperty() @IsInt() @IsPositive() sizeBytes!: number;
 }
 
 function auditCtx(user: { id: string }, req: Request): AuditContext {
@@ -50,7 +56,14 @@ export class AdminController {
     private campaigns: CampaignService,
     private fraud: FraudService,
     private referralLinks: ReferralLinkService,
+    private r2: R2Service,
   ) {}
+
+  // ── R2 Upload presign ─────────────────────────────────────────────────────────
+  @Post('upload/presign')
+  presign(@Body() dto: PresignDto) {
+    return this.r2.presign(dto.folder, dto.contentType, dto.sizeBytes);
+  }
 
   // ── Stats ─────────────────────────────────────────────────────────────────────
   @Get('stats') stats() { return this.admin.getStats(); }

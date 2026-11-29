@@ -1,12 +1,12 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowRight, Shield, Trophy, Users, Zap, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, Shield, Trophy, Users, Zap, CheckCircle2, Star, Play } from 'lucide-react';
 import { Countdown } from '@/components/ui/Countdown';
 import { ProgressBar } from '@/components/ui/ProgressBar';
-import { TestimonialsSection } from '@/components/sections/TestimonialsSection';
 import { api } from '@/lib/api';
 import type { Raffle } from '@bys/types';
 import type { ApiVehicle } from '@/lib/types/api';
+import { TESTIMONIALS, TRUST_STATS } from '@/lib/data/content';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,7 +26,7 @@ export default async function HomePage() {
   const activeRaffles = raffles.filter((r) => r.status === 'ACTIVE');
   const heroRaffle    = activeRaffles[0] ?? null;
   const heroVehicle   = heroRaffle ? vehicles.find((v) => v.raffleId === heroRaffle.id) ?? vehicles[0] : vehicles[0];
-  const heroImage     = heroVehicle?.imageUrls?.[0] ?? 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=1400&q=80';
+  const heroImage     = heroRaffle?.imageUrl || heroVehicle?.imageUrls?.[0] || 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=1400&q=80';
   const ticketPrice   = heroRaffle ? Number(heroRaffle.ticketPrice) : null;
   const raffleHref    = heroRaffle ? `/raffles/${heroRaffle.id}` : '/raffles';
 
@@ -34,92 +34,90 @@ export default async function HomePage() {
     <>
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
       <section className="relative min-h-screen flex items-end overflow-hidden bg-dark-900">
-        {/* Full-bleed vehicle image */}
         <div className="absolute inset-0">
           <Image
             src={heroImage}
             alt={heroVehicle ? `${heroVehicle.year} ${heroVehicle.make} ${heroVehicle.model}` : 'Prize Vehicle'}
-            fill
-            className="object-cover object-center"
-            priority
-            unoptimized
+            fill className="object-cover object-center" priority unoptimized
           />
-          {/* Dark gradient overlay — heavier at bottom for text legibility */}
-          <div className="absolute inset-0 bg-gradient-to-t from-dark-900 via-dark-900/60 to-dark-900/20" />
-          <div className="absolute inset-0 bg-gradient-to-r from-dark-900/80 via-transparent to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-dark-900 via-dark-900/70 to-dark-900/30" />
+          <div className="absolute inset-0 bg-gradient-to-r from-dark-900/90 via-dark-900/40 to-transparent" />
         </div>
 
-        <div className="relative z-10 container-bys w-full pb-16 pt-[calc(var(--nav-height)+4rem)]">
-          <div className="max-w-xl">
-            {/* Live badge */}
-            <div className="flex items-center gap-2 mb-5">
-              <span className="flex items-center gap-1.5 badge-green text-sm">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                Live Raffle
-              </span>
+        {/* Floating accent lines */}
+        <div className="absolute top-0 left-0 w-px h-full bg-gradient-to-b from-transparent via-brand-500/20 to-transparent" />
+
+        <div className="relative z-10 container-bys w-full pb-20 pt-[calc(var(--nav-height)+5rem)]">
+          <div className="max-w-2xl">
+            {/* Live pill */}
+            <div className="inline-flex items-center gap-2 bg-dark-800/80 backdrop-blur-sm border border-dark-500 rounded-full px-4 py-1.5 mb-6">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="text-emerald-400 text-xs font-bold uppercase tracking-widest">Live Raffle</span>
               {heroRaffle && (
-                <span className="text-dark-200 text-sm">{heroRaffle.soldTickets} / {heroRaffle.maxTickets} slots taken</span>
+                <span className="text-dark-300 text-xs border-l border-dark-500 pl-2 ml-1">
+                  {heroRaffle.soldTickets.toLocaleString()} / {heroRaffle.maxTickets.toLocaleString()} slots taken
+                </span>
               )}
             </div>
 
-            {/* Prize name */}
-            <h1 className="text-5xl sm:text-6xl font-black text-white leading-[1.05] mb-3">
-              {heroVehicle
-                ? <>{heroVehicle.year} {heroVehicle.make}<br /><span className="gradient-text">{heroVehicle.model}</span></>
-                : <>Win Your <span className="gradient-text">Dream Car</span></>
-              }
+            <h1 className="text-6xl sm:text-7xl font-black text-white leading-[0.95] mb-4 tracking-tight">
+              {heroVehicle ? (
+                <>
+                  {heroVehicle.year}<br />
+                  {heroVehicle.make}{' '}
+                  <span className="gradient-text">{heroVehicle.model}</span>
+                </>
+              ) : (
+                <>Win Your<br /><span className="gradient-text">Dream Car</span></>
+              )}
             </h1>
 
-            {/* Prize value */}
             {heroVehicle && (
-              <p className="text-dark-100 text-lg mb-5">
-                Prize value:{' '}
-                <span className="text-white font-bold">
+              <p className="text-dark-100 text-lg mb-6 flex items-center gap-2">
+                Prize value:
+                <span className="text-white font-black text-2xl">
                   ₱{(heroVehicle.priceCents / 100).toLocaleString('en-PH')}
                 </span>
               </p>
             )}
 
-            {/* Ticket price + countdown */}
-            <div className="flex flex-wrap items-center gap-6 mb-7">
+            {/* Price + countdown row */}
+            <div className="flex flex-wrap items-stretch gap-4 mb-7">
               {ticketPrice && (
-                <div className="bg-brand-500/20 border border-brand-500/40 rounded-2xl px-5 py-3">
-                  <p className="text-brand-300 text-xs uppercase tracking-widest mb-0.5">Ticket Price</p>
+                <div className="bg-brand-500/15 border border-brand-500/30 rounded-2xl px-5 py-3 backdrop-blur-sm">
+                  <p className="text-brand-300 text-[10px] uppercase tracking-[0.2em] mb-0.5">Slot Price</p>
                   <p className="text-white text-3xl font-black">₱{ticketPrice.toLocaleString('en-PH')}</p>
                 </div>
               )}
               {heroRaffle && (
-                <div>
-                  <p className="text-dark-200 text-xs uppercase tracking-widest mb-1">Draw closes in</p>
+                <div className="bg-dark-800/60 border border-dark-500 rounded-2xl px-5 py-3 backdrop-blur-sm">
+                  <p className="text-dark-300 text-[10px] uppercase tracking-[0.2em] mb-1">Draw closes in</p>
                   <Countdown target={heroRaffle.drawDate} />
                 </div>
               )}
             </div>
 
-            {/* Slot progress */}
             {heroRaffle && (
-              <div className="mb-7">
+              <div className="mb-8 max-w-sm">
                 <ProgressBar sold={heroRaffle.soldTickets} max={heroRaffle.maxTickets} />
               </div>
             )}
 
-            {/* CTAs */}
-            <div className="flex flex-wrap gap-3">
-              <Link href={raffleHref} className="btn-primary text-base px-8 py-4">
+            <div className="flex flex-wrap gap-3 mb-8">
+              <Link href={raffleHref} className="btn-primary text-base px-8 py-4 shadow-[0_0_40px_-8px_rgba(249,115,22,0.6)]">
                 <Zap className="w-5 h-5" />
-                Pick Your Slot{ticketPrice ? ` — ₱${ticketPrice.toLocaleString('en-PH')}` : ''}
+                {ticketPrice ? `Pick a Slot — ₱${ticketPrice.toLocaleString('en-PH')}` : 'Pick a Slot'}
               </Link>
               <Link href="/vehicles" className="btn-secondary text-base px-8 py-4">
                 View All Prizes <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
 
-            {/* Trust pills */}
-            <div className="flex flex-wrap gap-4 mt-7 text-sm text-dark-200">
+            <div className="flex flex-wrap gap-5 text-sm text-dark-200">
               {[
-                { icon: Shield,  text: 'Licensed & Regulated' },
-                { icon: Trophy,  text: 'Live Verified Draws' },
-                { icon: Users,   text: '180,000+ Members' },
+                { icon: Shield, text: 'DTI / PCSO Compliant' },
+                { icon: Trophy, text: 'Live Verified Draws' },
+                { icon: Users,  text: '180,000+ Members' },
               ].map(({ icon: Icon, text }) => (
                 <span key={text} className="flex items-center gap-1.5">
                   <Icon className="w-4 h-4 text-brand-500" /> {text}
@@ -128,86 +126,99 @@ export default async function HomePage() {
             </div>
           </div>
         </div>
+
+        {/* Bottom fade */}
+        <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-dark-900 to-transparent" />
       </section>
 
-      {/* ── ACTIVE RAFFLES — slot-first layout ───────────────────────────── */}
-      {activeRaffles.length > 0 && (
-        <section className="bg-dark-900 py-16">
-          <div className="container-bys">
-            <div className="flex items-center justify-between mb-10">
-              <div>
-                <p className="text-brand-500 text-sm font-semibold uppercase tracking-widest mb-1">Live Now</p>
-                <h2 className="text-3xl font-black text-white">Active Raffles</h2>
+      {/* ── STATS STRIP ──────────────────────────────────────────────────── */}
+      <div className="bg-dark-800 border-y border-dark-500">
+        <div className="container-bys py-8">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+            {TRUST_STATS.map(({ icon, value, label }) => (
+              <div key={label} className="flex items-center gap-4">
+                <span className="text-3xl">{icon}</span>
+                <div>
+                  <p className="text-white font-black text-2xl leading-none">{value}</p>
+                  <p className="text-dark-300 text-xs mt-0.5">{label}</p>
+                </div>
               </div>
-              <Link href="/raffles" className="flex items-center gap-1.5 text-brand-400 hover:text-brand-300 text-sm font-semibold transition-colors">
-                All raffles <ArrowRight className="w-4 h-4" />
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* ── ACTIVE RAFFLES ───────────────────────────────────────────────── */}
+      {activeRaffles.length > 0 && (
+        <section className="bg-dark-900 py-20">
+          <div className="container-bys">
+            <div className="flex items-end justify-between mb-12">
+              <div>
+                <p className="text-brand-500 text-xs font-bold uppercase tracking-[0.2em] mb-2">Live Now</p>
+                <h2 className="text-4xl font-black text-white">Active Raffles</h2>
+              </div>
+              <Link href="/raffles" className="flex items-center gap-1.5 text-brand-400 hover:text-brand-300 text-sm font-semibold transition-colors group">
+                View all <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
               </Link>
             </div>
 
-            <div className="space-y-6">
+            <div className="space-y-5">
               {activeRaffles.slice(0, 3).map((raffle) => {
-                const vehicle = vehicles.find((v) => v.raffleId === raffle.id);
-                const img     = vehicle?.imageUrls?.[0] ?? 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=800&q=80';
-                const price   = Number(raffle.ticketPrice);
-                const pct     = Math.min(100, Math.round((raffle.soldTickets / raffle.maxTickets) * 100));
+                const vehicle  = vehicles.find((v) => v.raffleId === raffle.id);
+                const img      = raffle.imageUrl || vehicle?.imageUrls?.[0] || 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=800&q=80';
+                const price    = Number(raffle.ticketPrice);
+                const pct      = Math.min(100, Math.round((raffle.soldTickets / raffle.maxTickets) * 100));
                 const spotsLeft = raffle.maxTickets - raffle.soldTickets;
 
                 return (
-                  <div key={raffle.id} className="card overflow-hidden">
+                  <div key={raffle.id} className="group relative bg-dark-800 border border-dark-500 rounded-2xl overflow-hidden hover:border-brand-500/40 transition-all duration-300 hover:shadow-[0_0_40px_-12px_rgba(249,115,22,0.3)]">
                     <div className="flex flex-col md:flex-row">
-                      {/* Vehicle image */}
-                      <div className="relative md:w-72 lg:w-96 aspect-[16/9] md:aspect-auto flex-shrink-0">
-                        <Image src={img} alt={raffle.title} fill className="object-cover" unoptimized />
-                        <div className="absolute inset-0 bg-gradient-to-r from-transparent to-dark-800/60 hidden md:block" />
+                      <div className="relative md:w-80 lg:w-96 aspect-[16/9] md:aspect-auto flex-shrink-0">
+                        <Image src={img} alt={raffle.title} fill className="object-cover group-hover:scale-105 transition-transform duration-500" unoptimized />
+                        <div className="absolute inset-0 bg-gradient-to-r from-transparent to-dark-800/80 hidden md:block" />
+                        <div className="absolute top-3 left-3">
+                          <span className="badge-green text-xs">● LIVE</span>
+                        </div>
                         {vehicle && (
-                          <div className="absolute bottom-3 left-3 right-3">
+                          <div className="absolute bottom-3 left-3 right-3 hidden md:block">
                             <p className="text-white font-bold text-sm drop-shadow">{vehicle.year} {vehicle.make} {vehicle.model}</p>
-                            <p className="text-brand-400 text-xs font-semibold drop-shadow">
-                              ₱{(vehicle.priceCents / 100).toLocaleString('en-PH')} value
-                            </p>
+                            <p className="text-brand-400 text-xs font-semibold">₱{(vehicle.priceCents / 100).toLocaleString('en-PH')} value</p>
                           </div>
                         )}
                       </div>
 
-                      {/* Info + action */}
                       <div className="flex-1 p-6 flex flex-col justify-between gap-4">
                         <div>
-                          <div className="flex items-start justify-between gap-4 mb-2">
-                            <h3 className="text-white font-bold text-xl">{raffle.title}</h3>
-                            <span className="badge-green flex-shrink-0">LIVE</span>
-                          </div>
-                          <p className="text-dark-100 text-sm mb-4 line-clamp-2">{raffle.description}</p>
+                          <h3 className="text-white font-black text-xl mb-1">{raffle.title}</h3>
+                          <p className="text-dark-200 text-sm mb-4 line-clamp-2">{raffle.description}</p>
 
-                          {/* Slot progress */}
                           <div className="mb-3">
-                            <div className="flex justify-between text-xs text-dark-200 mb-1.5">
-                              <span>{raffle.soldTickets.toLocaleString()} slots taken</span>
-                              <span className={spotsLeft < 20 ? 'text-red-400 font-semibold' : 'text-emerald-400'}>
+                            <div className="flex justify-between text-xs mb-1.5">
+                              <span className="text-dark-300">{raffle.soldTickets.toLocaleString()} slots taken</span>
+                              <span className={spotsLeft < 20 ? 'text-red-400 font-bold' : 'text-emerald-400 font-semibold'}>
                                 {spotsLeft.toLocaleString()} left
                               </span>
                             </div>
-                            <div className="w-full h-2.5 bg-dark-600 rounded-full overflow-hidden">
+                            <div className="w-full h-2 bg-dark-600 rounded-full overflow-hidden">
                               <div
-                                className={`h-full rounded-full transition-all ${pct > 80 ? 'bg-red-500' : 'bg-brand-gradient-bar'}`}
+                                className={`h-full rounded-full transition-all ${pct > 80 ? 'bg-red-500' : 'bg-gradient-to-r from-brand-600 to-brand-400'}`}
                                 style={{ width: `${pct}%` }}
                               />
                             </div>
                           </div>
 
-                          {/* Draw countdown */}
-                          <div className="flex items-center gap-2 text-xs text-dark-200">
+                          <div className="flex items-center gap-2 text-xs text-dark-300">
                             <span>Draw closes:</span>
                             <Countdown target={raffle.drawDate} compact />
                           </div>
                         </div>
 
-                        {/* Price + CTA */}
-                        <div className="flex items-center justify-between gap-4 pt-4 border-t border-dark-500">
+                        <div className="flex items-center justify-between gap-4 pt-4 border-t border-dark-600">
                           <div>
-                            <p className="text-dark-300 text-xs">Per ticket</p>
+                            <p className="text-dark-400 text-xs">Per slot</p>
                             <p className="text-white text-2xl font-black">₱{price.toLocaleString('en-PH')}</p>
                           </div>
-                          <Link href={`/raffles/${raffle.id}`} className="btn-primary px-6 py-3">
+                          <Link href={`/raffles/${raffle.id}`} className="btn-primary px-6 py-3 text-sm">
                             <Zap className="w-4 h-4" /> Pick a Slot
                           </Link>
                         </div>
@@ -222,49 +233,118 @@ export default async function HomePage() {
       )}
 
       {/* ── HOW IT WORKS ─────────────────────────────────────────────────── */}
-      <section className="bg-dark-800 border-y border-dark-500 py-16">
-        <div className="container-bys">
-          <div className="text-center mb-10">
-            <p className="text-brand-500 text-sm font-semibold uppercase tracking-widest mb-2">Simple Process</p>
-            <h2 className="text-3xl font-black text-white">How It Works</h2>
+      <section className="relative bg-dark-800 border-y border-dark-500 py-20 overflow-hidden">
+        {/* Background grid */}
+        <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'linear-gradient(#f97316 1px, transparent 1px), linear-gradient(90deg, #f97316 1px, transparent 1px)', backgroundSize: '60px 60px' }} />
+
+        <div className="relative container-bys">
+          <div className="text-center mb-14">
+            <p className="text-brand-500 text-xs font-bold uppercase tracking-[0.2em] mb-3">Simple Process</p>
+            <h2 className="text-4xl font-black text-white">How It Works</h2>
+            <p className="text-dark-200 mt-3 max-w-md mx-auto">Four steps from slot purchase to driving your dream car home.</p>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {[
-              { n: '1', title: 'Choose a Raffle',    desc: 'Browse active raffles and pick the prize you want to win.',          icon: '🎯' },
-              { n: '2', title: 'Pick Your Slot',     desc: 'Select an available slot number from the grid — yours instantly.',   icon: '🎟️' },
-              { n: '3', title: 'Watch the Live Draw', desc: 'Draw day is streamed live. Every slot is entered fairly.',           icon: '📺' },
-              { n: '4', title: 'Collect Your Prize', desc: 'Win and we deliver your vehicle straight to your door.',             icon: '🏆' },
+              { n: '01', title: 'Choose a Raffle',     desc: 'Browse active raffles and pick the prize vehicle you want to win.',        icon: '🎯' },
+              { n: '02', title: 'Pick Your Slot',      desc: 'Select an available slot number from the grid — yours instantly.',          icon: '🎟️' },
+              { n: '03', title: 'Watch the Live Draw', desc: 'Draw day is streamed live on Facebook & YouTube. Every slot is entered.',   icon: '📺' },
+              { n: '04', title: 'Collect Your Prize',  desc: 'Win and we handle LTO transfer and deliver your vehicle to your door.',     icon: '🏆' },
             ].map(({ n, title, desc, icon }) => (
-              <div key={n} className="relative bg-dark-900 border border-dark-500 rounded-2xl p-6 hover:border-brand-500/40 transition-colors">
-                <div className="text-3xl mb-3">{icon}</div>
-                <div className="absolute top-4 right-4 text-dark-600 font-black text-4xl leading-none select-none">{n}</div>
-                <h3 className="text-white font-bold mb-2">{title}</h3>
+              <div key={n} className="relative bg-dark-900 border border-dark-500 rounded-2xl p-6 hover:border-brand-500/30 transition-all group">
+                <div className="absolute top-4 right-4 text-dark-700 font-black text-5xl leading-none select-none group-hover:text-dark-600 transition-colors">{n}</div>
+                <div className="text-4xl mb-4">{icon}</div>
+                <h3 className="text-white font-bold mb-2 text-lg">{title}</h3>
                 <p className="text-dark-200 text-sm leading-relaxed">{desc}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="text-center mt-10">
+            <Link href="/trust" className="inline-flex items-center gap-2 text-brand-400 hover:text-brand-300 text-sm font-semibold transition-colors">
+              <Play className="w-4 h-4" /> Learn more about our draw process
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ── TESTIMONIALS ─────────────────────────────────────────────────── */}
+      <section className="bg-dark-900 py-20">
+        <div className="container-bys">
+          <div className="text-center mb-14">
+            <p className="text-brand-500 text-xs font-bold uppercase tracking-[0.2em] mb-3">Real Winners</p>
+            <h2 className="text-4xl font-black text-white">Mga Tunay na Panalo</h2>
+            <p className="text-dark-200 mt-3">Bawat raffle ay may nagwawagi. Ito ang ilan sa kanila.</p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {TESTIMONIALS.map((t) => (
+              <div key={t.id} className="bg-dark-800 border border-dark-500 rounded-2xl p-5 flex flex-col gap-4 hover:border-dark-400 transition-colors">
+                <div className="flex gap-0.5">
+                  {Array.from({ length: t.rating }).map((_, i) => (
+                    <Star key={i} className="w-3.5 h-3.5 fill-brand-500 text-brand-500" />
+                  ))}
+                </div>
+                <p className="text-dark-100 text-sm leading-relaxed flex-1">"{t.text}"</p>
+                <div className="flex items-center gap-3 pt-3 border-t border-dark-600">
+                  <img src={t.avatar} alt={t.name} className="w-9 h-9 rounded-full object-cover" />
+                  <div>
+                    <p className="text-white font-semibold text-sm">{t.name}</p>
+                    <p className="text-brand-400 text-xs">{t.vehicle}</p>
+                    <p className="text-dark-400 text-xs">{t.location}</p>
+                  </div>
+                </div>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      <TestimonialsSection />
-
-      {/* ── BOTTOM CTA ───────────────────────────────────────────────────── */}
-      <section className="bg-brand-gradient py-20">
-        <div className="container-bys text-center">
-          <div className="flex justify-center gap-3 mb-5">
-            {[CheckCircle2, Shield, Trophy].map((Icon, i) => (
-              <div key={i} className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
-                <Icon className="w-5 h-5 text-white" />
+      {/* ── TRUST STRIP ──────────────────────────────────────────────────── */}
+      <section className="bg-dark-800 border-y border-dark-500 py-14">
+        <div className="container-bys">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {[
+              { icon: Shield,       title: 'DTI & PCSO Compliant',    desc: 'Fully registered and operating within Philippine law. All raffle activities are compliant with PCSO regulations.' },
+              { icon: Trophy,       title: '100% Winner Guarantee',   desc: 'Every raffle has a winner — guaranteed. If cancelled, every slot holder receives a full refund within 5 business days.' },
+              { icon: CheckCircle2, title: 'Live & Verifiable Draws', desc: 'Every draw is streamed live on Facebook & YouTube. SHA-256 hash published before every draw for independent verification.' },
+            ].map(({ icon: Icon, title, desc }) => (
+              <div key={title} className="flex gap-4">
+                <div className="w-12 h-12 rounded-2xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center flex-shrink-0">
+                  <Icon className="w-6 h-6 text-brand-500" />
+                </div>
+                <div>
+                  <h3 className="text-white font-bold mb-1">{title}</h3>
+                  <p className="text-dark-200 text-sm leading-relaxed">{desc}</p>
+                </div>
               </div>
             ))}
           </div>
-          <h2 className="text-4xl md:text-5xl font-black text-white mb-4">Ready to Win?</h2>
-          <p className="text-white/80 text-xl mb-8 max-w-lg mx-auto">
-            Pick your slot now. Your dream car is one ticket away.
+        </div>
+      </section>
+
+      {/* ── BOTTOM CTA ───────────────────────────────────────────────────── */}
+      <section className="relative bg-dark-900 py-24 overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-brand-600/10 via-transparent to-transparent" />
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-brand-500/5 rounded-full blur-3xl" />
+
+        <div className="relative container-bys text-center">
+          <p className="text-brand-500 text-xs font-bold uppercase tracking-[0.2em] mb-4">Handa Ka Na Ba?</p>
+          <h2 className="text-5xl md:text-6xl font-black text-white mb-5 leading-tight">
+            Isang Slot Lang.<br />
+            <span className="gradient-text">Isang Panalo.</span>
+          </h2>
+          <p className="text-dark-200 text-xl mb-10 max-w-lg mx-auto">
+            Ang iyong dream car ay naghihintay. Pumili ng slot ngayon at maging susunod na nagwawagi.
           </p>
-          <Link href="/raffles" className="inline-flex items-center gap-2 bg-white text-brand-600 font-bold px-8 py-4 rounded-xl hover:bg-brand-50 transition-colors text-lg shadow-lg">
-            Browse All Raffles <ArrowRight className="w-5 h-5" />
-          </Link>
+          <div className="flex flex-wrap gap-4 justify-center">
+            <Link href="/raffles" className="btn-primary text-lg px-10 py-4 shadow-[0_0_60px_-10px_rgba(249,115,22,0.5)]">
+              <Zap className="w-5 h-5" /> Pumili ng Slot
+            </Link>
+            <Link href="/trust" className="btn-secondary text-lg px-10 py-4">
+              <Shield className="w-5 h-5" /> Bakit BYS?
+            </Link>
+          </div>
         </div>
       </section>
     </>

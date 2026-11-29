@@ -30,6 +30,7 @@ const TRUST_PILLARS = [
       'PCSO-compliant raffle mechanics',
       'BIR-registered for tax compliance',
       'Annual regulatory review',
+      'Philippine Data Privacy Act compliant',
     ],
   },
   {
@@ -59,23 +60,23 @@ const TRUST_PILLARS = [
   {
     icon: Lock,
     title: 'Data & Payment Security',
-    desc: 'Your personal data is encrypted at rest and in transit. Payments are processed via HitPay — a licensed payment gateway regulated by the Bangko Sentral ng Pilipinas (BSP).',
+    desc: 'Your personal data is encrypted at rest and in transit. Payments are processed via a BSP-licensed payment gateway. We comply with the Philippine Data Privacy Act of 2012.',
     points: [
       'TLS 1.3 encryption in transit',
       'AES-256 encryption at rest',
-      'HitPay — BSP-licensed payment gateway',
+      'BSP-licensed payment gateway',
       'No card data stored on BYS servers',
-      'Data never sold to third parties',
+      'Data Privacy Act of 2012 compliant',
     ],
   },
   {
     icon: Banknote,
     title: 'Financial Integrity',
-    desc: 'Prize vehicles are purchased and held before any raffle goes live. Ticket revenue is kept in a dedicated account. You can request proof of vehicle ownership at any time.',
+    desc: 'Prize vehicles are purchased and held before any raffle goes live. Slot revenue is kept in a dedicated account. You can request proof of vehicle ownership at any time.',
     points: [
       'Vehicle purchased before raffle opens',
       'LTO registration verified pre-launch',
-      'Segregated ticket revenue account',
+      'Segregated slot revenue account',
       'Annual financial audit',
       'Proof of ownership available on request',
     ],
@@ -83,7 +84,7 @@ const TRUST_PILLARS = [
   {
     icon: HeartHandshake,
     title: 'Winner Guarantee',
-    desc: 'Every raffle has a winner — guaranteed. If a raffle is cancelled for any reason, every ticket holder receives a full refund within 5 business days. We have never failed to deliver a prize.',
+    desc: 'Every raffle has a winner — guaranteed. If a raffle is cancelled for any reason, every slot holder receives a full refund within 5 business days. We have never failed to deliver a prize.',
     points: [
       '100% winner guarantee per raffle',
       'Full refund if raffle is cancelled',
@@ -107,7 +108,7 @@ const PAYMENT_METHODS = [
   { name: 'GCash', fee: '2.5%', fixed: '₱0', note: 'Most popular' },
   { name: 'Maya (PayMaya)', fee: '2.5%', fixed: '₱0', note: '' },
   { name: 'Visa / Mastercard', fee: '3.4%', fixed: '₱15', note: '' },
-  { name: 'Bank Transfer', fee: '0%', fixed: '₱0', note: 'Manual, 1–2 days' },
+  { name: 'Bank Transfer (BDO/BPI)', fee: '0%', fixed: '₱0', note: 'Manual, 1–2 days' },
 ];
 
 export default async function TrustPage() {
@@ -256,7 +257,7 @@ export default async function TrustPage() {
             ))}
           </div>
           <p className="text-dark-300 text-xs text-center mt-3">
-            Fees are charged by HitPay — a BSP-licensed payment gateway. BYS does not earn from payment fees.
+            Fees are charged by our BSP-licensed payment gateway. BYS does not earn from payment fees.
           </p>
         </div>
       </Section>
@@ -302,7 +303,7 @@ export default async function TrustPage() {
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
             {[
-              { icon: PhoneCall, label: 'Phone / Viber', value: '+63 9XX XXX XXXX' },
+              { icon: PhoneCall, label: 'Phone / Viber', value: '+63 917 000 0000' },
               { icon: FileText,  label: 'Email',         value: 'compliance@bys.ph' },
               { icon: Users,     label: 'Facebook',      value: 'fb.com/BYSRaffle' },
             ].map(({ icon: Icon, label, value }) => (

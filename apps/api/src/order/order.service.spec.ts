@@ -112,7 +112,7 @@ describe('OrderService', () => {
     it('returns existing order when idempotency key already used', async () => {
       mockRedis.client.get.mockResolvedValue(ORDER_ID);
       mockPrisma.order.findUnique.mockResolvedValue(PAID_ORDER);
-      const result = await service.createOrder({ raffleId: RAFFLE, slotNumber: 5, idempotencyKey: IDEM_KEY }, USER_A);
+      const result = await service.createOrder({ raffleId: RAFFLE, slotNumbers: [5], idempotencyKey: IDEM_KEY }, USER_A);
       expect(result).toEqual(PAID_ORDER);
       expect(mockPrisma.slotReservation.findUnique).not.toHaveBeenCalled();
     });
@@ -120,14 +120,14 @@ describe('OrderService', () => {
     it('throws NotFoundException when reservation does not exist', async () => {
       mockRedis.client.get.mockResolvedValue(null);
       mockPrisma.slotReservation.findUnique.mockResolvedValue(null);
-      await expect(service.createOrder({ raffleId: RAFFLE, slotNumber: 5, idempotencyKey: IDEM_KEY }, USER_A))
+      await expect(service.createOrder({ raffleId: RAFFLE, slotNumbers: [5], idempotencyKey: IDEM_KEY }, USER_A))
         .rejects.toThrow(NotFoundException);
     });
 
     it('throws ForbiddenException when reservation belongs to another user', async () => {
       mockRedis.client.get.mockResolvedValue(null);
       mockPrisma.slotReservation.findUnique.mockResolvedValue({ ...ACTIVE_RESERVATION, userId: 'user-b' });
-      await expect(service.createOrder({ raffleId: RAFFLE, slotNumber: 5, idempotencyKey: IDEM_KEY }, USER_A))
+      await expect(service.createOrder({ raffleId: RAFFLE, slotNumbers: [5], idempotencyKey: IDEM_KEY }, USER_A))
         .rejects.toThrow(ForbiddenException);
     });
 
@@ -136,7 +136,7 @@ describe('OrderService', () => {
       mockPrisma.slotReservation.findUnique.mockResolvedValue({
         ...ACTIVE_RESERVATION, state: 'RESERVED', expiresAt: new Date(Date.now() - 1000),
       });
-      await expect(service.createOrder({ raffleId: RAFFLE, slotNumber: 5, idempotencyKey: IDEM_KEY }, USER_A))
+      await expect(service.createOrder({ raffleId: RAFFLE, slotNumbers: [5], idempotencyKey: IDEM_KEY }, USER_A))
         .rejects.toThrow(BadRequestException);
     });
 
@@ -144,14 +144,13 @@ describe('OrderService', () => {
       mockRedis.client.get.mockResolvedValue(null);
       mockPrisma.slotReservation.findUnique.mockResolvedValue(ACTIVE_RESERVATION);
       mockPrisma.order.findFirst.mockResolvedValue({ id: 'existing-order', status: 'PAID' });
-      await expect(service.createOrder({ raffleId: RAFFLE, slotNumber: 5, idempotencyKey: IDEM_KEY }, USER_A))
+      await expect(service.createOrder({ raffleId: RAFFLE, slotNumbers: [5], idempotencyKey: IDEM_KEY }, USER_A))
         .rejects.toThrow(ConflictException);
     });
 
     it('creates order and charges provider on happy path', async () => {
       setupHappyPath();
       mockPayment.charge.mockResolvedValue({ providerRef: 'mock_ch_abc', status: 'SUCCEEDED' });
-      // handlePaymentSuccess calls $transaction again
       mockPrisma.$transaction
         .mockImplementationOnce(async (fn: (tx: typeof mockPrisma) => Promise<unknown>) => {
           mockPrisma.order.create.mockResolvedValue({ id: ORDER_ID, raffleId: RAFFLE, slotNumber: 5, amountCents: 5000, currency: 'SGD', status: 'PENDING', idempotencyKey: IDEM_KEY });
@@ -169,7 +168,7 @@ describe('OrderService', () => {
         .mockResolvedValueOnce({ id: ORDER_ID, paymentAttempts: [] })
         .mockResolvedValueOnce({ userId: USER_A, amountCents: 5000, raffleId: RAFFLE, slotNumber: 5 });
 
-      await service.createOrder({ raffleId: RAFFLE, slotNumber: 5, idempotencyKey: IDEM_KEY }, USER_A);
+      await service.createOrder({ raffleId: RAFFLE, slotNumbers: [5], idempotencyKey: IDEM_KEY }, USER_A);
       expect(mockPayment.charge).toHaveBeenCalledWith(ORDER_ID, 5000, 'SGD', IDEM_KEY);
     });
 
@@ -189,8 +188,7 @@ describe('OrderService', () => {
         });
       mockPrisma.order.findUnique.mockResolvedValue({ id: ORDER_ID, paymentAttempts: [] });
 
-      await service.createOrder({ raffleId: RAFFLE, slotNumber: 5, idempotencyKey: IDEM_KEY }, USER_A);
-      // Second $transaction call should update order to FAILED
+      await service.createOrder({ raffleId: RAFFLE, slotNumbers: [5], idempotencyKey: IDEM_KEY }, USER_A);
       const secondCall = mockPrisma.$transaction.mock.calls[1];
       expect(secondCall).toBeDefined();
     });

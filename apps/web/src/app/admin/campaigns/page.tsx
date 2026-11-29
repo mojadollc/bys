@@ -1,12 +1,13 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Megaphone, Plus, Pencil, Trash2, Loader2 } from 'lucide-react';
+import { Megaphone, Plus, Pencil, Trash2, Loader2, RotateCcw } from 'lucide-react';
 import { adminApi, type AdminCampaign } from '@/lib/auth/admin-api';
-import { Badge } from '@/components/ui/Badge';
 import { formatDate } from '@/lib/utils';
 
-const STATUS_VARIANT: Record<string, 'gray' | 'green' | 'orange'> = {
-  DRAFT: 'gray', ACTIVE: 'green', ENDED: 'orange',
+const STATUS_STYLE: Record<string, string> = {
+  DRAFT:  'bg-slate-100 text-slate-600 ring-slate-200',
+  ACTIVE: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+  ENDED:  'bg-amber-50 text-amber-700 ring-amber-200',
 };
 
 export default function AdminCampaignsPage() {
@@ -38,7 +39,10 @@ export default function AdminCampaignsPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-black text-white">Campaigns</h1>
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Campaigns</h1>
+          <p className="text-sm text-slate-500 mt-0.5">Manage promotional campaigns</p>
+        </div>
         <button
           onClick={() => {
             const title = prompt('Title:'); if (!title) return;
@@ -50,46 +54,52 @@ export default function AdminCampaignsPage() {
             adminApi.createCampaign({ title, subtitle, description, imageUrl, ctaLabel, ctaHref })
               .then(() => load()).catch((e: unknown) => setError(e instanceof Error ? e.message : 'Failed'));
           }}
-          className="btn-primary flex items-center gap-2 text-sm"
+          className="flex items-center gap-2 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg transition-colors"
         >
           <Plus className="w-4 h-4" /> New Campaign
         </button>
       </div>
 
-      {error && <p className="text-red-400 text-sm">{error}</p>}
+      {error && <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3">{error}</div>}
 
       {loading ? (
-        <div className="flex justify-center py-20"><Loader2 className="w-8 h-8 text-brand-500 animate-spin" /></div>
+        <div className="flex justify-center py-24"><Loader2 className="w-7 h-7 text-indigo-600 animate-spin" /></div>
       ) : campaigns.length === 0 ? (
-        <div className="card p-12 text-center">
-          <Megaphone className="w-12 h-12 text-dark-400 mx-auto mb-4" />
-          <p className="text-white font-bold">No campaigns yet</p>
+        <div className="bg-white border border-slate-200 rounded-xl p-16 text-center">
+          <Megaphone className="w-10 h-10 text-slate-300 mx-auto mb-3" />
+          <p className="text-slate-500 text-sm">No campaigns yet</p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-50">
           {campaigns.map((c) => (
-            <div key={c.id} className="card p-5 flex items-center gap-4">
+            <div key={c.id} className="flex items-center gap-4 px-5 py-4 hover:bg-slate-50 transition-colors">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1">
-                  <Badge label={c.status} variant={STATUS_VARIANT[c.status] ?? 'gray'} />
-                  {c.badge && <Badge label={c.badge} variant="orange" />}
+                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ring-1 ${STATUS_STYLE[c.status] ?? 'bg-slate-100 text-slate-600 ring-slate-200'}`}>
+                    {c.status}
+                  </span>
+                  {c.badge && (
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-orange-50 text-orange-700 ring-1 ring-orange-200">
+                      {c.badge}
+                    </span>
+                  )}
                 </div>
-                <p className="text-white font-bold">{c.title}</p>
-                <p className="text-dark-300 text-xs">{c.subtitle}</p>
-                {c.endsAt && <p className="text-dark-400 text-xs mt-1">Ends: {formatDate(c.endsAt)}</p>}
+                <p className="font-semibold text-slate-900">{c.title}</p>
+                <p className="text-slate-400 text-xs">{c.subtitle}</p>
+                {c.endsAt && <p className="text-slate-400 text-xs mt-0.5">Ends: {formatDate(c.endsAt)}</p>}
               </div>
-              <div className="flex gap-3 flex-shrink-0">
-                <button onClick={() => handleStatusCycle(c)} className="text-brand-400 hover:text-brand-300 text-xs">
-                  Cycle Status
+              <div className="flex items-center gap-3 flex-shrink-0">
+                <button onClick={() => handleStatusCycle(c)} className="flex items-center gap-1.5 text-xs text-indigo-600 hover:text-indigo-800 font-medium">
+                  <RotateCcw className="w-3.5 h-3.5" /> Cycle
                 </button>
                 <button onClick={() => {
                   const title = prompt('New title:', c.title);
                   if (title) adminApi.updateCampaign(c.id, { title }).then(() => load());
-                }} className="text-dark-300 hover:text-white">
-                  <Pencil className="w-3.5 h-3.5" />
+                }} className="text-slate-400 hover:text-indigo-600 transition-colors">
+                  <Pencil className="w-4 h-4" />
                 </button>
-                <button onClick={() => handleDelete(c)} className="text-red-400 hover:text-red-300">
-                  <Trash2 className="w-3.5 h-3.5" />
+                <button onClick={() => handleDelete(c)} className="text-slate-400 hover:text-red-600 transition-colors">
+                  <Trash2 className="w-4 h-4" />
                 </button>
               </div>
             </div>

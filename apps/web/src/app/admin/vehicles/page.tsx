@@ -2,7 +2,12 @@
 import { useEffect, useState } from 'react';
 import { Car, Plus, Pencil, Trash2, Loader2 } from 'lucide-react';
 import { adminApi, type AdminVehicle } from '@/lib/auth/admin-api';
-import { Badge } from '@/components/ui/Badge';
+
+const CONDITION_STYLE: Record<string, string> = {
+  NEW:       'bg-emerald-50 text-emerald-700 ring-emerald-200',
+  USED:      'bg-amber-50 text-amber-700 ring-amber-200',
+  CERTIFIED: 'bg-blue-50 text-blue-700 ring-blue-200',
+};
 
 export default function AdminVehiclesPage() {
   const [vehicles, setVehicles] = useState<AdminVehicle[]>([]);
@@ -32,7 +37,10 @@ export default function AdminVehiclesPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-black text-white">Vehicles</h1>
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Vehicles</h1>
+          <p className="text-sm text-slate-500 mt-0.5">Manage prize vehicle inventory</p>
+        </div>
         <button
           onClick={() => {
             const make = prompt('Make:'); if (!make) return;
@@ -44,66 +52,72 @@ export default function AdminVehiclesPage() {
             adminApi.createVehicle({ make, model, year, trim, condition: 'NEW', priceCents, description })
               .then(() => load()).catch((e: unknown) => setError(e instanceof Error ? e.message : 'Failed'));
           }}
-          className="btn-primary flex items-center gap-2 text-sm"
+          className="flex items-center gap-2 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg transition-colors"
         >
           <Plus className="w-4 h-4" /> Add Vehicle
         </button>
       </div>
 
-      {error && <p className="text-red-400 text-sm">{error}</p>}
+      {error && <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3">{error}</div>}
 
       {loading ? (
-        <div className="flex justify-center py-20"><Loader2 className="w-8 h-8 text-brand-500 animate-spin" /></div>
+        <div className="flex justify-center py-24"><Loader2 className="w-7 h-7 text-indigo-600 animate-spin" /></div>
       ) : vehicles.length === 0 ? (
-        <div className="card p-12 text-center">
-          <Car className="w-12 h-12 text-dark-400 mx-auto mb-4" />
-          <p className="text-white font-bold">No vehicles yet</p>
+        <div className="bg-white border border-slate-200 rounded-xl p-16 text-center">
+          <Car className="w-10 h-10 text-slate-300 mx-auto mb-3" />
+          <p className="text-slate-500 text-sm">No vehicles yet</p>
         </div>
       ) : (
-        <div className="card overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-dark-500 text-dark-200 text-xs uppercase tracking-wider">
-                  <th className="text-left px-5 py-3">Vehicle</th>
-                  <th className="text-left px-5 py-3">Condition</th>
-                  <th className="text-left px-5 py-3">Price</th>
-                  <th className="text-left px-5 py-3">Status</th>
-                  <th className="px-5 py-3" />
-                </tr>
-              </thead>
-              <tbody>
-                {vehicles.map((v) => (
-                  <tr key={v.id} className="border-b border-dark-600 last:border-0 hover:bg-dark-700/50">
-                    <td className="px-5 py-4">
-                      <p className="text-white font-medium">{v.year} {v.make} {v.model}</p>
-                      <p className="text-dark-300 text-xs">{v.trim}</p>
-                    </td>
-                    <td className="px-5 py-4"><Badge label={v.condition} variant="blue" /></td>
-                    <td className="px-5 py-4 text-white font-semibold">${(v.priceCents / 100).toLocaleString()}</td>
-                    <td className="px-5 py-4">
-                      <button onClick={() => handleToggleActive(v)} className="text-xs">
-                        <Badge label={v.isActive ? 'Active' : 'Inactive'} variant={v.isActive ? 'green' : 'gray'} />
+        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-slate-100 bg-slate-50">
+                <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Vehicle</th>
+                <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Condition</th>
+                <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Price</th>
+                <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
+                <th className="px-5 py-3" />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-50">
+              {vehicles.map((v) => (
+                <tr key={v.id} className="hover:bg-slate-50 transition-colors">
+                  <td className="px-5 py-4">
+                    <p className="font-medium text-slate-900">{v.year} {v.make} {v.model}</p>
+                    <p className="text-slate-400 text-xs">{v.trim}</p>
+                  </td>
+                  <td className="px-5 py-4">
+                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ring-1 ${CONDITION_STYLE[v.condition] ?? 'bg-slate-100 text-slate-600 ring-slate-200'}`}>
+                      {v.condition}
+                    </span>
+                  </td>
+                  <td className="px-5 py-4 font-semibold text-slate-900">${(v.priceCents / 100).toLocaleString()}</td>
+                  <td className="px-5 py-4">
+                    <button onClick={() => handleToggleActive(v)}>
+                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ring-1 cursor-pointer ${
+                        v.isActive
+                          ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
+                          : 'bg-slate-100 text-slate-500 ring-slate-200'
+                      }`}>{v.isActive ? 'Active' : 'Inactive'}</span>
+                    </button>
+                  </td>
+                  <td className="px-5 py-4">
+                    <div className="flex items-center gap-3 justify-end">
+                      <button onClick={() => {
+                        const desc = prompt('New description:', v.description);
+                        if (desc) adminApi.updateVehicle(v.id, { description: desc }).then(() => load());
+                      }} className="text-slate-400 hover:text-indigo-600 transition-colors">
+                        <Pencil className="w-4 h-4" />
                       </button>
-                    </td>
-                    <td className="px-5 py-4">
-                      <div className="flex gap-3">
-                        <button onClick={() => {
-                          const desc = prompt('New description:', v.description);
-                          if (desc) adminApi.updateVehicle(v.id, { description: desc }).then(() => load());
-                        }} className="text-brand-400 hover:text-brand-300">
-                          <Pencil className="w-3.5 h-3.5" />
-                        </button>
-                        <button onClick={() => handleDelete(v)} className="text-red-400 hover:text-red-300">
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                      <button onClick={() => handleDelete(v)} className="text-slate-400 hover:text-red-600 transition-colors">
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </div>

@@ -1,6 +1,6 @@
 import { Injectable, OnModuleInit, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { initializeApp, getApps, cert, type App } from 'firebase-admin/app';
+import { initializeApp, getApps, deleteApp, cert, type App } from 'firebase-admin/app';
 import { getAuth, type DecodedIdToken } from 'firebase-admin/auth';
 
 @Injectable()
@@ -11,10 +11,10 @@ export class FirebaseService implements OnModuleInit {
   constructor(private config: ConfigService) {}
 
   onModuleInit() {
-    this.tryInit();
+    void this.tryInit();
   }
 
-  tryInit() {
+  async tryInit() {
     const projectId   = process.env['FIREBASE_PROJECT_ID'];
     const clientEmail = process.env['FIREBASE_CLIENT_EMAIL'];
     const privateKey  = process.env['FIREBASE_PRIVATE_KEY']?.replace(/\\n/g, '\n');
@@ -28,7 +28,7 @@ export class FirebaseService implements OnModuleInit {
     // Delete existing app so we can re-initialise with new credentials
     const existing = getApps();
     if (existing.length) {
-      existing[0]!.delete().catch(() => {});
+      await deleteApp(existing[0]!);
     }
     this.app = initializeApp({ credential: cert({ projectId, clientEmail, privateKey }) });
     this.logger.log(`Firebase Admin initialised (project: ${projectId})`);

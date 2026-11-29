@@ -113,7 +113,7 @@ export class AdminController {
     // Re-initialise Firebase Admin SDK in-process if its keys were updated
     const firebaseKeys = ['FIREBASE_PROJECT_ID', 'FIREBASE_CLIENT_EMAIL', 'FIREBASE_PRIVATE_KEY'];
     if (firebaseKeys.some((k) => k in body && body[k])) {
-      this.firebase.tryInit();
+      void this.firebase.tryInit();
     }
 
     return { message: 'Saved.' };

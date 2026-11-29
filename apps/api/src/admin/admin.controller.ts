@@ -64,7 +64,11 @@ export class AdminController {
   // ── Env vars ──────────────────────────────────────────────────────────────────
   @Get('env')
   getEnv() {
-    const keys = ['R2_ACCOUNT_ID', 'R2_BUCKET', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_PUBLIC_URL'];
+    const keys = [
+      'R2_ACCOUNT_ID', 'R2_BUCKET', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_PUBLIC_URL',
+      'PAYMENT_PROVIDER', 'MOCK_WEBHOOK_SECRET', 'HITPAY_API_KEY', 'HITPAY_WEBHOOK_SALT',
+      'STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET',
+    ];
     return Object.fromEntries(keys.map((k) => [k, process.env[k] ?? '']));
   }
 
@@ -75,13 +79,12 @@ export class AdminController {
     const target = existsSync(envPath) ? envPath : fallback;
     let content = existsSync(target) ? readFileSync(target, 'utf8') : '';
     for (const [key, value] of Object.entries(body)) {
-      if (!value) continue;
       const line = `${key}=${value}`;
       const regex = new RegExp(`^${key}=.*$`, 'm');
       content = regex.test(content) ? content.replace(regex, line) : content + `\n${line}`;
     }
     writeFileSync(target, content.trim() + '\n', 'utf8');
-    return { message: 'Saved. Restart the API container to apply changes.' };
+    return { message: 'Saved.' };
   }
 
   @Post('env/restart') @HttpCode(200)

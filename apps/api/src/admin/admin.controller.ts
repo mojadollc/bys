@@ -84,25 +84,27 @@ export class AdminController {
   @Post('env') @HttpCode(200)
   async saveEnv(@Body() body: Record<string, string>) {
     try {
-      // Apply to process.env immediately
+      // 1. Apply to process.env immediately so in-process services pick up values
       for (const [key, value] of Object.entries(body)) {
         if (value) process.env[key] = value;
       }
 
-      // Persist to .env file
+      // 2. Find the .env file — check mounted host path first, then cwd
       const candidates = [
         '/opt/bys/.env',
         join(process.cwd(), '../../.env'),
         join(process.cwd(), '.env'),
       ];
       const target = candidates.find((p) => existsSync(p)) ?? candidates[0]!;
-      let lines = existsSync(target)
+
+      // 3. Read existing content (or start empty)
+      let lines: string[] = existsSync(target)
         ? readFileSync(target, 'utf8').split('\n')
         : [];
 
+      // 4. Upsert each key — always double-quote, escape backslashes + quotes + newlines
       for (const [key, value] of Object.entries(body)) {
         if (!value) continue;
-        // Escape: backslashes first, then quotes, then collapse real newlines to \n
         const safe = value
           .replace(/\\/g, '\\\\')
           .replace(/"/g, '\\"')
@@ -113,21 +115,25 @@ export class AdminController {
         else lines.push(line);
       }
 
-      writeFileSync(target, lines.filter((l) => l !== undefined).join('\n').trimEnd() + '\n', 'utf8');
-      this.logger.log(`Env vars saved to ${target}`);
+      // 5. Write back — filter blank lines that may have crept in
+      const content = lines.filter((l) => l.trim() !== '').join('\n') + '\n';
+      writeFileSync(target, content, 'utf8');
+      this.logger.log(`Env vars saved to ${target} (${Object.keys(body).length} keys)`);
 
-      // Re-initialise Firebase Admin SDK in-process if its keys were updated
+      // 6. Re-init Firebase in-process if its keys changed
       const firebaseKeys = ['FIREBASE_PROJECT_ID', 'FIREBASE_CLIENT_EMAIL', 'FIREBASE_PRIVATE_KEY'];
       if (firebaseKeys.some((k) => k in body && body[k])) {
         try { await this.firebase.tryInit(); } catch (e) {
-          this.logger.warn(`Firebase re-init failed: ${e}`);
+          this.logger.warn(`Firebase re-init after save: ${e}`);
         }
       }
 
-      return { message: 'Saved.' };
+      return { message: 'Saved.', target };
     } catch (err: unknown) {
-      this.logger.error(`saveEnv failed: ${err}`);
-      throw err;
+      const msg = err instanceof Error ? err.message : String(err);
+      this.logger.error(`saveEnv failed: ${msg}`);
+      // Return a readable error instead of a 500
+      throw new (await import('@nestjs/common').then(m => m.BadRequestException))(`Could not write .env: ${msg}`);
     }
   }
 

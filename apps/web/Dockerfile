@@ -12,6 +12,8 @@ COPY --from=pruner /app/out/package-lock.json ./package-lock.json
 RUN npm ci
 
 FROM installer AS builder
+ARG NEXT_PUBLIC_API_URL=http://localhost:3001/api
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 COPY --from=pruner /app/out/full/ .
 # Copy root-level files turbo prune excludes
 COPY --from=pruner /app/tsconfig.base.json ./tsconfig.base.json

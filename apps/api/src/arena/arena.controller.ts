@@ -1,5 +1,5 @@
 import {
-  Controller, Get, Post, Patch, Param, Body, Req, UseGuards, Query,
+  Controller, Get, Post, Patch, Delete, Param, Body, Req, UseGuards, Query,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
@@ -102,6 +102,11 @@ export class ArenaAdminController {
 
   @Get('events')
   listEvents() { return this.arena.listEvents(); }
+
+  @Delete('events/:id')
+  deleteEvent(@Req() req: Request, @Param('id') id: string) {
+    return this.arena.deleteEvent(id, auditCtx(req));
+  }
 
   @Patch('events/:id')
   updateEvent(@Req() req: Request, @Param('id') id: string, @Body() body: object) {

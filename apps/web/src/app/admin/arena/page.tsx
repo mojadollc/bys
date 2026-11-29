@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import {
   Radio, Camera, UserCheck, ShieldCheck, Play, Globe, CheckCircle2,
-  Trophy, Loader2, AlertTriangle, ChevronDown, ChevronUp, Plus, X,
+  Trophy, Loader2, AlertTriangle, ChevronDown, ChevronUp, Plus, X, Trash2,
 } from 'lucide-react';
 import { adminApi, type AdminDrawEvent, type AdminDrawSnapshot, type AdminWitness, type AdminWinnerClaim } from '@/lib/auth/admin-api';
 import { formatDate } from '@/lib/utils';
@@ -59,6 +59,11 @@ function EventPanel({ event, onRefresh }: { event: AdminDrawEvent; onRefresh: ()
     finally { setBusy(''); }
   }
 
+  async function handleDelete() {
+    if (!confirm(`Delete draw event "${event.title}"? This cannot be undone.`)) return;
+    act('delete', () => adminApi.deleteDrawEvent(event.id));
+  }
+
   return (
     <div className="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
       <button
@@ -72,7 +77,20 @@ function EventPanel({ event, onRefresh }: { event: AdminDrawEvent; onRefresh: ()
           <span className="font-semibold text-white truncate">{event.title}</span>
           <span className="text-gray-500 text-xs flex-shrink-0">{formatDate(event.scheduledAt)}</span>
         </div>
-        {open ? <ChevronUp className="w-4 h-4 text-gray-500 flex-shrink-0" /> : <ChevronDown className="w-4 h-4 text-gray-500 flex-shrink-0" />}
+        <div className="flex items-center gap-2 flex-shrink-0">
+          {event.status !== 'COMPLETED' && (
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); handleDelete(); }}
+              disabled={!!busy}
+              className="p-1.5 rounded-lg text-gray-600 hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-40"
+              title="Delete event"
+            >
+              {busy === 'delete' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+            </button>
+          )}
+          {open ? <ChevronUp className="w-4 h-4 text-gray-500" /> : <ChevronDown className="w-4 h-4 text-gray-500" />}
+        </div>
       </button>
 
       {open && (

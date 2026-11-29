@@ -76,6 +76,20 @@ export class ArenaService {
     return ev;
   }
 
+  async deleteEvent(drawEventId: string, ctx: AuditContext) {
+    const ev = await this.prisma.drawEvent.findUnique({ where: { id: drawEventId } });
+    if (!ev) throw new NotFoundException('Draw event not found');
+    if (ev.status === 'COMPLETED') throw new BadRequestException('Cannot delete a completed draw event');
+    await this.prisma.$transaction(async (tx) => {
+      await tx.drawMechanic.deleteMany({ where: { drawEventId } });
+      await tx.witnessApproval.deleteMany({ where: { drawEventId } });
+      await tx.drawSnapshot.deleteMany({ where: { drawEventId } });
+      await tx.drawEvent.delete({ where: { id: drawEventId } });
+    });
+    await this.audit.log(ctx, 'DRAW_EVENT_UPDATED', 'DrawEvent', drawEventId, ev, null);
+    return { message: 'Draw event deleted' };
+  }
+
   async updateEvent(
     drawEventId: string,
     data: { title?: string; description?: string; scheduledAt?: Date; youtubeVideoId?: string; status?: string },

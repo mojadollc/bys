@@ -74,6 +74,9 @@ export const adminApi = {
 
   // ── Arena admin ───────────────────────────────────────────────────────────────────
 
+  deleteDrawEvent: (id: string) =>
+    adminFetch(`/admin/arena/events/${id}`, { method: 'DELETE' }),
+
   listDrawEvents: () =>
     adminFetch<AdminDrawEvent[]>('/admin/arena/events'),
 

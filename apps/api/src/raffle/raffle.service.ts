@@ -42,6 +42,27 @@ export class RaffleService {
 
   async remove(id: string) {
     await this.findOne(id);
-    return this.prisma.raffle.delete({ where: { id } });
+    await this.prisma.$transaction(async (tx) => {
+      // delete draw arena children first
+      const drawEvent = await tx.drawEvent.findUnique({ where: { raffleId: id } });
+      if (drawEvent) {
+        await tx.drawMechanic.deleteMany({ where: { drawEventId: drawEvent.id } });
+        await tx.witnessApproval.deleteMany({ where: { drawEventId: drawEvent.id } });
+        await tx.drawSnapshot.deleteMany({ where: { drawEventId: drawEvent.id } });
+        await tx.drawEvent.delete({ where: { id: drawEvent.id } });
+      }
+      const draw = await tx.draw.findUnique({ where: { raffleId: id } });
+      if (draw) {
+        await tx.winnerClaim.deleteMany({ where: { drawId: draw.id } });
+        await tx.draw.delete({ where: { id: draw.id } });
+      }
+      await tx.paymentAttempt.deleteMany({ where: { order: { raffleId: id } } });
+      await tx.refund.deleteMany({ where: { order: { raffleId: id } } });
+      await tx.order.deleteMany({ where: { raffleId: id } });
+      await tx.slotReservation.deleteMany({ where: { raffleId: id } });
+      await tx.ticket.deleteMany({ where: { raffleId: id } });
+      await tx.raffle.delete({ where: { id } });
+    });
+    return { message: 'Raffle deleted' };
   }
 }

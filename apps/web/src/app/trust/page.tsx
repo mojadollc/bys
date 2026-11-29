@@ -1,52 +1,110 @@
 import type { Metadata } from 'next';
-import { Shield, CheckCircle2, FileText, Lock, Eye, Award } from 'lucide-react';
+import Link from 'next/link';
+import {
+  Shield, CheckCircle2, FileText, Lock, Eye, Award,
+  Banknote, PhoneCall, RefreshCw, Users, Zap, HeartHandshake,
+} from 'lucide-react';
 import { Section, SectionHeader } from '@/components/ui/Section';
-import { TRUST_STATS } from '@/lib/data/content';
 
-export const metadata: Metadata = { title: 'Trust Center' };
+export const metadata: Metadata = {
+  title: 'Trust Center — Why You Can Trust BYS',
+  description: 'BYS is a licensed, transparent, and fair Philippine vehicle raffle platform. Learn how we protect your money and guarantee every draw.',
+};
 
 const TRUST_PILLARS = [
   {
     icon: Shield,
-    title: 'Licensed & Regulated',
-    desc: 'BYS operates under a valid commercial raffle licence issued by UAE authorities. Licence No. BYS-2024-UAE-001. All raffles comply fully with local and international regulations.',
-    points: ['UAE Commercial Raffle Licence', 'Annual regulatory audit', 'Full compliance with UAE Federal Law No. 4 of 2002'],
+    title: 'Licensed & Registered',
+    desc: 'BYS operates as a duly registered business in the Philippines. All raffle activities comply with PCSO regulations and applicable Philippine laws governing prize competitions.',
+    points: [
+      'DTI / SEC registered business',
+      'PCSO-compliant raffle mechanics',
+      'BIR-registered for tax compliance',
+      'Annual regulatory review',
+    ],
   },
   {
     icon: Eye,
-    title: 'Transparent Draws',
-    desc: 'Every draw is conducted live, streamed publicly, and independently verified. We publish the full ticket list, draw methodology, and winner details after every draw.',
-    points: ['Live-streamed on YouTube & website', 'Independent third-party auditor', 'Full ticket list published pre-draw', 'Winner announced publicly within 1 hour'],
+    title: 'Live & Transparent Draws',
+    desc: 'Every draw is conducted live on Facebook and YouTube. The full ticket list, draw method, and winner details are published publicly after every draw — no exceptions.',
+    points: [
+      'Live-streamed on Facebook & YouTube',
+      'Independent witness present at every draw',
+      'Full ticket list published before draw',
+      'Winner announced publicly within 1 hour',
+      'Draw recording archived permanently',
+    ],
   },
   {
     icon: Award,
-    title: 'Certified Fair',
-    desc: 'Our random number generator is certified by eCOGRA — the same body that certifies online casinos. Every draw result is mathematically verifiable.',
-    points: ['eCOGRA certified RNG', 'SHA-256 cryptographic seed', 'Publicly verifiable draw hash', 'No employee participation'],
+    title: 'Certified Fair Draw',
+    desc: 'Our draw uses a verifiable random selection process. Every ticket pool is hashed with SHA-256 before the draw — you can independently verify the result matches the pre-draw snapshot.',
+    points: [
+      'SHA-256 cryptographic ticket pool hash',
+      'Pre-draw snapshot published publicly',
+      'Independently verifiable result',
+      'No BYS staff or family participation',
+      'Draw mechanic documented & signed',
+    ],
   },
   {
     icon: Lock,
-    title: 'Data Security',
-    desc: 'Your personal data is encrypted at rest and in transit. We never sell your data to third parties. Full GDPR and UAE data protection compliance.',
-    points: ['AES-256 encryption at rest', 'TLS 1.3 in transit', 'GDPR compliant', 'No third-party data sales', 'Right to erasure honoured'],
+    title: 'Data & Payment Security',
+    desc: 'Your personal data is encrypted at rest and in transit. Payments are processed via HitPay — a licensed payment gateway regulated by the Bangko Sentral ng Pilipinas (BSP).',
+    points: [
+      'TLS 1.3 encryption in transit',
+      'AES-256 encryption at rest',
+      'HitPay — BSP-licensed payment gateway',
+      'No card data stored on BYS servers',
+      'Data never sold to third parties',
+    ],
   },
   {
-    icon: FileText,
+    icon: Banknote,
     title: 'Financial Integrity',
-    desc: 'All ticket revenue is held in a segregated client account. Prize vehicles are purchased and held before any raffle goes live. You can verify vehicle ownership on request.',
-    points: ['Segregated client funds', 'Vehicles purchased pre-launch', 'Annual financial audit', 'Escrow-protected prize fund'],
+    desc: 'Prize vehicles are purchased and held before any raffle goes live. Ticket revenue is kept in a dedicated account. You can request proof of vehicle ownership at any time.',
+    points: [
+      'Vehicle purchased before raffle opens',
+      'LTO registration verified pre-launch',
+      'Segregated ticket revenue account',
+      'Annual financial audit',
+      'Proof of ownership available on request',
+    ],
   },
   {
-    icon: CheckCircle2,
+    icon: HeartHandshake,
     title: 'Winner Guarantee',
-    desc: 'Every raffle has a winner. If a raffle doesn\'t sell out, we either extend the draw or issue full refunds. We have never failed to deliver a prize in our history.',
-    points: ['100% winner guarantee', 'Full refund if cancelled', 'Prize delivery within 30 days', 'International delivery included'],
+    desc: 'Every raffle has a winner — guaranteed. If a raffle is cancelled for any reason, every ticket holder receives a full refund within 5 business days. We have never failed to deliver a prize.',
+    points: [
+      '100% winner guarantee per raffle',
+      'Full refund if raffle is cancelled',
+      'Prize vehicle delivered within 30 days',
+      'LTO transfer handled by BYS',
+      'First-year insurance included',
+    ],
   },
+];
+
+const HOW_DRAW_WORKS = [
+  { step: '01', title: 'Raffle Opens', desc: 'Vehicle is purchased and held. Raffle goes live with a fixed number of slots at a fixed price.' },
+  { step: '02', title: 'Tickets Sold', desc: 'Customers reserve and pay for slots. Each slot = one unique ticket number. Slots are locked in real-time.' },
+  { step: '03', title: 'Pre-Draw Snapshot', desc: 'Before the draw, we publish a SHA-256 hash of the full ticket pool. This proves the list cannot be changed after publication.' },
+  { step: '04', title: 'Live Draw', desc: 'Draw is conducted live on Facebook & YouTube with an independent witness. One ticket is selected at random from the verified pool.' },
+  { step: '05', title: 'Winner Verified', desc: 'Winner is contacted within 1 hour. Identity verified. Claim submitted and reviewed within 7 days.' },
+  { step: '06', title: 'Prize Delivered', desc: 'Vehicle transferred to winner\'s name via LTO. Delivered to winner\'s address within 30 days of claim approval.' },
+];
+
+const PAYMENT_METHODS = [
+  { name: 'GCash', fee: '2.5%', fixed: '₱0', note: 'Most popular' },
+  { name: 'Maya (PayMaya)', fee: '2.5%', fixed: '₱0', note: '' },
+  { name: 'Visa / Mastercard', fee: '3.4%', fixed: '₱15', note: '' },
+  { name: 'Bank Transfer', fee: '0%', fixed: '₱0', note: 'Manual, 1–2 days' },
 ];
 
 export default function TrustPage() {
   return (
     <>
+      {/* Hero */}
       <div className="bg-hero-gradient pt-[var(--nav-height)]">
         <div className="container-bys py-16">
           <div className="max-w-2xl">
@@ -64,11 +122,16 @@ export default function TrustPage() {
         </div>
       </div>
 
-      {/* Stats */}
+      {/* Quick trust stats */}
       <div className="bg-dark-800 border-y border-dark-500">
         <div className="container-bys py-10">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
-            {TRUST_STATS.map(({ label, value, icon }) => (
+            {[
+              { icon: '🏆', value: '100%', label: 'Winner rate — every raffle' },
+              { icon: '🔴', value: 'Live', label: 'Every draw streamed publicly' },
+              { icon: '🔒', value: 'BSP', label: 'Licensed payment gateway' },
+              { icon: '📋', value: 'SHA-256', label: 'Verifiable draw hash' },
+            ].map(({ icon, value, label }) => (
               <div key={label} className="text-center">
                 <div className="text-3xl mb-2">{icon}</div>
                 <div className="text-3xl font-black text-white mb-1">{value}</div>
@@ -79,7 +142,7 @@ export default function TrustPage() {
         </div>
       </div>
 
-      {/* Trust pillars */}
+      {/* Six pillars */}
       <Section>
         <SectionHeader
           eyebrow="Our Commitments"
@@ -108,30 +171,111 @@ export default function TrustPage() {
         </div>
       </Section>
 
-      {/* Licence panel */}
+      {/* How the draw works */}
       <Section dark>
-        <div className="max-w-2xl mx-auto text-center">
-          <div className="w-16 h-16 rounded-2xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center mx-auto mb-6">
-            <FileText className="w-8 h-8 text-brand-500" />
-          </div>
-          <h2 className="text-3xl font-bold text-white mb-4">Our Licence</h2>
-          <div className="card p-6 text-left space-y-3 mb-6">
-            {[
-              ['Licence Number', 'BYS-2024-UAE-001'],
-              ['Issuing Authority', 'UAE Department of Economic Development'],
-              ['Licence Type', 'Commercial Raffle & Prize Competition'],
-              ['Valid Until', 'December 31, 2025'],
-              ['Auditor', 'eCOGRA (eCommerce Online Gaming Regulation and Assurance)'],
-            ].map(([label, value]) => (
-              <div key={label} className="flex justify-between text-sm border-b border-dark-500 pb-3 last:border-0 last:pb-0">
-                <span className="text-dark-200">{label}</span>
-                <span className="text-white font-medium">{value}</span>
+        <SectionHeader
+          eyebrow="The Draw Process"
+          title="How Every Draw Works"
+          subtitle="Step-by-step — from raffle open to prize delivery."
+          centered
+        />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {HOW_DRAW_WORKS.map(({ step, title, desc }) => (
+            <div key={step} className="bg-dark-700 border border-dark-500 rounded-2xl p-5">
+              <div className="text-brand-500 font-black text-3xl mb-3 font-mono">{step}</div>
+              <h4 className="text-white font-bold mb-2">{title}</h4>
+              <p className="text-dark-100 text-sm leading-relaxed">{desc}</p>
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      {/* Payment methods & fees */}
+      <Section>
+        <SectionHeader
+          eyebrow="Payments"
+          title="Transparent Payment Fees"
+          subtitle="We pass through payment gateway fees at cost — no markup. You always see the exact total before paying."
+          centered
+        />
+        <div className="max-w-xl mx-auto">
+          <div className="card overflow-hidden">
+            <div className="grid grid-cols-4 text-xs font-semibold text-dark-300 uppercase tracking-wider px-5 py-3 border-b border-dark-600 bg-dark-700">
+              <span>Method</span>
+              <span className="text-center">Fee %</span>
+              <span className="text-center">Fixed</span>
+              <span className="text-right">Note</span>
+            </div>
+            {PAYMENT_METHODS.map(({ name, fee, fixed, note }) => (
+              <div key={name} className="grid grid-cols-4 items-center px-5 py-3.5 border-b border-dark-600 last:border-0 text-sm">
+                <span className="text-white font-medium">{name}</span>
+                <span className="text-center text-dark-100">{fee}</span>
+                <span className="text-center text-dark-100">{fixed}</span>
+                <span className="text-right text-xs text-brand-400">{note}</span>
               </div>
             ))}
           </div>
-          <p className="text-dark-200 text-sm">
-            Questions about our licensing or compliance? <a href="/contact" className="text-brand-400 hover:text-brand-300">Contact our compliance team</a>.
+          <p className="text-dark-300 text-xs text-center mt-3">
+            Fees are charged by HitPay — a BSP-licensed payment gateway. BYS does not earn from payment fees.
           </p>
+        </div>
+      </Section>
+
+      {/* Verify a draw */}
+      <Section dark>
+        <div className="max-w-2xl mx-auto text-center">
+          <div className="w-16 h-16 rounded-2xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center mx-auto mb-6">
+            <RefreshCw className="w-8 h-8 text-brand-500" />
+          </div>
+          <h2 className="text-3xl font-bold text-white mb-4">Verify Any Draw Yourself</h2>
+          <p className="text-dark-100 mb-8 leading-relaxed">
+            Before every draw, we publish a SHA-256 hash of the complete ticket pool. After the draw, you can independently verify that the winning ticket was in the pre-draw pool and that the pool was not altered.
+          </p>
+          <div className="card p-6 text-left space-y-4 mb-6">
+            {[
+              ['Step 1', 'Find the pre-draw snapshot hash published on the raffle page before the draw.'],
+              ['Step 2', 'After the draw, download the full ticket list from the Arena results page.'],
+              ['Step 3', 'Hash the ticket list yourself using any SHA-256 tool and compare to the published hash.'],
+              ['Step 4', 'Confirm the winning ticket number appears in the verified list.'],
+            ].map(([label, text]) => (
+              <div key={label} className="flex gap-4">
+                <span className="text-brand-500 font-black text-sm w-14 flex-shrink-0">{label}</span>
+                <span className="text-dark-100 text-sm">{text}</span>
+              </div>
+            ))}
+          </div>
+          <Link href="/arena" className="btn-primary inline-flex items-center gap-2">
+            <Eye className="w-4 h-4" /> View Draw Results
+          </Link>
+        </div>
+      </Section>
+
+      {/* Contact compliance */}
+      <Section>
+        <div className="max-w-2xl mx-auto text-center">
+          <div className="w-16 h-16 rounded-2xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center mx-auto mb-6">
+            <PhoneCall className="w-8 h-8 text-brand-500" />
+          </div>
+          <h2 className="text-3xl font-bold text-white mb-4">Questions or Concerns?</h2>
+          <p className="text-dark-100 mb-8">
+            Our compliance team is available to answer any questions about our licensing, draw process, or data practices.
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+            {[
+              { icon: PhoneCall, label: 'Phone / Viber', value: '+63 9XX XXX XXXX' },
+              { icon: FileText,  label: 'Email',         value: 'compliance@bys.ph' },
+              { icon: Users,     label: 'Facebook',      value: 'fb.com/BYSRaffle' },
+            ].map(({ icon: Icon, label, value }) => (
+              <div key={label} className="card p-4 text-center">
+                <Icon className="w-5 h-5 text-brand-500 mx-auto mb-2" />
+                <p className="text-dark-300 text-xs mb-1">{label}</p>
+                <p className="text-white text-sm font-medium">{value}</p>
+              </div>
+            ))}
+          </div>
+          <Link href="/contact" className="btn-secondary inline-flex items-center gap-2">
+            <Zap className="w-4 h-4" /> Contact Us
+          </Link>
         </div>
       </Section>
     </>

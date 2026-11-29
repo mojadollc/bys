@@ -7,8 +7,8 @@ import { RootShell } from '@/components/layout/RootShell';
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') ?? 'https://bys.beegoo.app'),
   title: { default: 'BYS — Win Your Dream Car', template: '%s | BYS Raffle' },
-  description: "Build Your Success. The world's most trusted luxury vehicle raffle platform. Licensed, audited, and transparent.",
-  keywords: ['raffle', 'luxury car', 'win a car', 'BYS', 'vehicle raffle', 'supercar'],
+  description: "Build Your Success. The Philippines' most trusted vehicle raffle platform. Licensed, transparent, and fair.",
+  keywords: ['raffle', 'car raffle', 'win a car', 'BYS', 'vehicle raffle', 'Philippines raffle'],
   manifest: '/manifest.webmanifest',
   appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'BYS Raffle' },
   formatDetection: { telephone: false },

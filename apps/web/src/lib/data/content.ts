@@ -122,7 +122,7 @@ export const TESTIMONIALS: Testimonial[] = [
 
 export const TRUST_STATS: TrustStat[] = [
   { label: 'Happy Winners', value: '2,400+', icon: '🏆' },
-  { label: 'Vehicles Awarded', value: '₱2.4B+', icon: '🚗' },
+  { label: 'Prizes Awarded', value: '₱2.4B+', icon: '🚗' },
   { label: 'Active Members', value: '180,000+', icon: '👥' },
-  { label: 'Countries Reached', value: '62', icon: '🌍' },
+  { label: 'Provinces Reached', value: '62', icon: '🇵🇭' },
 ];

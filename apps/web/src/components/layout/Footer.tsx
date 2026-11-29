@@ -56,7 +56,7 @@ export function Footer() {
               <span className="text-xl font-bold text-white">BYS<span className="text-brand-500">.</span></span>
             </Link>
             <p className="text-dark-100 text-sm leading-relaxed max-w-xs mb-6">
-              Build Your Success. The world's most trusted luxury vehicle raffle platform. Licensed, audited, and transparent.
+              Build Your Success. The Philippines' most trusted vehicle raffle platform. Licensed, transparent, and fair.
             </p>
             <div className="flex gap-3">
               {SOCIALS.map(({ href, Icon, label }) => (
@@ -99,7 +99,7 @@ export function Footer() {
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse-slow" />
               Licensed & Regulated
             </span>
-            <span>Licence No. BYS-2024-UAE-001</span>
+            <span>Philippines · DTI Registered</span>
           </div>
         </div>
       </div>

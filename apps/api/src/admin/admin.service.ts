@@ -142,7 +142,7 @@ export class AdminService {
 
     await this.audit.log(ctx, 'ORDER_REFUNDED', 'Order', orderId, { status: 'PAID' }, { status: 'REFUNDED', reason });
     await this.notifications.createForUser(order.userId, 'SYSTEM', 'Refund Issued',
-      `An admin has issued a refund of $${(order.amountCents / 100).toFixed(2)} for your order.`);
+      `An admin has issued a refund of ₱${(order.amountCents / 100).toLocaleString('en-PH')} for your order.`);
     return { message: 'Refund issued' };
   }
 

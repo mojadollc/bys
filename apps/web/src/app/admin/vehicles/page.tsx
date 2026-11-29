@@ -123,7 +123,7 @@ export default function AdminVehiclesPage() {
                       {v.condition}
                     </span>
                   </td>
-                  <td className="px-5 py-4 font-semibold text-slate-900">${(v.priceCents / 100).toLocaleString()}</td>
+                  <td className="px-5 py-4 font-semibold text-slate-900">₱{(v.priceCents / 100).toLocaleString('en-PH')}</td>
                   <td className="px-5 py-4">
                     <button onClick={() => handleToggleActive(v)}>
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ring-1 cursor-pointer ${
@@ -181,9 +181,9 @@ export default function AdminVehiclesPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Price (USD) <span className="text-red-500">*</span></label>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Price (PHP) <span className="text-red-500">*</span></label>
               <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">$</span>
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">₱</span>
                 <input
                   required type="number" min={0} step={0.01}
                   value={form.priceCents / 100}

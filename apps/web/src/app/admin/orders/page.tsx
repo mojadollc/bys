@@ -99,7 +99,7 @@ export default function AdminOrdersPage() {
                       <p className="text-slate-700">{o.raffle?.title ?? o.raffleId}</p>
                       <p className="text-indigo-600 font-mono text-xs">#{o.slotNumber}</p>
                     </td>
-                    <td className="px-5 py-4 font-semibold text-slate-900">{o.currency} ${(o.amountCents / 100).toFixed(2)}</td>
+                    <td className="px-5 py-4 font-semibold text-slate-900">₱{(o.amountCents / 100).toLocaleString('en-PH', { minimumFractionDigits: 2 })}</td>
                     <td className="px-5 py-4">
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ring-1 ${STATUS_STYLE[o.status] ?? 'bg-slate-100 text-slate-600 ring-slate-200'}`}>
                         {o.status}

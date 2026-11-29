@@ -97,7 +97,7 @@ export default function MyOrdersPage() {
                     </td>
                     <td className="px-5 py-4 font-mono text-brand-400 font-bold">#{o.slotNumber}</td>
                     <td className="px-5 py-4 text-white font-semibold">
-                      {o.currency} ${(o.amountCents / 100).toFixed(2)}
+                      ₱{(o.amountCents / 100).toLocaleString('en-PH', { minimumFractionDigits: 2 })}
                     </td>
                     <td className="px-5 py-4">
                       <Badge label={o.status} variant={STATUS_VARIANT[o.status] ?? 'default'} />

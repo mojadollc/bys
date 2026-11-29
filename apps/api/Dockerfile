@@ -13,7 +13,7 @@ RUN npm ci
 
 FROM installer AS builder
 COPY --from=pruner /app/out/full/ .
-# tsconfig.base.json lives at repo root — turbo prune may not include it
+# Copy root tsconfig.base.json — turbo prune does not include it
 COPY --from=pruner /app/tsconfig.base.json ./tsconfig.base.json
 RUN npx prisma generate --schema=apps/api/prisma/schema.prisma
 RUN turbo run build --filter=@bys/api

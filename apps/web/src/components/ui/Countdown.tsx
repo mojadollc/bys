@@ -12,11 +12,23 @@ function getTimeLeft(target: string) {
   };
 }
 
+// Alternating Christmas red/green per unit
+const XMAS = [
+  { bg: 'bg-red-700/80',   border: 'border-red-500/60',   glow: '0 0 18px 2px rgba(220,38,38,0.55)'   },
+  { bg: 'bg-green-700/80', border: 'border-green-500/60', glow: '0 0 18px 2px rgba(22,163,74,0.55)'   },
+  { bg: 'bg-red-700/80',   border: 'border-red-500/60',   glow: '0 0 18px 2px rgba(220,38,38,0.55)'   },
+  { bg: 'bg-green-700/80', border: 'border-green-500/60', glow: '0 0 18px 2px rgba(22,163,74,0.55)'   },
+];
+
 export function Countdown({ target, compact }: { target: string; compact?: boolean }) {
-  const [t, setT] = useState(getTimeLeft(target));
+  const [t, setT]       = useState(getTimeLeft(target));
+  const [blink, setBlink] = useState(true);
 
   useEffect(() => {
-    const id = setInterval(() => setT(getTimeLeft(target)), 1000);
+    const id = setInterval(() => {
+      setT(getTimeLeft(target));
+      setBlink((b) => !b);
+    }, 1000);
     return () => clearInterval(id);
   }, [target]);
 
@@ -24,10 +36,10 @@ export function Countdown({ target, compact }: { target: string; compact?: boole
     const parts = [];
     if (t.days > 0)  parts.push(`${t.days}d`);
     if (t.hours > 0) parts.push(`${t.hours}h`);
-    parts.push(`${String(t.mins).padStart(2,'0')}m`);
+    parts.push(`${String(t.mins).padStart(2, '0')}m`);
     return (
       <span className="text-white font-bold tabular-nums">
-        {parts.join(' ')} {t.days === 0 && t.hours === 0 ? `${String(t.secs).padStart(2,'0')}s` : ''}
+        {parts.join(' ')}{t.days === 0 && t.hours === 0 ? ` ${String(t.secs).padStart(2, '0')}s` : ''}
       </span>
     );
   }
@@ -40,13 +52,35 @@ export function Countdown({ target, compact }: { target: string; compact?: boole
   ];
 
   return (
-    <div className="flex gap-3">
-      {units.map(({ label, value }) => (
-        <div key={label} className="flex flex-col items-center bg-dark-700 border border-dark-500 rounded-xl px-3 py-2 min-w-[56px]">
-          <span className="text-2xl font-bold text-white tabular-nums">{String(value).padStart(2, '0')}</span>
-          <span className="text-2xs text-dark-200 uppercase tracking-wider">{label}</span>
-        </div>
-      ))}
+    <div className="flex gap-2">
+      {units.map(({ label, value }, i) => {
+        const isSecs = label === 'Secs';
+        const c = XMAS[i]!;
+        return (
+          <div
+            key={label}
+            className={`relative flex flex-col items-center ${c.bg} border ${c.border} rounded-xl px-3 py-2 min-w-[58px] overflow-hidden transition-all duration-300`}
+            style={{
+              boxShadow: c.glow,
+              opacity: isSecs ? (blink ? 1 : 0.55) : 1,
+              transform: isSecs ? (blink ? 'scale(1.06)' : 'scale(1)') : 'scale(1)',
+            }}
+          >
+            {/* Shimmer stripe */}
+            <div className="absolute inset-0 bg-gradient-to-b from-white/10 to-transparent pointer-events-none" />
+            <span className="relative text-2xl font-black text-white tabular-nums drop-shadow-lg">
+              {String(value).padStart(2, '0')}
+            </span>
+            <span className="relative text-[10px] font-bold text-white/80 uppercase tracking-widest mt-0.5">
+              {label}
+            </span>
+            {/* Bottom star decoration */}
+            <span className="absolute bottom-0.5 right-1 text-[8px] opacity-40 select-none">
+              {i % 2 === 0 ? '⭐' : '🎄'}
+            </span>
+          </div>
+        );
+      })}
     </div>
   );
 }

@@ -194,7 +194,7 @@ See `.env.example` for all required variables.
 
 | Issue | Cause | Fix |
 |-------|-------|-----|
-| 502 Bad Gateway | Web container running on wrong port | Check `PORT` in `.env` — must be `3011`. Nginx must proxy to `172.20.0.21:3011` |
+| 502 Bad Gateway | Nginx proxying to wrong port | Nginx config `/etc/nginx/sites-enabled/bys.beegoo.app` must have `proxy_pass http://172.20.0.21:3011` — fix with: `sed -i 's/172.20.0.21:3000/172.20.0.21:3011/g' /etc/nginx/sites-enabled/bys.beegoo.app && nginx -t && systemctl reload nginx` |
 | `saveEnv` 500 error | API container can't write to host `.env` | `.env` is volume-mounted into API at `/opt/bys/.env` in `docker-compose.prod.yml` |
 | Firebase re-init error | Wrong `App.delete()` method | Use `deleteApp()` from `firebase-admin/app` |
 | Web build fails with duplicate declarations | Code accidentally doubled in file | Check for duplicate `const`/`interface` at top of file |

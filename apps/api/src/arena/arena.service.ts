@@ -1,0 +1,371 @@
+import {
+  Injectable, NotFoundException, BadRequestException, ForbiddenException,
+} from '@nestjs/common';
+import { createHash } from 'crypto';
+import { PrismaService } from '../common/prisma.service';
+import { AuditService, AuditContext } from '../admin/audit.service';
+import { NotificationService } from '../notification/notification.service';
+
+@Injectable()
+export class ArenaService {
+  constructor(
+    private prisma: PrismaService,
+    private audit: AuditService,
+    private notifications: NotificationService,
+  ) {}
+
+  // ── Draw Events (calendar) ────────────────────────────────────────────────
+
+  listEvents() {
+    return this.prisma.drawEvent.findMany({
+      orderBy: { scheduledAt: 'asc' },
+      include: {
+        raffle: { select: { id: true, title: true, status: true, soldTickets: true, maxTickets: true } },
+        mechanic: { select: { id: true, legalAuthRef: true, mechanicDesc: true, approvedAt: true } },
+        witnesses: { select: { id: true, witnessName: true, witnessRole: true, status: true } },
+        _count: { select: { snapshots: true } },
+      },
+    });
+  }
+
+  async getEvent(drawEventId: string) {
+    const ev = await this.prisma.drawEvent.findUnique({
+      where: { id: drawEventId },
+      include: {
+        raffle: { select: { id: true, title: true, status: true, soldTickets: true, maxTickets: true, drawDate: true } },
+        mechanic: true,
+        witnesses: true,
+        snapshots: { orderBy: { createdAt: 'desc' } },
+      },
+    });
+    if (!ev) throw new NotFoundException('Draw event not found');
+    return ev;
+  }
+
+  async getEventByRaffle(raffleId: string) {
+    const ev = await this.prisma.drawEvent.findUnique({
+      where: { raffleId },
+      include: {
+        raffle: { select: { id: true, title: true, status: true, soldTickets: true, maxTickets: true, drawDate: true } },
+        mechanic: { select: { id: true, legalAuthRef: true, mechanicDesc: true, approvedAt: true } },
+        witnesses: { select: { id: true, witnessName: true, witnessRole: true, status: true, approvedAt: true } },
+        snapshots: { orderBy: { createdAt: 'desc' }, take: 1 },
+      },
+    });
+    if (!ev) throw new NotFoundException('No draw event for this raffle');
+    return ev;
+  }
+
+  async createEvent(
+    raffleId: string,
+    title: string,
+    description: string,
+    scheduledAt: Date,
+    youtubeVideoId: string | undefined,
+    ctx: AuditContext,
+  ) {
+    const raffle = await this.prisma.raffle.findUnique({ where: { id: raffleId } });
+    if (!raffle) throw new NotFoundException('Raffle not found');
+    const existing = await this.prisma.drawEvent.findUnique({ where: { raffleId } });
+    if (existing) throw new BadRequestException('Draw event already exists for this raffle');
+
+    const ev = await this.prisma.drawEvent.create({
+      data: { raffleId, title, description, scheduledAt, youtubeVideoId },
+    });
+    await this.audit.log(ctx, 'DRAW_EVENT_CREATED', 'DrawEvent', ev.id, null, { raffleId, title, scheduledAt });
+    return ev;
+  }
+
+  async updateEvent(
+    drawEventId: string,
+    data: { title?: string; description?: string; scheduledAt?: Date; youtubeVideoId?: string; status?: string },
+    ctx: AuditContext,
+  ) {
+    const ev = await this.prisma.drawEvent.findUnique({ where: { id: drawEventId } });
+    if (!ev) throw new NotFoundException('Draw event not found');
+    const updated = await this.prisma.drawEvent.update({
+      where: { id: drawEventId },
+      data: data as never,
+    });
+    await this.audit.log(ctx, 'DRAW_EVENT_UPDATED', 'DrawEvent', drawEventId, ev, data);
+    return updated;
+  }
+
+  // ── Snapshots ─────────────────────────────────────────────────────────────
+
+  async takeSnapshot(drawEventId: string, ctx: AuditContext) {
+    const ev = await this.prisma.drawEvent.findUnique({ where: { id: drawEventId } });
+    if (!ev) throw new NotFoundException('Draw event not found');
+
+    const tickets = await this.prisma.ticket.findMany({
+      where: { raffleId: ev.raffleId, status: 'PAID' },
+      select: { id: true, userId: true },
+      orderBy: { id: 'asc' },
+    });
+
+    const ticketIds = tickets.map((t) => t.id).sort();
+    const participantIds = [...new Set(tickets.map((t) => t.userId))];
+    const ticketPoolHash = createHash('sha256').update(ticketIds.join(',')).digest('hex');
+
+    const snapshot = await this.prisma.drawSnapshot.create({
+      data: {
+        drawEventId,
+        raffleId: ev.raffleId,
+        ticketCount: tickets.length,
+        participantCount: participantIds.length,
+        ticketPoolHash,
+        takenById: ctx.adminId,
+      },
+    });
+
+    await this.audit.log(ctx, 'DRAW_SNAPSHOT_TAKEN', 'DrawSnapshot', snapshot.id, null, {
+      ticketCount: tickets.length,
+      participantCount: participantIds.length,
+      ticketPoolHash,
+    });
+    return snapshot;
+  }
+
+  async verifySnapshot(snapshotId: string, claimedHash: string) {
+    const s = await this.prisma.drawSnapshot.findUnique({ where: { id: snapshotId } });
+    if (!s) throw new NotFoundException('Snapshot not found');
+    return { match: s.ticketPoolHash === claimedHash, recorded: s.ticketPoolHash };
+  }
+
+  // ── Witnesses ─────────────────────────────────────────────────────────────
+
+  async addWitness(drawEventId: string, witnessName: string, witnessRole: string, notes?: string) {
+    const ev = await this.prisma.drawEvent.findUnique({ where: { id: drawEventId } });
+    if (!ev) throw new NotFoundException('Draw event not found');
+
+    const approvedAt = new Date();
+    const signatureHash = createHash('sha256')
+      .update(`${witnessName}:${drawEventId}:${approvedAt.toISOString()}`)
+      .digest('hex');
+
+    return this.prisma.witnessApproval.create({
+      data: { drawEventId, witnessName, witnessRole, signatureHash, status: 'PENDING', notes },
+    });
+  }
+
+  async approveWitness(witnessId: string, ctx: AuditContext) {
+    const w = await this.prisma.witnessApproval.findUnique({ where: { id: witnessId } });
+    if (!w) throw new NotFoundException('Witness not found');
+    return this.prisma.witnessApproval.update({
+      where: { id: witnessId },
+      data: { status: 'APPROVED', approvedAt: new Date() },
+    });
+  }
+
+  // ── Draw Mechanic (legal authorization gate) ──────────────────────────────
+
+  async recordMechanic(
+    drawEventId: string,
+    legalAuthRef: string,
+    mechanicDesc: string,
+    ctx: AuditContext,
+  ) {
+    const ev = await this.prisma.drawEvent.findUnique({ where: { id: drawEventId } });
+    if (!ev) throw new NotFoundException('Draw event not found');
+    const existing = await this.prisma.drawMechanic.findUnique({ where: { drawEventId } });
+    if (existing) throw new BadRequestException('Mechanic already recorded for this event');
+
+    const mechanic = await this.prisma.drawMechanic.create({
+      data: { drawEventId, legalAuthRef, mechanicDesc, approvedById: ctx.adminId },
+    });
+    await this.audit.log(ctx, 'DRAW_AUTHORIZED', 'DrawMechanic', mechanic.id, null, { legalAuthRef, mechanicDesc });
+    return mechanic;
+  }
+
+  // ── Draw Execution (gated) ────────────────────────────────────────────────
+
+  /**
+   * Actual draw execution is gated behind three hard requirements:
+   *   1. A recorded DrawMechanic with a legal authorization reference
+   *   2. At least one APPROVED witness
+   *   3. At least one snapshot taken
+   * Without all three, execution is refused with a descriptive error.
+   */
+  async executeDraw(drawEventId: string, ctx: AuditContext) {
+    const ev = await this.prisma.drawEvent.findUnique({
+      where: { id: drawEventId },
+      include: {
+        mechanic: true,
+        witnesses: { where: { status: 'APPROVED' } },
+        snapshots: { orderBy: { createdAt: 'desc' }, take: 1 },
+      },
+    });
+    if (!ev) throw new NotFoundException('Draw event not found');
+    if (ev.status === 'COMPLETED') throw new BadRequestException('Draw already executed');
+    if (ev.status === 'CANCELLED') throw new BadRequestException('Draw event is cancelled');
+
+    if (!ev.mechanic) {
+      throw new ForbiddenException(
+        'Draw execution blocked: no legal authorization recorded. ' +
+        'Record a DrawMechanic with a valid legalAuthRef before proceeding.',
+      );
+    }
+    if (ev.witnesses.length === 0) {
+      throw new ForbiddenException(
+        'Draw execution blocked: at least one APPROVED witness is required.',
+      );
+    }
+    if (ev.snapshots.length === 0) {
+      throw new ForbiddenException(
+        'Draw execution blocked: a ticket pool snapshot must be taken before execution.',
+      );
+    }
+
+    const raffle = await this.prisma.raffle.findUnique({ where: { id: ev.raffleId } });
+    if (!raffle) throw new NotFoundException('Raffle not found');
+    if (raffle.status !== 'ACTIVE') throw new BadRequestException('Raffle must be ACTIVE to draw');
+
+    const tickets = await this.prisma.ticket.findMany({
+      where: { raffleId: ev.raffleId, status: 'PAID' },
+    });
+    if (tickets.length === 0) throw new BadRequestException('No paid tickets for this raffle');
+
+    const winner = tickets[Math.floor(Math.random() * tickets.length)];
+    const snapshot = ev.snapshots[0];
+
+    const draw = await this.prisma.$transaction(async (tx) => {
+      const d = await tx.draw.create({
+        data: {
+          raffleId: ev.raffleId,
+          winningTicketId: winner.id,
+          winnerId: winner.userId,
+          drawEventId,
+          snapshotId: snapshot.id,
+          mechanicRef: ev.mechanic!.legalAuthRef,
+        },
+      });
+      await tx.raffle.update({ where: { id: ev.raffleId }, data: { status: 'COMPLETED' } });
+      await tx.drawEvent.update({ where: { id: drawEventId }, data: { status: 'COMPLETED', completedAt: new Date() } });
+      return d;
+    });
+
+    await this.audit.log(ctx, 'DRAW_EXECUTED', 'Draw', draw.id, null, {
+      raffleId: ev.raffleId,
+      winnerId: winner.userId,
+      winningTicketId: winner.id,
+      snapshotId: snapshot.id,
+      mechanicRef: ev.mechanic!.legalAuthRef,
+    });
+
+    await this.notifications.createForUser(
+      winner.userId, 'DRAW_RESULT',
+      '🏆 You Won!',
+      `Congratulations! Your ticket #${winner.ticketNumber} won the draw for "${raffle.title}". Please submit your claim.`,
+    );
+
+    return draw;
+  }
+
+  // ── Result Publication ────────────────────────────────────────────────────
+
+  async publishResult(drawId: string, ctx: AuditContext) {
+    const draw = await this.prisma.draw.findUnique({ where: { id: drawId } });
+    if (!draw) throw new NotFoundException('Draw not found');
+    if (draw.resultPublishedAt) throw new BadRequestException('Result already published');
+
+    const updated = await this.prisma.draw.update({
+      where: { id: drawId },
+      data: { resultPublishedAt: new Date() },
+      include: {
+        winningTicket: { include: { user: { select: { id: true, name: true } } } },
+        raffle: { select: { id: true, title: true } },
+      },
+    });
+
+    await this.audit.log(ctx, 'DRAW_RESULT_PUBLISHED', 'Draw', drawId, null, { publishedAt: updated.resultPublishedAt });
+    return updated;
+  }
+
+  async getPublicResult(raffleId: string) {
+    const draw = await this.prisma.draw.findUnique({
+      where: { raffleId },
+      include: {
+        winningTicket: { select: { ticketNumber: true, user: { select: { name: true } } } },
+        raffle: { select: { id: true, title: true, prizeDescription: true } },
+      },
+    });
+    if (!draw) throw new NotFoundException('No draw result for this raffle');
+    if (!draw.resultPublishedAt) throw new ForbiddenException('Result not yet published');
+    return {
+      raffleId: draw.raffleId,
+      raffleTitle: draw.raffle.title,
+      prizeDescription: draw.raffle.prizeDescription,
+      winnerName: draw.winningTicket.user.name,
+      winningTicketNumber: draw.winningTicket.ticketNumber,
+      drawnAt: draw.drawnAt,
+      resultPublishedAt: draw.resultPublishedAt,
+      verificationStatus: draw.verificationStatus,
+      mechanicRef: draw.mechanicRef,
+    };
+  }
+
+  // ── Winner Verification ───────────────────────────────────────────────────
+
+  async verifyWinner(drawId: string, ctx: AuditContext) {
+    const draw = await this.prisma.draw.findUnique({ where: { id: drawId } });
+    if (!draw) throw new NotFoundException('Draw not found');
+    const updated = await this.prisma.draw.update({
+      where: { id: drawId },
+      data: { verificationStatus: 'VERIFIED' },
+    });
+    await this.audit.log(ctx, 'DRAW_WINNER_VERIFIED', 'Draw', drawId,
+      { verificationStatus: 'UNVERIFIED' }, { verificationStatus: 'VERIFIED' });
+    return updated;
+  }
+
+  // ── Winner Claims ─────────────────────────────────────────────────────────
+
+  async submitClaim(
+    drawId: string,
+    userId: string,
+    fullName: string,
+    contactEmail: string,
+    contactPhone: string,
+    idDocRef: string,
+    notes: string | undefined,
+  ) {
+    const draw = await this.prisma.draw.findUnique({ where: { id: drawId } });
+    if (!draw) throw new NotFoundException('Draw not found');
+    if (draw.winnerId !== userId) throw new ForbiddenException('Only the winner can submit a claim');
+    if (!draw.resultPublishedAt) throw new BadRequestException('Result not yet published');
+
+    const existing = await this.prisma.winnerClaim.findUnique({ where: { drawId } });
+    if (existing) throw new BadRequestException('Claim already submitted');
+
+    return this.prisma.winnerClaim.create({
+      data: { drawId, userId, fullName, contactEmail, contactPhone, idDocRef, notes },
+    });
+  }
+
+  async reviewClaim(claimId: string, status: 'APPROVED' | 'REJECTED', reviewNote: string, ctx: AuditContext) {
+    const claim = await this.prisma.winnerClaim.findUnique({ where: { id: claimId } });
+    if (!claim) throw new NotFoundException('Claim not found');
+    const updated = await this.prisma.winnerClaim.update({
+      where: { id: claimId },
+      data: { status, reviewedBy: ctx.adminId, reviewedAt: new Date(), reviewNote },
+    });
+    await this.audit.log(ctx, 'DRAW_CLAIM_SUBMITTED', 'WinnerClaim', claimId,
+      { status: claim.status }, { status, reviewNote });
+    return updated;
+  }
+
+  listClaims(status?: string) {
+    return this.prisma.winnerClaim.findMany({
+      where: status ? { status: status as never } : undefined,
+      include: { draw: { include: { raffle: { select: { id: true, title: true } } } } },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  getMyClaim(userId: string) {
+    return this.prisma.winnerClaim.findFirst({
+      where: { userId },
+      include: { draw: { include: { raffle: { select: { id: true, title: true } } } } },
+    });
+  }
+}

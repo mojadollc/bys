@@ -1,0 +1,191 @@
+import { tokenStore, isTokenExpired } from './tokens';
+
+const BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
+
+async function adminFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  let token = tokenStore.getAccess();
+  if (!token || isTokenExpired(token)) {
+    const refresh = tokenStore.getRefresh();
+    if (!refresh) throw new Error('Not authenticated');
+    const data = await fetch(`${BASE}/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken: refresh }),
+    }).then((r) => r.json()) as { accessToken: string; refreshToken: string };
+    tokenStore.setTokens(data.accessToken, data.refreshToken);
+    token = data.accessToken;
+  }
+  const res = await fetch(`${BASE}${path}`, {
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...init.headers },
+    ...init,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ message: res.statusText }));
+    throw new Error((err as { message?: string }).message ?? 'Request failed');
+  }
+  return res.json();
+}
+
+export const adminApi = {
+  getStats:       () => adminFetch<AdminStats>('/admin/stats'),
+  getAudit:       (limit = 100, offset = 0) => adminFetch<AuditEntry[]>(`/admin/audit?limit=${limit}&offset=${offset}`),
+
+  listUsers:      (search?: string) => adminFetch<AdminUser[]>(`/admin/users${search ? `?search=${encodeURIComponent(search)}` : ''}`),
+  getUser:        (id: string) => adminFetch<AdminUser>(`/admin/users/${id}`),
+  changeRole:     (id: string, role: 'USER' | 'ADMIN') => adminFetch(`/admin/users/${id}/role`, { method: 'PATCH', body: JSON.stringify({ role }) }),
+  banUser:        (id: string) => adminFetch(`/admin/users/${id}/ban`, { method: 'POST' }),
+  getLedger:      (id: string) => adminFetch<RewardEntry[]>(`/admin/users/${id}/rewards`),
+  creditReward:   (id: string, points: number, description: string) => adminFetch(`/admin/users/${id}/rewards/credit`, { method: 'POST', body: JSON.stringify({ points, description }) }),
+  debitReward:    (id: string, points: number, description: string) => adminFetch(`/admin/users/${id}/rewards/debit`, { method: 'POST', body: JSON.stringify({ points, description }) }),
+
+  listOrders:     (status?: string) => adminFetch<AdminOrder[]>(`/admin/orders${status ? `?status=${status}` : ''}`),
+  adminRefund:    (id: string, reason: string) => adminFetch(`/admin/orders/${id}/refund`, { method: 'POST', body: JSON.stringify({ reason }) }),
+
+  listVehicles:   () => adminFetch<AdminVehicle[]>('/admin/vehicles'),
+  createVehicle:  (data: Partial<AdminVehicle>) => adminFetch<AdminVehicle>('/admin/vehicles', { method: 'POST', body: JSON.stringify(data) }),
+  updateVehicle:  (id: string, data: Partial<AdminVehicle>) => adminFetch<AdminVehicle>(`/admin/vehicles/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  deleteVehicle:  (id: string) => adminFetch(`/admin/vehicles/${id}`, { method: 'DELETE' }),
+
+  listCampaigns:  () => adminFetch<AdminCampaign[]>('/admin/campaigns'),
+  createCampaign: (data: Partial<AdminCampaign>) => adminFetch<AdminCampaign>('/admin/campaigns', { method: 'POST', body: JSON.stringify(data) }),
+  updateCampaign: (id: string, data: Partial<AdminCampaign>) => adminFetch<AdminCampaign>(`/admin/campaigns/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  deleteCampaign: (id: string) => adminFetch(`/admin/campaigns/${id}`, { method: 'DELETE' }),
+
+  listFlags:      (status?: string) => adminFetch<FraudFlag[]>(`/admin/fraud${status ? `?status=${status}` : ''}`),
+  resolveFlag:    (id: string, note: string, dismiss: boolean) => adminFetch(`/admin/fraud/${id}/resolve`, { method: 'POST', body: JSON.stringify({ note, dismiss }) }),
+
+  listReferralLinks: () => adminFetch<ReferralLinkAdmin[]>('/admin/referral-links'),
+
+  // ── Arena admin ───────────────────────────────────────────────────────────────────
+
+  createDrawEvent: (data: { raffleId: string; title: string; description?: string; scheduledAt: string; youtubeVideoId?: string }) =>
+    adminFetch<AdminDrawEvent>('/admin/arena/events', { method: 'POST', body: JSON.stringify(data) }),
+
+  updateDrawEvent: (id: string, data: Partial<AdminDrawEvent>) =>
+    adminFetch<AdminDrawEvent>(`/admin/arena/events/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+
+  takeSnapshot: (drawEventId: string) =>
+    adminFetch<AdminDrawSnapshot>(`/admin/arena/events/${drawEventId}/snapshot`, { method: 'POST' }),
+
+  addWitness: (drawEventId: string, data: { witnessName: string; witnessRole: string; notes?: string }) =>
+    adminFetch<AdminWitness>(`/admin/arena/events/${drawEventId}/witnesses`, { method: 'POST', body: JSON.stringify(data) }),
+
+  approveWitness: (witnessId: string) =>
+    adminFetch<AdminWitness>(`/admin/arena/witnesses/${witnessId}/approve`, { method: 'PATCH' }),
+
+  recordMechanic: (drawEventId: string, data: { legalAuthRef: string; mechanicDesc: string }) =>
+    adminFetch<AdminDrawMechanic>(`/admin/arena/events/${drawEventId}/mechanic`, { method: 'POST', body: JSON.stringify(data) }),
+
+  executeDraw: (drawEventId: string) =>
+    adminFetch(`/admin/arena/events/${drawEventId}/execute`, { method: 'POST' }),
+
+  publishResult: (drawId: string) =>
+    adminFetch(`/admin/arena/draws/${drawId}/publish`, { method: 'POST' }),
+
+  verifyWinner: (drawId: string) =>
+    adminFetch(`/admin/arena/draws/${drawId}/verify-winner`, { method: 'POST' }),
+
+  listClaims: (status?: string) =>
+    adminFetch<AdminWinnerClaim[]>(`/admin/arena/claims${status ? `?status=${status}` : ''}`),
+
+  reviewClaim: (claimId: string, status: 'APPROVED' | 'REJECTED', reviewNote: string) =>
+    adminFetch(`/admin/arena/claims/${claimId}/review`, { method: 'PATCH', body: JSON.stringify({ status, reviewNote }) }),
+};
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+export interface AdminStats {
+  users: number; raffles: number; orders: number; revenueCents: number;
+  openFraudFlags: number;
+  ordersByStatus: Record<string, number>;
+  rafflesByStatus: Record<string, number>;
+}
+
+export interface AdminUser {
+  id: string; email: string; name: string; role: string;
+  phone: string | null; isEmailVerified: boolean;
+  referralCode: string; rewardPoints: number;
+  createdAt: string; updatedAt: string;
+}
+
+export interface AdminOrder {
+  id: string; userId: string; raffleId: string; slotNumber: number;
+  amountCents: number; currency: string; status: string;
+  createdAt: string;
+  user?: { id: string; name: string; email: string };
+  raffle?: { id: string; title: string };
+}
+
+export interface AdminVehicle {
+  id: string; make: string; model: string; year: number; trim: string;
+  condition: string; priceCents: number; description: string;
+  imageUrls: string[]; features: string[]; isActive: boolean;
+  raffleId: string | null; createdAt: string;
+}
+
+export interface AdminCampaign {
+  id: string; title: string; subtitle: string; description: string;
+  imageUrl: string; ctaLabel: string; ctaHref: string;
+  status: string; endsAt: string | null; badge: string | null; createdAt: string;
+}
+
+export interface FraudFlag {
+  id: string; userId: string; orderId: string | null;
+  reason: string; status: string; reviewNote: string | null;
+  createdAt: string;
+  user?: { id: string; name: string; email: string };
+}
+
+export interface AuditEntry {
+  id: string; adminId: string; action: string;
+  targetType: string; targetId: string;
+  before: unknown; after: unknown; ipAddress: string | null; createdAt: string;
+  admin?: { id: string; name: string; email: string };
+}
+
+export interface RewardEntry {
+  id: string; type: string; points: number; description: string; createdAt: string;
+}
+
+export interface ReferralLinkAdmin {
+  id: string; userId: string; slug: string; clicks: number; conversions: number;
+  url: string; createdAt: string;
+  user?: { id: string; name: string; email: string };
+}
+
+export interface AdminDrawEvent {
+  id: string; raffleId: string; title: string; description: string;
+  youtubeVideoId: string | null; scheduledAt: string; status: string;
+  liveStartedAt: string | null; completedAt: string | null;
+  mechanic?: AdminDrawMechanic | null;
+  witnesses?: AdminWitness[];
+  snapshots?: AdminDrawSnapshot[];
+  _count?: { snapshots: number };
+  createdAt: string;
+}
+
+export interface AdminDrawSnapshot {
+  id: string; drawEventId: string; raffleId: string;
+  ticketCount: number; participantCount: number;
+  ticketPoolHash: string; takenById: string; createdAt: string;
+}
+
+export interface AdminWitness {
+  id: string; drawEventId: string; witnessName: string; witnessRole: string;
+  signatureHash: string; status: string; approvedAt: string | null;
+  notes: string | null; createdAt: string;
+}
+
+export interface AdminDrawMechanic {
+  id: string; drawEventId: string; legalAuthRef: string;
+  mechanicDesc: string; approvedById: string; approvedAt: string;
+}
+
+export interface AdminWinnerClaim {
+  id: string; drawId: string; userId: string; fullName: string;
+  contactEmail: string; contactPhone: string; idDocRef: string;
+  notes: string | null; status: string;
+  reviewedBy: string | null; reviewedAt: string | null; reviewNote: string | null;
+  createdAt: string;
+  draw?: { raffle?: { id: string; title: string } };
+}

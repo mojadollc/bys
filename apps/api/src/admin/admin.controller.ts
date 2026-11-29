@@ -1,0 +1,138 @@
+import {
+  Controller, Get, Post, Patch, Delete,
+  Param, Body, Query, UseGuards, Req, HttpCode,
+} from '@nestjs/common';
+import { ApiTags, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
+import { IsString, IsInt, IsPositive, IsOptional, IsIn } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Request } from 'express';
+import { AdminGuard } from '../auth/roles.guard';
+import { CurrentUser } from '../auth/jwt-auth.guard';
+import { AdminService } from './admin.service';
+import { AuditService } from './audit.service';
+import { VehicleService, CreateVehicleDto, UpdateVehicleDto } from './vehicle.service';
+import { CampaignService, CreateCampaignDto, UpdateCampaignDto } from './campaign.service';
+import { FraudService } from './fraud.service';
+import { ReferralLinkService } from './referral-link.service';
+import type { AuditContext } from './audit.service';
+
+class ChangeRoleDto {
+  @ApiProperty({ enum: ['USER', 'ADMIN'] }) @IsIn(['USER', 'ADMIN']) role!: 'USER' | 'ADMIN';
+}
+class AdminRefundDto {
+  @ApiProperty() @IsString() reason!: string;
+}
+class RewardAdjustDto {
+  @ApiProperty() @IsInt() @IsPositive() points!: number;
+  @ApiProperty() @IsString() description!: string;
+}
+class ResolveFlagDto {
+  @ApiProperty() @IsString() note!: string;
+  @ApiPropertyOptional() @IsOptional() dismiss?: boolean;
+}
+
+function auditCtx(user: { id: string }, req: Request): AuditContext {
+  return {
+    adminId: user.id,
+    ipAddress: (req.headers['x-forwarded-for'] as string)?.split(',')[0] ?? req.socket.remoteAddress,
+  };
+}
+
+@ApiTags('admin')
+@ApiBearerAuth()
+@UseGuards(AdminGuard)
+@Controller('admin')
+export class AdminController {
+  constructor(
+    private admin: AdminService,
+    private audit: AuditService,
+    private vehicles: VehicleService,
+    private campaigns: CampaignService,
+    private fraud: FraudService,
+    private referralLinks: ReferralLinkService,
+  ) {}
+
+  // ── Stats ─────────────────────────────────────────────────────────────────────
+  @Get('stats') stats() { return this.admin.getStats(); }
+
+  // ── Audit log ─────────────────────────────────────────────────────────────────
+  @Get('audit')
+  @ApiQuery({ name: 'limit', required: false }) @ApiQuery({ name: 'offset', required: false })
+  getAudit(@Query('limit') limit?: string, @Query('offset') offset?: string) {
+    return this.audit.findAll(limit ? +limit : 100, offset ? +offset : 0);
+  }
+
+  // ── Users ─────────────────────────────────────────────────────────────────────
+  @Get('users') @ApiQuery({ name: 'search', required: false })
+  listUsers(@Query('search') search?: string) { return this.admin.listUsers(search); }
+
+  @Get('users/:id') getUser(@Param('id') id: string) { return this.admin.getUser(id); }
+
+  @Patch('users/:id/role')
+  changeRole(@Param('id') id: string, @Body() dto: ChangeRoleDto, @CurrentUser() u: { id: string }, @Req() req: Request) {
+    return this.admin.changeUserRole(id, dto.role, auditCtx(u, req));
+  }
+
+  @Post('users/:id/ban') @HttpCode(200)
+  banUser(@Param('id') id: string, @CurrentUser() u: { id: string }, @Req() req: Request) {
+    return this.admin.banUser(id, auditCtx(u, req));
+  }
+
+  // ── Orders ────────────────────────────────────────────────────────────────────
+  @Get('orders') @ApiQuery({ name: 'status', required: false })
+  listOrders(@Query('status') status?: string) { return this.admin.listOrders(status); }
+
+  @Post('orders/:id/refund') @HttpCode(200)
+  adminRefund(@Param('id') id: string, @Body() dto: AdminRefundDto, @CurrentUser() u: { id: string }, @Req() req: Request) {
+    return this.admin.adminRefund(id, dto.reason, auditCtx(u, req));
+  }
+
+  // ── Rewards ledger ────────────────────────────────────────────────────────────
+  @Get('users/:id/rewards') getLedger(@Param('id') id: string) { return this.admin.getRewardsLedger(id); }
+
+  @Post('users/:id/rewards/credit')
+  credit(@Param('id') id: string, @Body() dto: RewardAdjustDto, @CurrentUser() u: { id: string }, @Req() req: Request) {
+    return this.admin.creditReward(id, dto.points, dto.description, auditCtx(u, req));
+  }
+
+  @Post('users/:id/rewards/debit')
+  debit(@Param('id') id: string, @Body() dto: RewardAdjustDto, @CurrentUser() u: { id: string }, @Req() req: Request) {
+    return this.admin.debitReward(id, dto.points, dto.description, auditCtx(u, req));
+  }
+
+  // ── Vehicles ──────────────────────────────────────────────────────────────────
+  @Get('vehicles') listVehicles() { return this.vehicles.findAll(false); }
+  @Post('vehicles') createVehicle(@Body() dto: CreateVehicleDto, @CurrentUser() u: { id: string }, @Req() req: Request) {
+    return this.vehicles.create(dto, auditCtx(u, req));
+  }
+  @Patch('vehicles/:id') updateVehicle(@Param('id') id: string, @Body() dto: UpdateVehicleDto, @CurrentUser() u: { id: string }, @Req() req: Request) {
+    return this.vehicles.update(id, dto, auditCtx(u, req));
+  }
+  @Delete('vehicles/:id') removeVehicle(@Param('id') id: string, @CurrentUser() u: { id: string }, @Req() req: Request) {
+    return this.vehicles.remove(id, auditCtx(u, req));
+  }
+
+  // ── Campaigns ─────────────────────────────────────────────────────────────────
+  @Get('campaigns') listCampaigns() { return this.campaigns.findAll(false); }
+  @Post('campaigns') createCampaign(@Body() dto: CreateCampaignDto, @CurrentUser() u: { id: string }, @Req() req: Request) {
+    return this.campaigns.create(dto, auditCtx(u, req));
+  }
+  @Patch('campaigns/:id') updateCampaign(@Param('id') id: string, @Body() dto: UpdateCampaignDto, @CurrentUser() u: { id: string }, @Req() req: Request) {
+    return this.campaigns.update(id, dto, auditCtx(u, req));
+  }
+  @Delete('campaigns/:id') removeCampaign(@Param('id') id: string, @CurrentUser() u: { id: string }, @Req() req: Request) {
+    return this.campaigns.remove(id, auditCtx(u, req));
+  }
+
+  // ── Fraud ─────────────────────────────────────────────────────────────────────
+  @Get('fraud') @ApiQuery({ name: 'status', required: false })
+  listFlags(@Query('status') status?: string) { return this.fraud.listFlags(status); }
+
+  @Post('fraud/:id/resolve') @HttpCode(200)
+  resolveFlag(@Param('id') id: string, @Body() dto: ResolveFlagDto, @CurrentUser() u: { id: string }, @Req() req: Request) {
+    return this.fraud.resolveFlag(id, dto.note, dto.dismiss ?? false, auditCtx(u, req));
+  }
+
+  // ── Referral links ────────────────────────────────────────────────────────────
+  @Get('referral-links') listReferralLinks() { return this.referralLinks.listAll(); }
+}

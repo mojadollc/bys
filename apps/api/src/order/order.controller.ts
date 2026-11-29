@@ -1,0 +1,73 @@
+import {
+  Controller, Post, Get, Body, Param, UseGuards,
+  RawBodyRequest, Req, Headers, HttpCode,
+} from '@nestjs/common';
+import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import { Request } from 'express';
+import { OrderService } from './order.service';
+import { CreateOrderDto, RefundOrderDto } from './order.dto';
+import { JwtAuthGuard, CurrentUser } from '../auth/jwt-auth.guard';
+import { PAYMENT_PROVIDER, type PaymentProvider } from '../payment/payment-provider.interface';
+import { Inject } from '@nestjs/common';
+
+@ApiTags('orders')
+@Controller('orders')
+export class OrderController {
+  constructor(
+    private readonly orderService: OrderService,
+    @Inject(PAYMENT_PROVIDER) private readonly payment: PaymentProvider,
+  ) {}
+
+  /** Create an order from a slot reservation and charge via mock provider */
+  @Post()
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  create(@Body() dto: CreateOrderDto, @CurrentUser() user: { id: string }) {
+    return this.orderService.createOrder(dto, user.id);
+  }
+
+  /** Get a single order (owner only) */
+  @Get(':id')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  getOne(@Param('id') id: string, @CurrentUser() user: { id: string }) {
+    return this.orderService.getOrder(id, user.id);
+  }
+
+  /** Customer order history */
+  @Get('my/history')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  myOrders(@CurrentUser() user: { id: string }) {
+    return this.orderService.getMyOrders(user.id);
+  }
+
+  /** Request a refund (owner only, PAID orders) */
+  @Post('refund')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  refund(@Body() dto: RefundOrderDto, @CurrentUser() user: { id: string }) {
+    return this.orderService.refundOrder(dto, user.id);
+  }
+
+  /**
+   * Mock payment webhook endpoint.
+   * Verifies HMAC-SHA256 signature in X-Mock-Signature header.
+   * In production this would be the provider's callback URL.
+   */
+  @Post('webhook/mock')
+  @HttpCode(200)
+  async webhook(
+    @Req() req: RawBodyRequest<Request>,
+    @Headers('x-mock-signature') signature: string,
+  ) {
+    const rawBody = (req.rawBody ?? Buffer.from(JSON.stringify(req.body))).toString('utf8');
+    const result = this.payment.verifyWebhook(rawBody, signature ?? '');
+    if (!result.valid) return { received: false, reason: 'Invalid signature' };
+
+    await this.orderService.handleWebhook(
+      result.orderId, result.status, result.providerRef, result.amountCents,
+    );
+    return { received: true };
+  }
+}

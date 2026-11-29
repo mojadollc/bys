@@ -1,0 +1,601 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ────────────────────────────────────────────────────────────────────
+
+enum RaffleStatus {
+  DRAFT
+  ACTIVE
+  DRAWING
+  COMPLETED
+  CANCELLED
+}
+
+enum TicketStatus {
+  RESERVED
+  PAID
+  CANCELLED
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum NotificationType {
+  TICKET_PURCHASED
+  DRAW_RESULT
+  RAFFLE_REMINDER
+  REFERRAL_JOINED
+  REWARD_EARNED
+  ACCOUNT_VERIFIED
+  PASSWORD_CHANGED
+  SYSTEM
+}
+
+enum RewardType {
+  REFERRAL_BONUS
+  PURCHASE_BONUS  // disabled — requires authorization before activation
+  WELCOME_BONUS
+  PROMO
+  ADMIN_CREDIT
+  ADMIN_DEBIT
+}
+
+enum AuditAction {
+  USER_ROLE_CHANGED
+  USER_BANNED
+  USER_UNBANNED
+  RAFFLE_CREATED
+  RAFFLE_UPDATED
+  RAFFLE_DELETED
+  VEHICLE_CREATED
+  VEHICLE_UPDATED
+  VEHICLE_DELETED
+  CAMPAIGN_CREATED
+  CAMPAIGN_UPDATED
+  CAMPAIGN_DELETED
+  ORDER_REFUNDED
+  REWARD_CREDITED
+  REWARD_DEBITED
+  FRAUD_FLAG_CREATED
+  FRAUD_FLAG_RESOLVED
+  DRAW_EVENT_CREATED
+  DRAW_EVENT_UPDATED
+  DRAW_AUTHORIZED
+  DRAW_SNAPSHOT_TAKEN
+  DRAW_EXECUTED
+  DRAW_RESULT_PUBLISHED
+  DRAW_WINNER_VERIFIED
+  DRAW_CLAIM_SUBMITTED
+}
+
+enum DrawEventStatus {
+  SCHEDULED
+  LIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum WitnessStatus {
+  PENDING
+  APPROVED
+  DECLINED
+}
+
+enum DrawVerificationStatus {
+  UNVERIFIED
+  VERIFIED
+  DISPUTED
+}
+
+enum ClaimStatus {
+  PENDING
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum VehicleCondition {
+  NEW
+  USED
+  CERTIFIED
+}
+
+enum CampaignStatus {
+  DRAFT
+  ACTIVE
+  ENDED
+}
+
+enum FraudFlagStatus {
+  OPEN
+  REVIEWED
+  DISMISSED
+}
+
+// ─── User ─────────────────────────────────────────────────────────────────────
+
+model User {
+  id               String    @id @default(uuid())
+  email            String    @unique
+  name             String
+  passwordHash     String
+  role             UserRole  @default(USER)
+  phone            String?
+  avatarUrl        String?
+  isEmailVerified  Boolean   @default(false)
+  isTwoFactorEnabled Boolean @default(false)
+  twoFactorSecret  String?
+  referralCode     String    @unique @default(cuid())
+  rewardPoints     Int       @default(0)
+  tickets          Ticket[]
+  slotReservations SlotReservation[]
+  orders           Order[]
+  notifications    Notification[]
+  referralsMade    Referral[]     @relation("Referrer")
+  referredBy       Referral?      @relation("Referred")
+  rewards          Reward[]
+  referralLinks    ReferralLink[]
+  fraudFlags       FraudFlag[]
+  pushSubscriptions PushSubscription[]
+  auditLogs        AuditLog[]     @relation("AdminAuditLogs")
+  refreshTokens    RefreshToken[]
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@map("users")
+}
+
+// ─── Auth ─────────────────────────────────────────────────────────────────────
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@map("refresh_tokens")
+}
+
+model EmailVerification {
+  id        String   @id @default(uuid())
+  email     String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@map("email_verifications")
+}
+
+model PasswordReset {
+  id        String   @id @default(uuid())
+  email     String
+  token     String   @unique
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@map("password_resets")
+}
+
+// ─── Raffle ───────────────────────────────────────────────────────────────────
+
+model Raffle {
+  id               String       @id @default(uuid())
+  title            String
+  description      String
+  prizeDescription String
+  ticketPrice      Decimal      @db.Decimal(10, 2)
+  maxTickets       Int
+  soldTickets      Int          @default(0)
+  status           RaffleStatus @default(DRAFT)
+  drawDate         DateTime
+  tickets          Ticket[]
+  slotReservations SlotReservation[]
+  orders           Order[]
+  draw             Draw?
+  drawEvent        DrawEvent?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  @@map("raffles")
+}
+
+// ─── Ticket ───────────────────────────────────────────────────────────────────
+
+model Ticket {
+  id           String       @id @default(uuid())
+  ticketNumber Int
+  raffleId     String
+  userId       String
+  status       TicketStatus @default(RESERVED)
+  purchasedAt  DateTime?
+  raffle       Raffle       @relation(fields: [raffleId], references: [id])
+  user         User         @relation(fields: [userId], references: [id])
+  draw         Draw?        @relation("WinningTicket")
+  createdAt    DateTime     @default(now())
+
+  @@unique([raffleId, ticketNumber])
+  @@map("tickets")
+}
+
+// ─── Draw Arena (Phase 7) ─────────────────────────────────────────────────────
+
+model DrawEvent {
+  id              String          @id @default(uuid())
+  raffleId        String          @unique
+  title           String
+  description     String          @default("")
+  youtubeVideoId  String?         // YouTube live/VOD video ID
+  scheduledAt     DateTime
+  status          DrawEventStatus @default(SCHEDULED)
+  liveStartedAt   DateTime?
+  completedAt     DateTime?
+  raffle          Raffle          @relation(fields: [raffleId], references: [id])
+  snapshots       DrawSnapshot[]
+  witnesses       WitnessApproval[]
+  mechanic        DrawMechanic?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@index([status])
+  @@index([scheduledAt])
+  @@map("draw_events")
+}
+
+model DrawSnapshot {
+  id             String    @id @default(uuid())
+  drawEventId    String
+  raffleId       String
+  ticketCount    Int       // number of PAID tickets at snapshot time
+  participantCount Int     // distinct users
+  ticketPoolHash String    // SHA-256 of sorted ticket IDs
+  takenById      String    // admin who triggered snapshot
+  drawEvent      DrawEvent @relation(fields: [drawEventId], references: [id])
+  createdAt      DateTime  @default(now())
+
+  @@index([drawEventId])
+  @@map("draw_snapshots")
+}
+
+model WitnessApproval {
+  id          String        @id @default(uuid())
+  drawEventId String
+  witnessName String
+  witnessRole String        // e.g. "Legal Counsel", "Independent Auditor"
+  signatureHash String      // SHA-256 of (witnessName + drawEventId + approvedAt ISO)
+  status      WitnessStatus @default(PENDING)
+  approvedAt  DateTime?
+  notes       String?
+  drawEvent   DrawEvent     @relation(fields: [drawEventId], references: [id])
+  createdAt   DateTime      @default(now())
+
+  @@index([drawEventId])
+  @@map("witness_approvals")
+}
+
+model DrawMechanic {
+  id               String    @id @default(uuid())
+  drawEventId      String    @unique
+  legalAuthRef     String    // legal authorization document reference
+  mechanicDesc     String    // description of draw method
+  approvedById     String    // admin who recorded authorization
+  approvedAt       DateTime  @default(now())
+  drawEvent        DrawEvent @relation(fields: [drawEventId], references: [id])
+
+  @@map("draw_mechanics")
+}
+
+// ─── Draw ─────────────────────────────────────────────────────────────────────
+
+model Draw {
+  id                  String                 @id @default(uuid())
+  raffleId            String                 @unique
+  winningTicketId     String                 @unique
+  winnerId            String
+  drawnAt             DateTime               @default(now())
+  drawEventId         String?                @unique
+  snapshotId          String?                // snapshot used for this draw
+  mechanicRef         String?                // copy of legalAuthRef at time of draw
+  resultPublishedAt   DateTime?
+  verificationStatus  DrawVerificationStatus @default(UNVERIFIED)
+  raffle              Raffle                 @relation(fields: [raffleId], references: [id])
+  winningTicket       Ticket                 @relation("WinningTicket", fields: [winningTicketId], references: [id])
+  claim               WinnerClaim?
+
+  @@map("draws")
+}
+
+model WinnerClaim {
+  id          String      @id @default(uuid())
+  drawId      String      @unique
+  userId      String
+  fullName    String
+  contactEmail String
+  contactPhone String
+  idDocRef    String      // reference to submitted ID document
+  notes       String?
+  status      ClaimStatus @default(PENDING)
+  reviewedBy  String?
+  reviewedAt  DateTime?
+  reviewNote  String?
+  draw        Draw        @relation(fields: [drawId], references: [id])
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([status])
+  @@map("winner_claims")
+}
+
+// ─── Notification ─────────────────────────────────────────────────────────────
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  type      NotificationType
+  title     String
+  body      String
+  isRead    Boolean          @default(false)
+  metadata  Json?
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime         @default(now())
+
+  @@map("notifications")
+}
+
+// ─── Referral ─────────────────────────────────────────────────────────────────
+
+model Referral {
+  id          String   @id @default(uuid())
+  referrerId  String
+  referredId  String   @unique
+  rewardGiven Boolean  @default(false)
+  referrer    User     @relation("Referrer", fields: [referrerId], references: [id])
+  referred    User     @relation("Referred",  fields: [referredId],  references: [id])
+  createdAt   DateTime @default(now())
+
+  @@map("referrals")
+}
+
+// ─── Slot Reservation ────────────────────────────────────────────────────────
+
+enum SlotState {
+  AVAILABLE
+  RESERVED   // held for TTL, not yet confirmed
+  CONFIRMED  // paid / confirmed
+  EXPIRED    // reservation lapsed
+}
+
+enum OrderStatus {
+  PENDING    // created, awaiting payment
+  PAID       // payment confirmed
+  FAILED     // payment failed
+  REFUNDED   // fully refunded
+  CANCELLED  // cancelled before payment
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+
+enum RefundStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+
+model SlotReservation {
+  id           String    @id @default(uuid())
+  raffleId     String
+  slotNumber   Int
+  userId       String
+  state        SlotState @default(RESERVED)
+  buyerInitial String    // first letter of name, shown in tooltip
+  expiresAt    DateTime
+  confirmedAt  DateTime?
+  releasedAt   DateTime?
+  raffle       Raffle    @relation(fields: [raffleId], references: [id])
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime  @default(now())
+
+  @@unique([raffleId, slotNumber])
+  @@index([raffleId])
+  @@index([expiresAt])
+  @@map("slot_reservations")
+}
+
+// ─── Order ───────────────────────────────────────────────────────────────────
+
+model Order {
+  id              String      @id @default(uuid())
+  userId          String
+  raffleId        String
+  slotNumber      Int
+  amountCents     Int         // price in cents (e.g. 5000 = $50.00)
+  currency        String      @default("SGD")
+  status          OrderStatus @default(PENDING)
+  idempotencyKey  String      @unique  // prevents duplicate orders
+  providerOrderId String?     // mock/real provider reference
+  paidAt          DateTime?
+  cancelledAt     DateTime?
+  user            User        @relation(fields: [userId], references: [id])
+  raffle          Raffle      @relation(fields: [raffleId], references: [id])
+  paymentAttempts PaymentAttempt[]
+  refunds         Refund[]
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@index([userId])
+  @@index([raffleId])
+  @@index([status])
+  @@map("orders")
+}
+
+model PaymentAttempt {
+  id              String        @id @default(uuid())
+  orderId         String
+  providerRef     String?       // provider transaction id
+  status          PaymentStatus @default(PENDING)
+  amountCents     Int
+  rawWebhook      Json?         // raw webhook payload for audit
+  failureReason   String?
+  order           Order         @relation(fields: [orderId], references: [id])
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([orderId])
+  @@map("payment_attempts")
+}
+
+model Refund {
+  id            String       @id @default(uuid())
+  orderId       String
+  amountCents   Int
+  reason        String
+  status        RefundStatus @default(PENDING)
+  providerRef   String?
+  processedAt   DateTime?
+  order         Order        @relation(fields: [orderId], references: [id])
+  createdAt     DateTime     @default(now())
+
+  @@index([orderId])
+  @@map("refunds")
+}
+
+// ─── Audit Log ───────────────────────────────────────────────────────────────
+
+model AuditLog {
+  id           String      @id @default(uuid())
+  adminId      String
+  action       AuditAction
+  targetType   String      // e.g. "User", "Order", "Raffle"
+  targetId     String
+  before       Json?       // snapshot before change
+  after        Json?       // snapshot after change
+  ipAddress    String?
+  admin        User        @relation("AdminAuditLogs", fields: [adminId], references: [id])
+  createdAt    DateTime    @default(now())
+
+  @@index([adminId])
+  @@index([targetType, targetId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+// ─── Vehicle ─────────────────────────────────────────────────────────────────
+
+model Vehicle {
+  id            String           @id @default(uuid())
+  make          String
+  model         String
+  year          Int
+  trim          String
+  condition     VehicleCondition @default(NEW)
+  priceCents    Int
+  description   String
+  imageUrls     String[]         @default([])
+  features      String[]         @default([])
+  isActive      Boolean          @default(true)
+  raffleId      String?          // linked raffle if used as prize
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([isActive])
+  @@map("vehicles")
+}
+
+// ─── Campaign ─────────────────────────────────────────────────────────────────
+
+model Campaign {
+  id          String         @id @default(uuid())
+  title       String
+  subtitle    String
+  description String
+  imageUrl    String
+  ctaLabel    String
+  ctaHref     String
+  status      CampaignStatus @default(DRAFT)
+  endsAt      DateTime?
+  badge       String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([status])
+  @@map("campaigns")
+}
+
+// ─── Referral Link ────────────────────────────────────────────────────────────
+
+model ReferralLink {
+  id          String   @id @default(uuid())
+  userId      String
+  slug        String   @unique  // short code used in URL
+  clicks      Int      @default(0)
+  conversions Int      @default(0)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+  @@map("referral_links")
+}
+
+// ─── Fraud Flag ───────────────────────────────────────────────────────────────
+
+model FraudFlag {
+  id          String          @id @default(uuid())
+  userId      String
+  orderId     String?
+  reason      String
+  status      FraudFlagStatus @default(OPEN)
+  reviewedBy  String?
+  reviewNote  String?
+  reviewedAt  DateTime?
+  user        User            @relation(fields: [userId], references: [id])
+  createdAt   DateTime        @default(now())
+
+  @@index([status])
+  @@index([userId])
+  @@map("fraud_flags")
+}
+
+// ─── Push Subscriptions ─────────────────────────────────────────────────────
+
+model PushSubscription {
+  id        String   @id @default(uuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String   // public key
+  auth      String   // auth secret
+  userAgent String?
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("push_subscriptions")
+}
+
+// ─── Reward ───────────────────────────────────────────────────────────────────
+
+model Reward {
+  id          String     @id @default(uuid())
+  userId      String
+  type        RewardType
+  points      Int
+  description String
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime   @default(now())
+
+  @@map("rewards")
+}

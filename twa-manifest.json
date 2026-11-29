@@ -1,0 +1,48 @@
+{
+  "packageId": "com.bys.raffle",
+  "host": "bys.com",
+  "name": "BYS Raffle",
+  "launcherName": "BYS Raffle",
+  "display": "standalone",
+  "orientation": "portrait",
+  "themeColor": "#f97316",
+  "navigationColor": "#0a0a0a",
+  "navigationColorDark": "#0a0a0a",
+  "navigationDividerColor": "#222222",
+  "navigationDividerColorDark": "#222222",
+  "backgroundColor": "#0a0a0a",
+  "enableNotifications": true,
+  "startUrl": "/?source=twa",
+  "iconUrl": "https://bys.com/icons/icon-512.png",
+  "maskableIconUrl": "https://bys.com/icons/icon-512.png",
+  "monochromeIconUrl": "https://bys.com/icons/icon-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "bys-raffle"
+  },
+  "appVersionCode": 1,
+  "appVersionName": "1.0.0",
+  "shortcuts": [
+    {
+      "name": "Browse Raffles",
+      "shortName": "Raffles",
+      "url": "/raffles?source=shortcut",
+      "icons": [{ "src": "https://bys.com/icons/icon-96.png", "sizes": "96x96" }]
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://bys.com/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {
+    "locationDelegation": { "enabled": false },
+    "playBilling": { "enabled": false }
+  },
+  "alphaDependencies": { "enabled": false },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://bys.com/",
+  "minSdkVersion": 21,
+  "fingerprints": []
+}

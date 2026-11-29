@@ -1,0 +1,343 @@
+import { tokenStore, isTokenExpired } from './tokens';
+import type { SlotCell, SlotReservation, Order } from '@bys/types';
+
+const BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
+
+async function authFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, {
+    headers: { 'Content-Type': 'application/json', ...init.headers },
+    ...init,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ message: res.statusText }));
+    throw new Error(err.message ?? 'Request failed');
+  }
+  return res.json();
+}
+
+async function authFetchWithToken<T>(path: string, init: RequestInit = {}): Promise<T> {
+  let token = tokenStore.getAccess();
+  if (!token || isTokenExpired(token)) {
+    const refresh = tokenStore.getRefresh();
+    if (!refresh) throw new Error('Not authenticated');
+    const data = await authFetch<{ accessToken: string; refreshToken: string }>('/auth/refresh', {
+      method: 'POST', body: JSON.stringify({ refreshToken: refresh }),
+    });
+    tokenStore.setTokens(data.accessToken, data.refreshToken);
+    token = data.accessToken;
+  }
+  return authFetch<T>(path, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } });
+}
+
+export const authApi = {
+  register: (data: { email: string; name: string; password: string; referralCode?: string }) =>
+    authFetch<{ user: AuthUser; accessToken: string; refreshToken: string; verifyToken: string }>('/auth/register', { method: 'POST', body: JSON.stringify(data) }),
+
+  login: (data: { email: string; password: string }) =>
+    authFetch<{ user: AuthUser; accessToken: string; refreshToken: string }>('/auth/login', { method: 'POST', body: JSON.stringify(data) }),
+
+  logout: (refreshToken: string) =>
+    authFetch('/auth/logout', { method: 'POST', body: JSON.stringify({ refreshToken }) }),
+
+  verifyEmail: (token: string) =>
+    authFetch('/auth/verify-email', { method: 'POST', body: JSON.stringify({ token }) }),
+
+  forgotPassword: (email: string) =>
+    authFetch('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) }),
+
+  resetPassword: (token: string, password: string) =>
+    authFetch('/auth/reset-password', { method: 'POST', body: JSON.stringify({ token, password }) }),
+
+  changePassword: (currentPassword: string, newPassword: string) =>
+    authFetchWithToken('/auth/change-password', { method: 'POST', body: JSON.stringify({ currentPassword, newPassword }) }),
+
+  getProfile: () =>
+    authFetchWithToken<AuthUser>('/users/me/profile'),
+
+  updateProfile: (data: Partial<AuthUser>) =>
+    authFetchWithToken<AuthUser>('/users/me/profile', { method: 'PATCH', body: JSON.stringify(data) }),
+
+  updateSecurity: (data: { isTwoFactorEnabled?: boolean }) =>
+    authFetchWithToken<AuthUser>('/users/me/security', { method: 'PATCH', body: JSON.stringify(data) }),
+
+  getDashboard: () =>
+    authFetchWithToken<DashboardSummary>('/users/me/dashboard'),
+
+  getMyTickets: () =>
+    authFetchWithToken<MyTicket[]>('/users/me/tickets'),
+
+  getNotifications: () =>
+    authFetchWithToken<Notification[]>('/notifications'),
+
+  markNotificationRead: (id: string) =>
+    authFetchWithToken(`/notifications/${id}/read`, { method: 'PATCH' }),
+
+  markAllNotificationsRead: () =>
+    authFetchWithToken('/notifications/read-all', { method: 'PATCH' }),
+
+  deleteNotification: (id: string) =>
+    authFetchWithToken(`/notifications/${id}`, { method: 'DELETE' }),
+
+  getMyReferrals: () =>
+    authFetchWithToken<ReferralData>('/referrals/my'),
+
+  getMyRewards: () =>
+    authFetchWithToken<Reward[]>('/referrals/rewards'),
+
+  getRewardSummary: () =>
+    authFetchWithToken<RewardSummary>('/referrals/rewards/summary'),
+
+  getMyReferralLink: () =>
+    authFetchWithToken<ReferralLink>('/referral-links/my'),
+
+  // ── Slot grid ───────────────────────────────────────────────────────────────────
+
+  getGrid: (raffleId: string) =>
+    authFetch<SlotCell[]>(`/slots/grid/${raffleId}`),
+
+  getGridAuthed: (raffleId: string) =>
+    authFetchWithToken<SlotCell[]>(`/slots/grid/${raffleId}`),
+
+  reserveSlot: (raffleId: string, slotNumber: number) =>
+    authFetchWithToken<{ reservation: SlotReservation; expiresAt: string }>('/slots/reserve', {
+      method: 'POST', body: JSON.stringify({ raffleId, slotNumber }),
+    }),
+
+  confirmSlot: (raffleId: string, slotNumber: number) =>
+    authFetchWithToken<SlotReservation>('/slots/confirm', {
+      method: 'POST', body: JSON.stringify({ raffleId, slotNumber }),
+    }),
+
+  releaseSlot: (raffleId: string, slotNumber: number) =>
+    authFetchWithToken<{ message: string }>('/slots/release', {
+      method: 'DELETE', body: JSON.stringify({ raffleId, slotNumber }),
+    }),
+
+  getMyReservation: (raffleId: string) =>
+    authFetchWithToken<SlotReservation | null>(`/slots/my/${raffleId}`),
+
+  // ── Orders ──────────────────────────────────────────────────────────────────
+
+  createOrder: (raffleId: string, slotNumber: number, idempotencyKey: string) =>
+    authFetchWithToken<Order>('/orders', {
+      method: 'POST', body: JSON.stringify({ raffleId, slotNumber, idempotencyKey }),
+    }),
+
+  getOrder: (orderId: string) =>
+    authFetchWithToken<Order>(`/orders/${orderId}`),
+
+  getMyOrders: () =>
+    authFetchWithToken<Order[]>('/orders/my/history'),
+
+  refundOrder: (orderId: string, reason?: string) =>
+    authFetchWithToken('/orders/refund', {
+      method: 'POST', body: JSON.stringify({ orderId, reason }),
+    }),
+
+  triggerMockWebhook: (orderId: string, amountCents: number, secret: string) => {
+    const payload = JSON.stringify({ orderId, status: 'SUCCEEDED', providerRef: `mock_ch_${orderId.slice(0, 8)}`, amountCents });
+    const { createHmac } = require('crypto') as typeof import('crypto');
+    const sig = createHmac('sha256', secret).update(payload).digest('hex');
+    return authFetch('/orders/webhook/mock', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-mock-signature': sig },
+      body: payload,
+    });
+  },
+
+  // ── Arena (public) ───────────────────────────────────────────────────────────────────
+
+  listDrawEvents: () =>
+    authFetch<DrawEvent[]>('/arena/events'),
+
+  getDrawEventByRaffle: (raffleId: string) =>
+    authFetch<DrawEvent>(`/arena/events/raffle/${raffleId}`),
+
+  getDrawEvent: (id: string) =>
+    authFetch<DrawEvent>(`/arena/events/${id}`),
+
+  getPublicResult: (raffleId: string) =>
+    authFetch<PublicDrawResult>(`/arena/results/${raffleId}`),
+
+  verifySnapshot: (snapshotId: string, hash: string) =>
+    authFetch<{ match: boolean; recorded: string }>(`/arena/snapshots/${snapshotId}/verify?hash=${encodeURIComponent(hash)}`),
+
+  // ── Arena (authenticated user) ────────────────────────────────────────────────────────
+
+  submitClaim: (data: { drawId: string; fullName: string; contactEmail: string; contactPhone: string; idDocRef: string; notes?: string }) =>
+    authFetchWithToken<WinnerClaim>('/arena/claims', { method: 'POST', body: JSON.stringify(data) }),
+
+  getMyClaim: () =>
+    authFetchWithToken<WinnerClaim | null>('/arena/claims/mine'),
+};
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+export type { SlotCell, SlotReservation, Order } from '@bys/types';
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  role: 'USER' | 'ADMIN';
+  phone: string | null;
+  avatarUrl: string | null;
+  isEmailVerified: boolean;
+  isTwoFactorEnabled: boolean;
+  referralCode: string;
+  rewardPoints: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DashboardSummary {
+  user: AuthUser;
+  stats: {
+    totalTickets: number;
+    activeTickets: number;
+    unreadNotifications: number;
+    rewardPoints: number;
+  };
+}
+
+export interface MyTicket {
+  id: string;
+  ticketNumber: number;
+  status: string;
+  purchasedAt: string | null;
+  createdAt: string;
+  raffle: {
+    id: string;
+    title: string;
+    status: string;
+    drawDate: string;
+    prizeDescription: string;
+  };
+}
+
+export interface AppNotification {
+  id: string;
+  type: string;
+  title: string;
+  body: string;
+  isRead: boolean;
+  createdAt: string;
+  metadata?: Record<string, unknown>;
+}
+
+export interface ReferralData {
+  referrals: Array<{ id: string; referred: { id: string; name: string; email: string; createdAt: string }; createdAt: string }>;
+  referralCode: string;
+  totalPoints: number;
+}
+
+export interface Reward {
+  id: string;
+  type: string;
+  points: number;
+  description: string;
+  createdAt: string;
+}
+
+export interface RewardSummary {
+  totalPoints: number;
+  byType: Record<string, number>;
+  recentRewards: Reward[];
+}
+
+// ─── Arena ───────────────────────────────────────────────────────────────────
+
+export type DrawEventStatus = 'SCHEDULED' | 'LIVE' | 'COMPLETED' | 'CANCELLED';
+export type WitnessStatus = 'PENDING' | 'APPROVED' | 'DECLINED';
+export type DrawVerificationStatus = 'UNVERIFIED' | 'VERIFIED' | 'DISPUTED';
+export type ClaimStatus = 'PENDING' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED';
+
+export interface DrawEvent {
+  id: string;
+  raffleId: string;
+  title: string;
+  description: string;
+  youtubeVideoId: string | null;
+  scheduledAt: string;
+  status: DrawEventStatus;
+  liveStartedAt: string | null;
+  completedAt: string | null;
+  raffle?: { id: string; title: string; status: string; soldTickets: number; maxTickets: number; drawDate?: string };
+  mechanic?: DrawMechanic | null;
+  witnesses?: WitnessApproval[];
+  snapshots?: DrawSnapshot[];
+  _count?: { snapshots: number };
+  createdAt: string;
+}
+
+export interface DrawSnapshot {
+  id: string;
+  drawEventId: string;
+  raffleId: string;
+  ticketCount: number;
+  participantCount: number;
+  ticketPoolHash: string;
+  takenById: string;
+  createdAt: string;
+}
+
+export interface WitnessApproval {
+  id: string;
+  drawEventId: string;
+  witnessName: string;
+  witnessRole: string;
+  signatureHash: string;
+  status: WitnessStatus;
+  approvedAt: string | null;
+  notes: string | null;
+  createdAt: string;
+}
+
+export interface DrawMechanic {
+  id: string;
+  drawEventId: string;
+  legalAuthRef: string;
+  mechanicDesc: string;
+  approvedById: string;
+  approvedAt: string;
+}
+
+export interface PublicDrawResult {
+  raffleId: string;
+  raffleTitle: string;
+  prizeDescription: string;
+  winnerName: string;
+  winningTicketNumber: number;
+  drawnAt: string;
+  resultPublishedAt: string;
+  verificationStatus: DrawVerificationStatus;
+  mechanicRef: string | null;
+}
+
+export interface WinnerClaim {
+  id: string;
+  drawId: string;
+  userId: string;
+  fullName: string;
+  contactEmail: string;
+  contactPhone: string;
+  idDocRef: string;
+  notes: string | null;
+  status: ClaimStatus;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  reviewNote: string | null;
+  createdAt: string;
+  draw?: { raffle?: { id: string; title: string } };
+}
+
+export interface ReferralLink {
+  id: string;
+  userId: string;
+  slug: string;
+  clicks: number;
+  conversions: number;
+  url: string;
+  qrDataUrl: string;
+  createdAt: string;
+}

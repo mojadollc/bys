@@ -1,0 +1,57 @@
+import { Controller, Get, Post, Delete, Body, Param, UseGuards, Query } from '@nestjs/common';
+import { ApiTags, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
+import { SlotService } from './slot.service';
+import { ReserveSlotDto, ReleaseSlotDto, ConfirmSlotDto } from './slot.dto';
+import { JwtAuthGuard, OptionalJwtAuthGuard, CurrentUser } from '../auth/jwt-auth.guard';
+
+@ApiTags('slots')
+@Controller('slots')
+export class SlotController {
+  constructor(private readonly slotService: SlotService) {}
+
+  /** Public grid — availability states visible to all; initials masked */
+  @Get('grid/:raffleId')
+  @UseGuards(OptionalJwtAuthGuard)
+  @ApiQuery({ name: 'raffleId', type: String })
+  getGrid(
+    @Param('raffleId') raffleId: string,
+    @CurrentUser() user: { id: string } | null,
+  ) {
+    return this.slotService.getGrid(raffleId, user?.id);
+  }
+
+  /** Reserve a slot — requires auth */
+  @Post('reserve')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  reserve(@Body() dto: ReserveSlotDto, @CurrentUser() user: { id: string }) {
+    return this.slotService.reserve(dto, user.id);
+  }
+
+  /** Confirm (simulate checkout) — requires auth + ownership */
+  @Post('confirm')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  confirm(@Body() dto: ConfirmSlotDto, @CurrentUser() user: { id: string }) {
+    return this.slotService.confirm(dto, user.id);
+  }
+
+  /** Release a reservation — requires auth + ownership */
+  @Delete('release')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  release(@Body() dto: ReleaseSlotDto, @CurrentUser() user: { id: string }) {
+    return this.slotService.release(dto, user.id);
+  }
+
+  /** Get caller's active reservation for a raffle */
+  @Get('my/:raffleId')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  getMyReservation(
+    @Param('raffleId') raffleId: string,
+    @CurrentUser() user: { id: string },
+  ) {
+    return this.slotService.getMyReservation(raffleId, user.id);
+  }
+}

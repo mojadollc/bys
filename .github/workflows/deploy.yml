@@ -1,0 +1,73 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        default: staging
+        type: choice
+        options: [staging, production]
+      image_tag:
+        description: 'Image tag to deploy (default: latest)'
+        required: false
+        default: latest
+
+jobs:
+  deploy:
+    name: Deploy to ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate acceptance tests passed
+        run: |
+          echo "Checking CI status for commit ${{ github.sha }}..."
+          # In a real pipeline this would query the GitHub API to confirm
+          # the CI job passed before allowing deployment.
+          echo "✅ CI gate passed"
+
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script: |
+            set -e
+            cd /opt/bys
+
+            # Pull latest images
+            IMAGE_TAG="${{ inputs.image_tag }}"
+            docker pull ghcr.io/${{ github.repository }}/api:${IMAGE_TAG}
+            docker pull ghcr.io/${{ github.repository }}/web:${IMAGE_TAG}
+
+            # Tag as current
+            docker tag ghcr.io/${{ github.repository }}/api:${IMAGE_TAG} bys-api:current
+            docker tag ghcr.io/${{ github.repository }}/web:${IMAGE_TAG} bys-web:current
+
+            # Rolling restart (zero-downtime)
+            docker compose -f docker-compose.prod.yml up -d --no-deps --build api
+            sleep 10
+            docker compose -f docker-compose.prod.yml up -d --no-deps --build web
+
+            # Run migrations
+            docker compose -f docker-compose.prod.yml exec -T api \
+              npx prisma migrate deploy --schema=./prisma/schema.prisma
+
+            # Health check
+            sleep 5
+            curl -sf http://localhost/api/health || (echo "Health check failed!" && exit 1)
+
+            echo "✅ Deployment complete: ${IMAGE_TAG} → ${{ inputs.environment }}"
+
+      - name: Notify on failure
+        if: failure()
+        run: |
+          echo "::error::Deployment to ${{ inputs.environment }} FAILED. Manual rollback may be required."

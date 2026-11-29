@@ -1,0 +1,163 @@
+import {
+  Controller, Get, Post, Patch, Param, Body, Req, UseGuards, Query,
+} from '@nestjs/common';
+import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import { Request } from 'express';
+import { ArenaService } from './arena.service';
+import { AdminGuard } from '../auth/roles.guard';
+import { AuthGuard } from '@nestjs/passport';
+
+function auditCtx(req: Request) {
+  const user = req.user as { userId: string };
+  const ip = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ?? req.ip ?? '';
+  return { adminId: user.userId, ipAddress: ip };
+}
+
+// ── Public Arena endpoints ────────────────────────────────────────────────────
+
+@ApiTags('arena')
+@Controller('arena')
+export class ArenaController {
+  constructor(private arena: ArenaService) {}
+
+  @Get('events')
+  listEvents() { return this.arena.listEvents(); }
+
+  @Get('events/raffle/:raffleId')
+  getEventByRaffle(@Param('raffleId') raffleId: string) {
+    return this.arena.getEventByRaffle(raffleId);
+  }
+
+  @Get('events/:id')
+  getEvent(@Param('id') id: string) { return this.arena.getEvent(id); }
+
+  @Get('results/:raffleId')
+  getPublicResult(@Param('raffleId') raffleId: string) {
+    return this.arena.getPublicResult(raffleId);
+  }
+
+  @Get('snapshots/:snapshotId/verify')
+  verifySnapshot(
+    @Param('snapshotId') snapshotId: string,
+    @Query('hash') hash: string,
+  ) {
+    return this.arena.verifySnapshot(snapshotId, hash);
+  }
+}
+
+// ── Authenticated user endpoints ──────────────────────────────────────────────
+
+@ApiTags('arena')
+@ApiBearerAuth()
+@UseGuards(AuthGuard('jwt'))
+@Controller('arena')
+export class ArenaUserController {
+  constructor(private arena: ArenaService) {}
+
+  @Post('claims')
+  submitClaim(
+    @Req() req: Request,
+    @Body() body: {
+      drawId: string;
+      fullName: string;
+      contactEmail: string;
+      contactPhone: string;
+      idDocRef: string;
+      notes?: string;
+    },
+  ) {
+    const user = req.user as { userId: string };
+    return this.arena.submitClaim(
+      body.drawId, user.userId, body.fullName,
+      body.contactEmail, body.contactPhone, body.idDocRef, body.notes,
+    );
+  }
+
+  @Get('claims/mine')
+  getMyClaim(@Req() req: Request) {
+    const user = req.user as { userId: string };
+    return this.arena.getMyClaim(user.userId);
+  }
+}
+
+// ── Admin Arena endpoints ─────────────────────────────────────────────────────
+
+@ApiTags('arena-admin')
+@ApiBearerAuth()
+@UseGuards(AdminGuard)
+@Controller('admin/arena')
+export class ArenaAdminController {
+  constructor(private arena: ArenaService) {}
+
+  @Post('events')
+  createEvent(
+    @Req() req: Request,
+    @Body() body: { raffleId: string; title: string; description?: string; scheduledAt: string; youtubeVideoId?: string },
+  ) {
+    return this.arena.createEvent(
+      body.raffleId, body.title, body.description ?? '',
+      new Date(body.scheduledAt), body.youtubeVideoId, auditCtx(req),
+    );
+  }
+
+  @Patch('events/:id')
+  updateEvent(@Req() req: Request, @Param('id') id: string, @Body() body: object) {
+    return this.arena.updateEvent(id, body as never, auditCtx(req));
+  }
+
+  @Post('events/:id/snapshot')
+  takeSnapshot(@Req() req: Request, @Param('id') id: string) {
+    return this.arena.takeSnapshot(id, auditCtx(req));
+  }
+
+  @Post('events/:id/witnesses')
+  addWitness(
+    @Param('id') id: string,
+    @Body() body: { witnessName: string; witnessRole: string; notes?: string },
+  ) {
+    return this.arena.addWitness(id, body.witnessName, body.witnessRole, body.notes);
+  }
+
+  @Patch('witnesses/:witnessId/approve')
+  approveWitness(@Req() req: Request, @Param('witnessId') witnessId: string) {
+    return this.arena.approveWitness(witnessId, auditCtx(req));
+  }
+
+  @Post('events/:id/mechanic')
+  recordMechanic(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body() body: { legalAuthRef: string; mechanicDesc: string },
+  ) {
+    return this.arena.recordMechanic(id, body.legalAuthRef, body.mechanicDesc, auditCtx(req));
+  }
+
+  @Post('events/:id/execute')
+  executeDraw(@Req() req: Request, @Param('id') id: string) {
+    return this.arena.executeDraw(id, auditCtx(req));
+  }
+
+  @Post('draws/:drawId/publish')
+  publishResult(@Req() req: Request, @Param('drawId') drawId: string) {
+    return this.arena.publishResult(drawId, auditCtx(req));
+  }
+
+  @Post('draws/:drawId/verify-winner')
+  verifyWinner(@Req() req: Request, @Param('drawId') drawId: string) {
+    return this.arena.verifyWinner(drawId, auditCtx(req));
+  }
+
+  @Get('claims')
+  listClaims(@Query('status') status?: string) {
+    return this.arena.listClaims(status);
+  }
+
+  @Patch('claims/:claimId/review')
+  reviewClaim(
+    @Req() req: Request,
+    @Param('claimId') claimId: string,
+    @Body() body: { status: 'APPROVED' | 'REJECTED'; reviewNote: string },
+  ) {
+    return this.arena.reviewClaim(claimId, body.status, body.reviewNote, auditCtx(req));
+  }
+}

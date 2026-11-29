@@ -36,10 +36,33 @@ export const adminApi = {
   restartApi: () =>
     adminFetch<{ message: string }>('/admin/env/restart', { method: 'POST' }),
 
-  presignUpload: (folder: string, contentType: string, sizeBytes: number) =>
-    adminFetch<{ uploadUrl: string; publicUrl: string; key: string }>('/admin/upload/presign', {
-      method: 'POST', body: JSON.stringify({ folder, contentType, sizeBytes }),
-    }),
+  uploadFiles: async (folder: string, files: File[]): Promise<string[]> => {
+    let token = tokenStore.getAccess();
+    if (!token || isTokenExpired(token)) {
+      const refresh = tokenStore.getRefresh();
+      if (!refresh) throw new Error('Not authenticated');
+      const data = await fetch(`${BASE}/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken: refresh }),
+      }).then((r) => r.json()) as { accessToken: string; refreshToken: string };
+      tokenStore.setTokens(data.accessToken, data.refreshToken);
+      token = data.accessToken;
+    }
+    const form = new FormData();
+    files.forEach((f) => form.append('files', f));
+    const res = await fetch(`${BASE}/admin/upload?folder=${encodeURIComponent(folder)}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: form,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ message: res.statusText }));
+      throw new Error((err as { message?: string }).message ?? 'Upload failed');
+    }
+    const { urls } = await res.json() as { urls: string[] };
+    return urls;
+  },
 
   getStats:       () => adminFetch<AdminStats>('/admin/stats'),
   getAudit:       (limit = 100, offset = 0) => adminFetch<AuditEntry[]>(`/admin/audit?limit=${limit}&offset=${offset}`),

@@ -11,7 +11,7 @@ const CONDITION_STYLE: Record<string, string> = {
   CERTIFIED: 'bg-blue-50 text-blue-700 ring-blue-200',
 };
 
-const EMPTY_FORM = { make: '', model: '', year: new Date().getFullYear(), trim: '', condition: 'NEW', priceCents: 0, description: '', imageUrl: '' };
+const EMPTY_FORM = { make: '', model: '', year: new Date().getFullYear(), trim: '', condition: 'NEW', priceCents: 0, description: '', imageUrls: [] as string[] };
 type VehicleForm = typeof EMPTY_FORM;
 
 export default function AdminVehiclesPage() {
@@ -33,12 +33,12 @@ export default function AdminVehiclesPage() {
 
   function openCreate() { setForm(EMPTY_FORM); setModal({ open: true, editing: null }); }
   function openEdit(v: AdminVehicle) {
-    setForm({ make: v.make, model: v.model, year: v.year, trim: v.trim, condition: v.condition, priceCents: v.priceCents, description: v.description, imageUrl: v.imageUrls?.[0] ?? '' });
+    setForm({ make: v.make, model: v.model, year: v.year, trim: v.trim, condition: v.condition, priceCents: v.priceCents, description: v.description, imageUrls: v.imageUrls ?? [] });
     setModal({ open: true, editing: v });
   }
   function closeModal() { setModal({ open: false, editing: null }); setError(''); }
 
-  function field(key: keyof VehicleForm) {
+  function field(key: keyof Omit<VehicleForm, 'imageUrls'>) {
     return (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
       const val = (key === 'year' || key === 'priceCents') ? Number(e.target.value) : e.target.value;
       setForm((f) => ({ ...f, [key]: val }));
@@ -49,8 +49,8 @@ export default function AdminVehiclesPage() {
     e.preventDefault();
     setSaving(true);
     try {
-      if (modal.editing) await adminApi.updateVehicle(modal.editing.id, { ...form, imageUrls: form.imageUrl ? [form.imageUrl] : [] });
-      else await adminApi.createVehicle({ ...form, imageUrls: form.imageUrl ? [form.imageUrl] : [] });
+      if (modal.editing) await adminApi.updateVehicle(modal.editing.id, { ...form });
+      else await adminApi.createVehicle({ ...form });
       closeModal();
       await load();
     } catch (err: unknown) {
@@ -196,9 +196,10 @@ export default function AdminVehiclesPage() {
             <div className="col-span-2">
               <ImageUpload
                 folder="vehicles"
-                value={form.imageUrl}
-                onChange={(url) => setForm((f) => ({ ...f, imageUrl: url }))}
-                label="Vehicle Image"
+                values={form.imageUrls}
+                onChange={(urls) => setForm((f) => ({ ...f, imageUrls: urls }))}
+                label="Vehicle Images"
+                max={8}
               />
             </div>
             <div className="col-span-2">

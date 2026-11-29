@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, CheckCircle2 } from 'lucide-react';
@@ -7,6 +6,7 @@ import { Badge, badgeVariantForStatus } from '@/components/ui/Badge';
 import { Section } from '@/components/ui/Section';
 import { api } from '@/lib/api';
 import type { ApiVehicle } from '@/lib/types/api';
+import VehicleGallery from '@/components/ui/VehicleGallery';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,7 +28,6 @@ export default async function VehicleDetailPage({ params }: { params: { id: stri
   }
 
   const price = (vehicle.priceCents / 100).toLocaleString('en-PH', { style: 'currency', currency: 'PHP', maximumFractionDigits: 0 });
-  const image = vehicle.imageUrls?.[0];
 
   return (
     <>
@@ -39,20 +38,7 @@ export default async function VehicleDetailPage({ params }: { params: { id: stri
           </Link>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
-            <div className="relative aspect-[4/3] rounded-2xl overflow-hidden bg-dark-700">
-              {image ? (
-                <Image
-                  src={image}
-                  alt={`${vehicle.year} ${vehicle.make} ${vehicle.model}`}
-                  fill
-                  className="object-cover"
-                  priority
-                  unoptimized
-                />
-              ) : (
-                <div className="absolute inset-0 flex items-center justify-center text-dark-400">No image</div>
-              )}
-            </div>
+            <VehicleGallery images={vehicle.imageUrls ?? []} alt={`${vehicle.year} ${vehicle.make} ${vehicle.model}`} />
 
             <div className="flex flex-col">
               <div className="flex items-center gap-2 mb-2">

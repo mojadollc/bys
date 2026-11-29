@@ -1,11 +1,10 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
-import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { randomUUID } from 'crypto';
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-const MAX_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_SIZE_BYTES = 10 * 1024 * 1024;
 
 @Injectable()
 export class R2Service {
@@ -28,21 +27,22 @@ export class R2Service {
     });
   }
 
-  async presign(folder: string, contentType: string, sizeBytes: number) {
+  async uploadBuffer(folder: string, buffer: Buffer, contentType: string): Promise<string> {
     if (!ALLOWED_TYPES.includes(contentType))
       throw new BadRequestException(`Unsupported type. Allowed: ${ALLOWED_TYPES.join(', ')}`);
-    if (sizeBytes > MAX_SIZE_BYTES)
+    if (buffer.length > MAX_SIZE_BYTES)
       throw new BadRequestException('File too large. Max 10 MB.');
 
     const ext = contentType.split('/')[1].replace('jpeg', 'jpg');
     const key = `${folder}/${randomUUID()}.${ext}`;
 
-    const url = await getSignedUrl(
-      this.client,
-      new PutObjectCommand({ Bucket: this.bucket, Key: key, ContentType: contentType }),
-      { expiresIn: 300 }, // 5 min
-    );
+    await this.client.send(new PutObjectCommand({
+      Bucket: this.bucket,
+      Key: key,
+      Body: buffer,
+      ContentType: contentType,
+    }));
 
-    return { uploadUrl: url, publicUrl: `${this.publicUrl}/${key}`, key };
+    return `${this.publicUrl}/${key}`;
   }
 }

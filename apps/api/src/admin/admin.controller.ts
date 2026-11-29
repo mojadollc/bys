@@ -1,9 +1,11 @@
 import {
   Controller, Get, Post, Patch, Delete,
   Param, Body, Query, UseGuards, Req, HttpCode,
+  UseInterceptors, UploadedFiles,
 } from '@nestjs/common';
+import { FilesInterceptor } from '@nestjs/platform-express';
 import { ApiTags, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
-import { IsString, IsInt, IsPositive, IsOptional, IsIn, IsObject } from 'class-validator';
+import { IsString, IsInt, IsPositive, IsOptional, IsIn } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Request } from 'express';
 import { writeFileSync, readFileSync, existsSync } from 'fs';
@@ -33,11 +35,7 @@ class ResolveFlagDto {
   @ApiProperty() @IsString() note!: string;
   @ApiPropertyOptional() @IsOptional() dismiss?: boolean;
 }
-class PresignDto {
-  @ApiProperty() @IsString() folder!: string;
-  @ApiProperty() @IsString() contentType!: string;
-  @ApiProperty() @IsInt() @IsPositive() sizeBytes!: number;
-}
+
 
 function auditCtx(user: { id: string }, req: Request): AuditContext {
   return {
@@ -94,10 +92,17 @@ export class AdminController {
     return { message: 'Restarting…' };
   }
 
-  // ── R2 Upload presign ─────────────────────────────────────────────────────────
-  @Post('upload/presign')
-  presign(@Body() dto: PresignDto) {
-    return this.r2.presign(dto.folder, dto.contentType, dto.sizeBytes);
+  // ── R2 Upload (server-side, avoids CORS) ─────────────────────────────────────
+  @Post('upload')
+  @UseInterceptors(FilesInterceptor('files', 10, { limits: { fileSize: 10 * 1024 * 1024 } }))
+  async uploadFiles(
+    @UploadedFiles() files: Express.Multer.File[],
+    @Query('folder') folder = 'uploads',
+  ) {
+    const urls = await Promise.all(
+      files.map((f) => this.r2.uploadBuffer(folder, f.buffer, f.mimetype)),
+    );
+    return { urls };
   }
 
   // ── Stats ─────────────────────────────────────────────────────────────────────

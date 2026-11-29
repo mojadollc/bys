@@ -26,7 +26,8 @@ async function authFetchWithToken<T>(path: string, init: RequestInit = {}): Prom
     tokenStore.setTokens(data.accessToken, data.refreshToken);
     token = data.accessToken;
   }
-  return authFetch<T>(path, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } });
+  const { headers: initHeaders, ...rest } = init;
+  return authFetch<T>(path, { ...rest, headers: { ...initHeaders, Authorization: `Bearer ${token}` } });
 }
 
 export const authApi = {

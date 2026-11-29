@@ -220,6 +220,12 @@ export class OrderService {
     amountCents: number,
     rawWebhook: object | null,
   ) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      select: { userId: true, raffleId: true, slotNumber: true, amountCents: true },
+    });
+    if (!order) return;
+
     await this.prisma.$transaction(async (tx) => {
       await tx.order.update({
         where: { id: orderId },
@@ -229,26 +235,20 @@ export class OrderService {
         where: { orderId, status: 'PENDING' },
         data: { status: 'SUCCEEDED', providerRef, rawWebhook: rawWebhook ?? undefined },
       });
-      // Confirm the slot reservation
+      // Confirm only the specific slot reservation for this order
       await tx.slotReservation.updateMany({
-        where: {
-          raffleId: (await tx.order.findUnique({ where: { id: orderId }, select: { raffleId: true } }))!.raffleId,
-        },
+        where: { raffleId: order.raffleId, slotNumber: order.slotNumber, userId: order.userId },
         data: { state: 'CONFIRMED', confirmedAt: new Date() },
       });
     });
 
-    const order = await this.prisma.order.findUnique({ where: { id: orderId }, select: { userId: true, amountCents: true, raffleId: true, slotNumber: true } });
-    if (order) {
-      await this.redis.extendSlot(order.raffleId, order.slotNumber, order.userId, 86400);
-      await this.redis.publishGridUpdate(order.raffleId, { event: 'CONFIRMED', slotNumber: order.slotNumber });
-      await this.notifications.createForUser(
-        order.userId, 'TICKET_PURCHASED', 'Payment Confirmed',
-        `Your slot #${order.slotNumber} has been confirmed. Amount: $${(order.amountCents / 100).toFixed(2)}.`,
-      );
-      // Velocity fraud check — non-blocking
-      this.fraud.checkVelocity(order.userId, orderId).catch(() => {});
-    }
+    await this.redis.extendSlot(order.raffleId, order.slotNumber, order.userId, 86400);
+    await this.redis.publishGridUpdate(order.raffleId, { event: 'CONFIRMED', slotNumber: order.slotNumber });
+    await this.notifications.createForUser(
+      order.userId, 'TICKET_PURCHASED', 'Payment Confirmed',
+      `Your slot #${order.slotNumber} has been confirmed. Amount: ₱${(order.amountCents / 100).toFixed(2)}.`,
+    );
+    this.fraud.checkVelocity(order.userId, orderId).catch(() => {});
   }
 
   private async handlePaymentFailure(orderId: string, reason: string) {

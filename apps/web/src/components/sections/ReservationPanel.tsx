@@ -28,6 +28,10 @@ function urgencyColor(s: number): string {
   return 'text-red-400';
 }
 
+function formatPrice(amount: number) {
+  return `₱${amount.toLocaleString('en-PH')}`;
+}
+
 export function ReservationPanel({
   reservation, secondsLeft, ticketPrice,
   onConfirm, onRelease, isAuthenticated, onLoginPrompt,
@@ -42,9 +46,10 @@ export function ReservationPanel({
     setActionError('');
     setConfirmLoading(true);
     try {
-      const idempotencyKey = `${reservation.raffleId}-${reservation.slotNumber}-${reservation.userId ?? 'u'}`;
+      const idempotencyKey = `${reservation.raffleId}-${reservation.slotNumber}-${Date.now()}`;
       const order = await authApi.createOrder(reservation.raffleId, reservation.slotNumber, idempotencyKey);
       setOrderId(order.id);
+      // Payment success confirms the slot server-side — just refresh state
       await onConfirm();
     } catch (e: unknown) {
       setActionError(e instanceof Error ? e.message : 'Failed');
@@ -71,7 +76,6 @@ export function ReservationPanel({
         </div>
         <p className="text-dark-100 text-sm">Sign in to reserve and hold a slot for 5 minutes.</p>
         <Button onClick={onLoginPrompt} className="w-full">Sign In to Reserve</Button>
-        <p className="text-dark-300 text-xs text-center">Payments are simulated — no real money charged</p>
       </div>
     );
   }
@@ -90,15 +94,11 @@ export function ReservationPanel({
         <div className="bg-dark-700 border border-dark-500 rounded-xl p-4 space-y-2 text-sm">
           <div className="flex justify-between text-dark-100">
             <span>Ticket price</span>
-            <span className="text-white font-bold">${ticketPrice}</span>
+            <span className="text-white font-bold">{formatPrice(ticketPrice)}</span>
           </div>
           <div className="flex justify-between text-dark-100">
             <span>Hold duration</span>
             <span className="text-white">5 minutes</span>
-          </div>
-          <div className="flex justify-between text-dark-100">
-            <span>Payment</span>
-            <span className="text-amber-400 font-medium">Simulated</span>
           </div>
         </div>
         {reservation?.state === 'EXPIRED' && (
@@ -111,26 +111,26 @@ export function ReservationPanel({
     );
   }
 
-  // ── Confirmed ───────────────────────────────────────────────────────────────
+  // ── Confirmed / Paid ────────────────────────────────────────────────────────
   if (reservation.state === 'CONFIRMED') {
     return (
       <div className="card p-6 space-y-4">
         <div className="flex items-center gap-3">
           <CheckCircle2 className="w-6 h-6 text-emerald-500" />
-          <h3 className="text-white font-bold">Order Confirmed!</h3>
+          <h3 className="text-white font-bold">Payment Confirmed!</h3>
         </div>
         <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-4 text-center">
           <p className="text-emerald-400 text-4xl font-black mb-1">#{reservation.slotNumber}</p>
-          <p className="text-dark-100 text-sm">Your confirmed slot number</p>
+          <p className="text-dark-100 text-sm">Your confirmed ticket slot</p>
         </div>
         {orderId && (
           <div className="flex items-center gap-2 p-3 rounded-xl bg-dark-700 border border-dark-500 text-xs text-dark-100">
             <ShoppingBag className="w-3.5 h-3.5 text-brand-500 flex-shrink-0" />
-            Order created — <span className="font-mono text-white">{orderId.slice(0, 8)}…</span>
+            Order <span className="font-mono text-white ml-1">{orderId.slice(0, 8)}…</span>
           </div>
         )}
         <p className="text-dark-400 text-xs text-center">
-          ⚠️ Payments are simulated (Phase 5). No real money charged.
+          Good luck in the draw! 🎉
         </p>
       </div>
     );
@@ -142,7 +142,6 @@ export function ReservationPanel({
 
   return (
     <div className="card p-6 space-y-5">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Ticket className="w-5 h-5 text-brand-500" />
@@ -186,11 +185,11 @@ export function ReservationPanel({
         </div>
         <div className="flex justify-between">
           <span className="text-dark-100">Ticket price</span>
-          <span className="text-white font-bold">${ticketPrice}</span>
+          <span className="text-white font-bold">{formatPrice(ticketPrice)}</span>
         </div>
         <div className="flex justify-between border-t border-dark-500 pt-2">
-          <span className="text-dark-100">Payment</span>
-          <span className="text-amber-400 font-semibold text-xs">Simulated (Phase 5)</span>
+          <span className="text-dark-100">Total</span>
+          <span className="text-brand-400 font-bold">{formatPrice(ticketPrice)}</span>
         </div>
       </div>
 
@@ -200,7 +199,6 @@ export function ReservationPanel({
         </div>
       )}
 
-      {/* Actions */}
       <Button
         onClick={handleConfirm}
         loading={confirmLoading}
@@ -208,7 +206,7 @@ export function ReservationPanel({
         className="w-full py-3"
       >
         <ShoppingBag className="w-4 h-4" />
-        Pay & Confirm Slot #{reservation.slotNumber}
+        Pay {formatPrice(ticketPrice)} — Slot #{reservation.slotNumber}
       </Button>
 
       <button

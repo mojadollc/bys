@@ -4,28 +4,40 @@ import Link from 'next/link';
 import { ArrowLeft, Shield, Trophy, Users } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { Raffle } from '@bys/types';
+import type { ApiVehicle } from '@/lib/types/api';
 import { Badge } from '@/components/ui/Badge';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Countdown } from '@/components/ui/Countdown';
 import { Section } from '@/components/ui/Section';
 import { SlotGridSection } from '@/components/sections/SlotGridSection';
-import { VEHICLES } from '@/lib/data/vehicles';
-import { formatPrice, formatDate } from '@/lib/utils';
+import { formatDate } from '@/lib/utils';
 
+function formatPrice(amount: number | string) {
+  return `₱${Number(amount).toLocaleString('en-PH')}`;
+}
+
+export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Raffle Details' };
 
 async function getRaffle(id: string): Promise<Raffle | null> {
+  try { return await api.get<Raffle>(`/raffles/${id}`); }
+  catch { return null; }
+}
+
+async function getVehicleForRaffle(raffleId: string): Promise<ApiVehicle | null> {
   try {
-    return await api.get<Raffle>(`/raffles/${id}`);
-  } catch {
-    return null;
-  }
+    const vehicles = await api.get<ApiVehicle[]>('/vehicles');
+    return vehicles.find((v) => v.raffleId === raffleId) ?? null;
+  } catch { return null; }
 }
 
 export default async function RaffleDetailPage({ params }: { params: { id: string } }) {
-  const raffle  = await getRaffle(params.id);
-  const vehicle = VEHICLES.find((v) => v.raffleId === params.id);
-  const image   = vehicle?.images[0] ?? 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=1200&q=80';
+  const [raffle, vehicle] = await Promise.all([
+    getRaffle(params.id),
+    getVehicleForRaffle(params.id),
+  ]);
+  const image = vehicle?.imageUrls?.[0] ?? 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=1200&q=80';
+  const priceDisplay = vehicle ? `₱${(vehicle.priceCents / 100).toLocaleString('en-PH')}` : null;
 
   if (!raffle) {
     return (
@@ -66,13 +78,15 @@ export default async function RaffleDetailPage({ params }: { params: { id: strin
                 <div className="bg-dark-800 border border-dark-500 rounded-2xl p-5">
                   <h3 className="text-white font-bold mb-3">Prize Vehicle</h3>
                   <div className="flex items-center gap-4">
-                    <div className="relative w-20 h-14 rounded-xl overflow-hidden bg-dark-700 flex-shrink-0">
-                      <Image src={vehicle.images[0]} alt={vehicle.model} fill className="object-cover" unoptimized />
-                    </div>
+                    {vehicle.imageUrls?.[0] && (
+                      <div className="relative w-20 h-14 rounded-xl overflow-hidden bg-dark-700 flex-shrink-0">
+                        <Image src={vehicle.imageUrls[0]} alt={vehicle.model} fill className="object-cover" unoptimized />
+                      </div>
+                    )}
                     <div>
                       <p className="text-white font-semibold">{vehicle.year} {vehicle.make} {vehicle.model}</p>
                       <p className="text-dark-100 text-sm">{vehicle.trim}</p>
-                      <p className="text-brand-400 font-bold">{formatPrice(vehicle.price)}</p>
+                      {priceDisplay && <p className="text-brand-400 font-bold">{priceDisplay}</p>}
                     </div>
                     <Link href={`/vehicles/${vehicle.id}`} className="ml-auto btn-ghost text-xs">View →</Link>
                   </div>

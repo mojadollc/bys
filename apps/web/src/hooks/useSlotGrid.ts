@@ -110,14 +110,14 @@ export function useSlotGrid(raffleId: string, isAuthenticated: boolean): SlotGri
     if (!myReservation) return;
     setError(null);
     try {
-      const updated = await authApi.confirmSlot(raffleId, myReservation.slotNumber);
-      setMyReservation(updated);
+      // Server already confirmed the slot when payment succeeded — just refresh
+      await loadReservation();
       await loadGrid();
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Could not confirm slot');
+      setError(e instanceof Error ? e.message : 'Could not refresh slot');
       throw e;
     }
-  }, [raffleId, myReservation, loadGrid]);
+  }, [raffleId, myReservation, loadGrid, loadReservation]);
 
   const releaseSlot = useCallback(async () => {
     if (!myReservation) return;

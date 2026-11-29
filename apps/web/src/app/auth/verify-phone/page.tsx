@@ -78,7 +78,9 @@ export default function VerifyPhonePage() {
       setPhone(e164); // store normalised for display
       setStep('otp');
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to send OTP');
+      const msg = err instanceof Error ? err.message : String(err);
+      const code = (err as any)?.code ?? '';
+      setError(`${msg}${code ? ` (${code})` : ''}`);
       clearRecaptcha();
     } finally { setLoading(false); }
   }

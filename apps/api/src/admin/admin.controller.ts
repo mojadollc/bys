@@ -84,6 +84,13 @@ export class AdminController {
     return { message: 'Saved. Restart the API container to apply changes.' };
   }
 
+  @Post('env/restart') @HttpCode(200)
+  restartApi() {
+    // Docker restart: always will bring the container back up automatically.
+    setTimeout(() => process.exit(0), 300);
+    return { message: 'Restarting…' };
+  }
+
   // ── R2 Upload presign ─────────────────────────────────────────────────────────
   @Post('upload/presign')
   presign(@Body() dto: PresignDto) {

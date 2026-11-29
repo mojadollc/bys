@@ -33,6 +33,9 @@ export const adminApi = {
   saveEnvVars: (vars: Record<string, string>) =>
     adminFetch<{ message: string }>('/admin/env', { method: 'POST', body: JSON.stringify(vars) }),
 
+  restartApi: () =>
+    adminFetch<{ message: string }>('/admin/env/restart', { method: 'POST' }),
+
   presignUpload: (folder: string, contentType: string, sizeBytes: number) =>
     adminFetch<{ uploadUrl: string; publicUrl: string; key: string }>('/admin/upload/presign', {
       method: 'POST', body: JSON.stringify({ folder, contentType, sizeBytes }),

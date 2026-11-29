@@ -1,12 +1,14 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { authApi } from '@/lib/auth/api';
 import { adminApi } from '@/lib/auth/admin-api';
 import {
   Eye, EyeOff, Save, Lock, User, CheckCircle2, Mail,
-  Settings, CreditCard, Copy, ExternalLink, Cloud, Loader2, Check,
+  Settings, CreditCard, Copy, ExternalLink, Cloud, Loader2, Check, RefreshCw,
 } from 'lucide-react';
+
+const BASE = process.env.NEXT_PUBLIC_API_URL ?? 'https://bys.beegoo.app/api';
 
 const inputCls = 'w-full rounded-lg border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition font-mono';
 const labelCls = 'block text-xs font-medium text-gray-400 mb-1';
@@ -144,11 +146,42 @@ export default function AdminSettingsPage() {
     finally { setVerifyLoading(false); }
   }
 
+  // Restart state
+  const [restarting, setRestarting] = useState(false);
+  const [restartMsg, setRestartMsg] = useState('');
+
+  const pollUntilOnline = useCallback(async () => {
+    setRestarting(true);
+    setRestartMsg('Restarting API…');
+    // Wait a moment for the process to exit
+    await new Promise((r) => setTimeout(r, 2000));
+    // Poll health endpoint until it responds
+    for (let i = 0; i < 30; i++) {
+      try {
+        const res = await fetch(`${BASE}/health`);
+        if (res.ok) {
+          setRestartMsg('API is back online ✅');
+          setRestarting(false);
+          return;
+        }
+      } catch { /* still down */ }
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+    setRestartMsg('Restart timed out — check the server.');
+    setRestarting(false);
+  }, []);
+
+  async function saveAndRestart(vars: Record<string, string>, onSuccess: () => void) {
+    await adminApi.saveEnvVars(vars);
+    onSuccess();
+    try { await adminApi.restartApi(); } catch { /* process exits, request may fail */ }
+    await pollUntilOnline();
+  }
+
   async function handleR2Save(e: React.FormEvent) {
     e.preventDefault(); setR2Err(''); setR2Msg(''); setR2Saving(true);
     try {
-      await adminApi.saveEnvVars(r2);
-      setR2Msg('R2 settings saved. Restart the API container to apply.');
+      await saveAndRestart(r2, () => setR2Msg('Saved — restarting API…'));
     } catch (err: unknown) { setR2Err(err instanceof Error ? err.message : 'Failed'); }
     finally { setR2Saving(false); }
   }
@@ -156,14 +189,12 @@ export default function AdminSettingsPage() {
   async function handlePaySave(e: React.FormEvent) {
     e.preventDefault(); setPayErr(''); setPayMsg(''); setPaySaving(true);
     try {
-      await adminApi.saveEnvVars(pay);
-      setPayMsg('Payment settings saved. Restart the API container to apply.');
+      await saveAndRestart(pay, () => setPayMsg('Saved — restarting API…'));
     } catch (err: unknown) { setPayErr(err instanceof Error ? err.message : 'Failed'); }
     finally { setPaySaving(false); }
   }
 
-  const base = process.env.NEXT_PUBLIC_API_URL ?? 'https://bys.beegoo.app/api';
-  const webhookUrl = `${base}/orders/webhook/${pay.PAYMENT_PROVIDER === 'mock' ? 'mock' : pay.PAYMENT_PROVIDER}`;
+  const webhookUrl = `${BASE}/orders/webhook/${pay.PAYMENT_PROVIDER === 'mock' ? 'mock' : pay.PAYMENT_PROVIDER}`;
 
   return (
     <div className="space-y-6 max-w-2xl">
@@ -171,6 +202,23 @@ export default function AdminSettingsPage() {
         <h1 className="text-xl font-bold text-white">Settings</h1>
         <p className="text-sm text-gray-500 mt-0.5">Manage your profile and platform configuration</p>
       </div>
+
+      {/* Restart status banner */}
+      {(restarting || restartMsg) && (
+        <div className={`flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-medium ${
+          restarting
+            ? 'bg-amber-500/10 border-amber-500/30 text-amber-400'
+            : restartMsg.includes('✅')
+            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+            : 'bg-red-500/10 border-red-500/30 text-red-400'
+        }`}>
+          {restarting
+            ? <RefreshCw className="w-4 h-4 animate-spin flex-shrink-0" />
+            : <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+          }
+          {restartMsg}
+        </div>
+      )}
 
       {/* Profile */}
       <Card icon={User} title="Admin Profile">
@@ -277,8 +325,9 @@ export default function AdminSettingsPage() {
               className="flex items-center gap-1.5 text-xs text-indigo-400 hover:text-indigo-300 transition-colors">
               <ExternalLink className="w-3.5 h-3.5" /> Cloudflare R2 Dashboard
             </a>
-            <button type="submit" disabled={r2Saving} className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white rounded-lg transition-colors">
-              {r2Saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />} Save & Apply
+            <button type="submit" disabled={r2Saving || restarting} className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white rounded-lg transition-colors">
+              {r2Saving || restarting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+              {restarting ? 'Restarting…' : 'Save & Apply'}
             </button>
           </div>
         </form>
@@ -329,8 +378,9 @@ export default function AdminSettingsPage() {
               <a href="https://hitpay.com/docs" target="_blank" rel="noopener noreferrer" className="text-xs text-indigo-400 hover:text-indigo-300 flex items-center gap-1"><ExternalLink className="w-3 h-3" /> HitPay</a>
               <a href="https://dashboard.stripe.com/apikeys" target="_blank" rel="noopener noreferrer" className="text-xs text-indigo-400 hover:text-indigo-300 flex items-center gap-1"><ExternalLink className="w-3 h-3" /> Stripe</a>
             </div>
-            <button type="submit" disabled={paySaving} className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white rounded-lg transition-colors">
-              {paySaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />} Save & Apply
+            <button type="submit" disabled={paySaving || restarting} className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white rounded-lg transition-colors">
+              {paySaving || restarting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+              {restarting ? 'Restarting…' : 'Save & Apply'}
             </button>
           </div>
         </form>

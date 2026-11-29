@@ -1,11 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { Phone, CheckCircle2, Loader2, ArrowRight } from 'lucide-react';
-import {
-  RecaptchaVerifier, signInWithPhoneNumber,
-  type ConfirmationResult,
-} from 'firebase/auth';
-import { auth } from '@/lib/firebase';
+import type { ConfirmationResult, RecaptchaVerifier as RV } from 'firebase/auth';
 import { authApi } from '@/lib/auth/api';
 import { useAuth } from '@/context/AuthContext';
 import Link from 'next/link';
@@ -20,7 +16,7 @@ export default function VerifyPhonePage() {
   const [loading, setLoading]           = useState(false);
   const [error, setError]               = useState('');
   const [confirmation, setConfirmation] = useState<ConfirmationResult | null>(null);
-  const recaptchaRef                    = useRef<RecaptchaVerifier | null>(null);
+  const recaptchaRef                    = useRef<RV | null>(null);
   const containerRef                    = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -33,6 +29,10 @@ export default function VerifyPhonePage() {
     setLoading(true);
     setError('');
     try {
+      const { RecaptchaVerifier, signInWithPhoneNumber } = await import('firebase/auth');
+      const { auth } = await import('@/lib/firebase');
+      if (!auth) throw new Error('Firebase is not configured. Contact the administrator.');
+
       if (!recaptchaRef.current) {
         recaptchaRef.current = new RecaptchaVerifier(auth, containerRef.current!, { size: 'invisible' });
       }
@@ -62,6 +62,14 @@ export default function VerifyPhonePage() {
     } finally { setLoading(false); }
   }
 
+  function resetToInput() {
+    setStep('input');
+    setOtp('');
+    setError('');
+    recaptchaRef.current?.clear();
+    recaptchaRef.current = null;
+  }
+
   return (
     <div className="card p-8 max-w-md mx-auto">
       {/* invisible recaptcha container */}
@@ -73,7 +81,7 @@ export default function VerifyPhonePage() {
             <Phone className="w-8 h-8 text-brand-500" />
           </div>
           <h2 className="text-2xl font-bold text-white">Verify Phone Number</h2>
-          <p className="text-dark-100 text-sm">Enter your mobile number in E.164 format. We'll send a one-time code via SMS.</p>
+          <p className="text-dark-100 text-sm">Enter your mobile number. We'll send a one-time code via SMS.</p>
           <div className="text-left">
             <label className="block text-dark-100 text-sm mb-1.5">Phone Number</label>
             <input
@@ -121,11 +129,7 @@ export default function VerifyPhonePage() {
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
             Verify Code
           </button>
-          <button
-            type="button"
-            onClick={() => { setStep('input'); setOtp(''); setError(''); recaptchaRef.current?.clear(); recaptchaRef.current = null; }}
-            className="text-dark-300 text-xs hover:text-white transition-colors"
-          >
+          <button type="button" onClick={resetToInput} className="text-dark-300 text-xs hover:text-white transition-colors">
             ← Change number
           </button>
         </form>
@@ -144,7 +148,7 @@ export default function VerifyPhonePage() {
         <div className="text-center space-y-4">
           <h2 className="text-2xl font-bold text-white">Verification Failed</h2>
           <p className="text-red-400 text-sm">{error}</p>
-          <button onClick={() => { setStep('input'); setError(''); }} className="btn-secondary">Try Again</button>
+          <button onClick={resetToInput} className="btn-secondary">Try Again</button>
         </div>
       )}
     </div>

@@ -115,8 +115,8 @@ export const authApi = {
       method: 'DELETE', body: JSON.stringify({ raffleId, slotNumber }),
     }),
 
-  getMyReservation: (raffleId: string) =>
-    authFetchWithToken<SlotReservation | null>(`/slots/my/${raffleId}`),
+  getMyReservations: (raffleId: string) =>
+    authFetchWithToken<SlotReservation[]>(`/slots/my/${raffleId}`),
 
   // ── Orders ──────────────────────────────────────────────────────────────────
 

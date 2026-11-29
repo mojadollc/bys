@@ -65,16 +65,10 @@ export function useSlotGrid(raffleId: string, isAuthenticated: boolean): SlotGri
   const loadReservations = useCallback(async () => {
     if (!isAuthenticated) return;
     try {
-      // getMyReservation returns the single active reservation; we track all cart slots
-      const res = await authApi.getMyReservation(raffleId);
+      const reservations = await authApi.getMyReservations(raffleId);
       if (mountedRef.current) {
-        if (res) {
-          setMyReservations((prev) => {
-            const exists = prev.find((r) => r.slotNumber === res.slotNumber);
-            if (exists) return prev.map((r) => r.slotNumber === res.slotNumber ? res : r);
-            return [...prev, res];
-          });
-        }
+        setMyReservations(reservations);
+        setCart(reservations.map((r) => r.slotNumber));
       }
     } catch {
       // ignore

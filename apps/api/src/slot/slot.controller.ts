@@ -44,14 +44,14 @@ export class SlotController {
     return this.slotService.release(dto, user.id);
   }
 
-  /** Get caller's active reservation for a raffle */
+  /** Get caller's active reservations for a raffle */
   @Get('my/:raffleId')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  getMyReservation(
+  getMyReservations(
     @Param('raffleId') raffleId: string,
     @CurrentUser() user: { id: string },
   ) {
-    return this.slotService.getMyReservation(raffleId, user.id);
+    return this.slotService.getMyReservations(raffleId, user.id);
   }
 }

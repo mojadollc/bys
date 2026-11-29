@@ -88,12 +88,6 @@ export class SlotService {
     if (dto.slotNumber < 1 || dto.slotNumber > raffle.maxTickets)
       throw new BadRequestException(`Slot must be between 1 and ${raffle.maxTickets}`);
 
-    // Check user doesn't already hold a reservation in this raffle
-    const existing = await this.prisma.slotReservation.findFirst({
-      where: { raffleId: dto.raffleId, userId, state: 'RESERVED' },
-    });
-    if (existing) throw new ConflictException('You already have a reserved slot in this raffle. Confirm or release it first.');
-
     // Atomic Redis claim
     const result = await this.redis.claimSlot(dto.raffleId, dto.slotNumber, userId, RESERVATION_TTL_SECONDS);
     if (result === 0) throw new ConflictException('Slot is already taken. Please choose another.');
@@ -187,8 +181,8 @@ export class SlotService {
 
   // ── Get my reservation ──────────────────────────────────────────────────────
 
-  async getMyReservation(raffleId: string, userId: string) {
-    return this.prisma.slotReservation.findFirst({
+  getMyReservations(raffleId: string, userId: string) {
+    return this.prisma.slotReservation.findMany({
       where: { raffleId, userId, state: { in: ['RESERVED', 'CONFIRMED'] } },
     });
   }

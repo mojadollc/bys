@@ -30,7 +30,7 @@ export function SectionHeader({
   centered?: boolean;
 }) {
   return (
-    <div className={cn('mb-12', centered && 'text-center')}>
+    <div className={cn('mb-8', centered && 'text-center')}>
       {eyebrow && (
         <p className="text-brand-500 font-semibold text-sm uppercase tracking-widest mb-3">{eyebrow}</p>
       )}

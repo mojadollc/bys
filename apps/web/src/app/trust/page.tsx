@@ -105,7 +105,7 @@ export default async function TrustPage() {
     <>
       {/* Hero */}
       <div className="bg-hero-gradient pt-[var(--nav-height)]">
-        <div className="container-bys py-16">
+        <div className="container-bys py-8">
           <div className="max-w-2xl">
             <div className="flex items-center gap-2 mb-4">
               <Shield className="w-6 h-6 text-brand-500" />
@@ -123,7 +123,7 @@ export default async function TrustPage() {
 
       {/* Quick trust stats */}
       <div className="bg-dark-800 border-y border-dark-500">
-        <div className="container-bys py-10">
+        <div className="container-bys py-6">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
             {[
               { icon: '🏆', value: '100%', label: 'Winner rate — every raffle' },

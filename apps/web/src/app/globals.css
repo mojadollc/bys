@@ -146,7 +146,7 @@
 
   /* ── Uniform section spacing ───────────────────────────────────── */
   section {
-    @apply py-16 md:py-20;
+    @apply py-10 md:py-14;
   }
 
   .container-bys {
@@ -154,7 +154,7 @@
   }
 
   .section-pad {
-    @apply py-16 md:py-24;
+    @apply py-10 md:py-14;
   }
 
   .gradient-text {

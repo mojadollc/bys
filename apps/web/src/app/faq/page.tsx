@@ -40,7 +40,7 @@ export default function FaqPage() {
   return (
     <>
       <div className="bg-hero-gradient pt-[var(--nav-height)]">
-        <div className="container-bys py-16">
+        <div className="container-bys py-8">
           <p className="text-brand-500 font-semibold text-xs uppercase tracking-[0.2em] mb-3">FAQ</p>
           <h1 className="text-5xl font-black text-white mb-4">
             Frequently Asked <span className="gradient-text">Questions</span>
@@ -63,7 +63,7 @@ export default function FaqPage() {
         </div>
       </div>
 
-      <div className="container-bys py-16">
+      <div className="container-bys py-8">
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-10">
           {/* Category sidebar */}
           <div className="lg:col-span-1">

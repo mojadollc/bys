@@ -33,7 +33,7 @@ export default async function HomePage() {
   return (
     <>
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
-      <section className="relative min-h-screen flex items-end overflow-hidden bg-dark-900">
+      <section className="relative min-h-[70vh] flex items-end overflow-hidden bg-dark-900">
         <div className="absolute inset-0">
           <Image
             src={heroImage}
@@ -47,7 +47,7 @@ export default async function HomePage() {
         {/* Floating accent lines */}
         <div className="absolute top-0 left-0 w-px h-full bg-gradient-to-b from-transparent via-brand-500/20 to-transparent" />
 
-        <div className="relative z-10 container-bys w-full pb-20 pt-[calc(var(--nav-height)+5rem)]">
+        <div className="relative z-10 container-bys w-full pb-10 pt-[calc(var(--nav-height)+2rem)]">
           <div className="max-w-2xl">
             {/* Live pill */}
             <div className="inline-flex items-center gap-2 bg-dark-800/80 backdrop-blur-sm border border-dark-500 rounded-full px-4 py-1.5 mb-6">
@@ -124,9 +124,9 @@ export default async function HomePage() {
       {/* ── STATS STRIP ──────────────────────────────────────────────────── */}
       {/* ── ACTIVE RAFFLES ───────────────────────────────────────────────── */}
       {activeRaffles.length > 0 && (
-        <section className="bg-dark-900 py-20">
+        <section className="bg-dark-900 py-10">
           <div className="container-bys">
-            <div className="flex items-end justify-between mb-12">
+            <div className="flex items-end justify-between mb-6">
               <div>
                 <p className="text-brand-500 text-xs font-bold uppercase tracking-[0.2em] mb-2">Live Now</p>
                 <h2 className="text-4xl font-black text-white">Active Raffles</h2>
@@ -206,12 +206,12 @@ export default async function HomePage() {
       )}
 
       {/* ── HOW IT WORKS ─────────────────────────────────────────────────── */}
-      <section className="relative bg-dark-800 border-y border-dark-500 py-20 overflow-hidden">
+      <section className="relative bg-dark-800 border-y border-dark-500 py-10 overflow-hidden">
         {/* Background grid */}
         <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'linear-gradient(#f97316 1px, transparent 1px), linear-gradient(90deg, #f97316 1px, transparent 1px)', backgroundSize: '60px 60px' }} />
 
         <div className="relative container-bys">
-          <div className="text-center mb-14">
+          <div className="text-center mb-8">
             <p className="text-brand-500 text-xs font-bold uppercase tracking-[0.2em] mb-3">Simple Process</p>
             <h2 className="text-4xl font-black text-white">How It Works</h2>
             <p className="text-dark-200 mt-3 max-w-md mx-auto">Four steps from slot purchase to driving your dream car home.</p>
@@ -233,7 +233,7 @@ export default async function HomePage() {
             ))}
           </div>
 
-          <div className="text-center mt-10">
+          <div className="text-center mt-6">
             <Link href="/trust" className="inline-flex items-center gap-2 text-brand-400 hover:text-brand-300 text-sm font-semibold transition-colors">
               <Play className="w-4 h-4" /> Learn more about our draw process
             </Link>
@@ -242,9 +242,9 @@ export default async function HomePage() {
       </section>
 
       {/* ── TESTIMONIALS ─────────────────────────────────────────────────── */}
-      <section className="bg-dark-900 py-20">
+      <section className="bg-dark-900 py-10">
         <div className="container-bys">
-          <div className="text-center mb-14">
+          <div className="text-center mb-8">
             <p className="text-brand-500 text-xs font-bold uppercase tracking-[0.2em] mb-3">Real Winners</p>
             <h2 className="text-4xl font-black text-white">Every Raffle Has a Winner</h2>
             <p className="text-dark-200 mt-3">Here are some of theirs.</p>
@@ -274,7 +274,7 @@ export default async function HomePage() {
       </section>
 
       {/* ── TRUST STRIP ──────────────────────────────────────────────────── */}
-      <section className="bg-dark-800 border-y border-dark-500 py-14">
+      <section className="bg-dark-800 border-y border-dark-500 py-8">
         <div className="container-bys">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {[
@@ -296,7 +296,7 @@ export default async function HomePage() {
       </section>
 
       {/* ── BOTTOM CTA ───────────────────────────────────────────────────── */}
-      <section className="relative bg-dark-900 py-24 overflow-hidden">
+      <section className="relative bg-dark-900 py-12 overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-brand-600/10 via-transparent to-transparent" />
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-brand-500/5 rounded-full blur-3xl" />
 

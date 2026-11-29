@@ -20,18 +20,18 @@ export default async function RafflesPage() {
   return (
     <>
       <div className="bg-hero-gradient pt-[var(--nav-height)]">
-        <div className="container-bys py-16">
+        <div className="container-bys py-8">
           <p className="text-brand-500 font-semibold text-xs uppercase tracking-[0.2em] mb-3">Live Raffles</p>
-          <h1 className="text-5xl font-black text-white mb-4">
-            Sumali. Manalo. <span className="gradient-text">Magmaneho.</span>
+          <h1 className="text-4xl font-black text-white mb-3">
+            Join. Win. <span className="gradient-text">Drive.</span>
           </h1>
-          <p className="text-dark-100 text-xl max-w-xl">
-            Lahat ng aktibong raffle ay independently audited. Bawat draw ay live-streamed at pampubliko.
+          <p className="text-dark-100 text-lg max-w-xl">
+            All active raffles are independently audited. Every draw is live-streamed and public.
           </p>
           {active.length > 0 && (
-            <div className="flex items-center gap-2 mt-6">
+            <div className="flex items-center gap-2 mt-4">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="text-emerald-400 text-sm font-semibold">{active.length} active raffle{active.length !== 1 ? 's' : ''} ngayon</span>
+              <span className="text-emerald-400 text-sm font-semibold">{active.length} active raffle{active.length !== 1 ? 's' : ''} now</span>
             </div>
           )}
         </div>
@@ -39,16 +39,16 @@ export default async function RafflesPage() {
 
       <Section>
         {raffles.length === 0 ? (
-          <div className="text-center py-24">
-            <Zap className="w-12 h-12 text-dark-600 mx-auto mb-4" />
-            <p className="text-dark-200 text-lg mb-2">Wala pang available na raffle.</p>
-            <p className="text-dark-400 text-sm">Bumalik muli — bagong raffle bawat buwan.</p>
+          <div className="text-center py-12">
+            <Zap className="w-10 h-10 text-dark-600 mx-auto mb-3" />
+            <p className="text-dark-200 text-lg mb-2">No raffles available yet.</p>
+            <p className="text-dark-400 text-sm">Check back soon — new raffles every month.</p>
           </div>
         ) : (
           <>
             {active.length > 0 && (
-              <div className="mb-14">
-                <h2 className="text-xl font-bold text-white mb-6 flex items-center gap-2">
+              <div className="mb-8">
+                <h2 className="text-xl font-bold text-white mb-5 flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                   Active Raffles
                 </h2>

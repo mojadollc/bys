@@ -66,6 +66,8 @@ export class AdminController {
       'R2_ACCOUNT_ID', 'R2_BUCKET', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_PUBLIC_URL',
       'PAYMENT_PROVIDER', 'MOCK_WEBHOOK_SECRET', 'HITPAY_API_KEY', 'HITPAY_WEBHOOK_SALT',
       'STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET',
+      'HITPAY_FEE_PERCENT', 'HITPAY_FEE_FIXED_CENTS',
+      'STRIPE_FEE_PERCENT', 'STRIPE_FEE_FIXED_CENTS',
     ];
     return Object.fromEntries(keys.map((k) => [k, process.env[k] ?? '']));
   }

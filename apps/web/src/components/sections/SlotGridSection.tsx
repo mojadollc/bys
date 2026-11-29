@@ -1,5 +1,4 @@
 'use client';
-import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { RefreshCw, AlertCircle } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
@@ -16,50 +15,29 @@ export function SlotGridSection({ raffleId, ticketPrice }: SlotGridSectionProps)
   const { user } = useAuth();
   const router   = useRouter();
   const isAuthenticated = !!user;
-  const [payNowSlot, setPayNowSlot] = useState<number | null>(null);
 
   const {
-    cells, loading, error, myReservation, secondsLeft,
-    selectSlot, confirmSlot, releaseSlot, refresh,
+    cells, loading, error,
+    cart, myReservations, secondsLeft,
+    feePercent, feeFixedCents,
+    toggleSlot, removeFromCart, clearCart, confirmAll, refresh,
   } = useSlotGrid(raffleId, isAuthenticated);
 
-  const hasActiveReservation = !!myReservation && myReservation.state === 'RESERVED';
-  const hasConfirmed         = !!myReservation && myReservation.state === 'CONFIRMED';
-
-  async function handleSelectSlot(slotNumber: number) {
+  async function handleToggle(slotNumber: number) {
     if (!isAuthenticated) {
       router.push(`/auth/login?from=/raffles/${raffleId}`);
       return;
     }
-    if (myReservation?.slotNumber === slotNumber) return;
-    await selectSlot(slotNumber);
-  }
-
-  // Called from the floating popup "Pay Now" button
-  async function handlePayNow(slotNumber: number) {
-    if (!isAuthenticated) {
-      router.push(`/auth/login?from=/raffles/${raffleId}`);
-      return;
-    }
-    // If slot isn't reserved yet, reserve it first
-    if (!myReservation || myReservation.slotNumber !== slotNumber) {
-      try {
-        await selectSlot(slotNumber);
-      } catch {
-        return; // selectSlot already sets error
-      }
-    }
-    // Signal the ReservationPanel to trigger payment
-    setPayNowSlot(slotNumber);
+    await toggleSlot(slotNumber);
   }
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-bold text-white">Choose Your Slot</h2>
+          <h2 className="text-xl font-bold text-white">Choose Your Slots</h2>
           <p className="text-dark-200 text-sm mt-0.5">
-            Each slot is a unique ticket number. Click a slot to reserve &amp; pay.
+            Click slots to add them to your cart — buy multiple at once.
           </p>
         </div>
         <button
@@ -82,25 +60,26 @@ export function SlotGridSection({ raffleId, ticketPrice }: SlotGridSectionProps)
           <SlotGrid
             cells={cells}
             loading={loading}
-            onSelectSlot={handleSelectSlot}
-            onPayNow={handlePayNow}
-            disabled={hasActiveReservation || hasConfirmed}
-            mySlotNumber={myReservation?.slotNumber}
+            onToggleSlot={handleToggle}
+            cart={cart}
             ticketPrice={ticketPrice}
           />
         </div>
 
         <div>
           <ReservationPanel
-            reservation={myReservation}
+            raffleId={raffleId}
+            cart={cart}
+            reservations={myReservations}
             secondsLeft={secondsLeft}
             ticketPrice={ticketPrice}
-            onConfirm={confirmSlot}
-            onRelease={releaseSlot}
+            feePercent={feePercent}
+            feeFixedCents={feeFixedCents}
+            onConfirmAll={confirmAll}
+            onRemove={removeFromCart}
+            onClearCart={clearCart}
             isAuthenticated={isAuthenticated}
             onLoginPrompt={() => router.push(`/auth/login?from=/raffles/${raffleId}`)}
-            autoTriggerPay={payNowSlot !== null && myReservation?.slotNumber === payNowSlot}
-            onPayTriggered={() => setPayNowSlot(null)}
           />
         </div>
       </div>

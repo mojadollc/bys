@@ -426,8 +426,10 @@ model Order {
   userId          String
   raffleId        String
   slotNumber      Int
-  amountCents     Int         // price in cents (e.g. 5000 = $50.00)
-  currency        String      @default("SGD")
+  amountCents     Int         // ticket price in cents
+  feePercent      Decimal     @default(0) @db.Decimal(5, 4) // payment provider fee rate
+  feeCents        Int         @default(0)                   // payment provider fee in cents
+  currency        String      @default("PHP")
   status          OrderStatus @default(PENDING)
   idempotencyKey  String      @unique  // prevents duplicate orders
   providerOrderId String?     // mock/real provider reference

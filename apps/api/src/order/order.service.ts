@@ -9,120 +9,180 @@ import { NotificationService } from '../notification/notification.service';
 import { PAYMENT_PROVIDER, type PaymentProvider } from '../payment/payment-provider.interface';
 import { FraudService } from '../admin/fraud.service';
 import { CreateOrderDto, RefundOrderDto } from './order.dto';
+import { ConfigService } from '@nestjs/config';
 
-const IDEMPOTENCY_TTL = 86400; // 24 h — Redis key for idempotency dedup
+const IDEMPOTENCY_TTL = 86400;
+
+// HitPay PH default: 3.4% + ₱15 fixed per transaction
+// Configurable via HITPAY_FEE_PERCENT (e.g. "3.4") and HITPAY_FEE_FIXED_CENTS (e.g. "1500")
+function calcFee(subtotalCents: number, feePercent: number, feeFixedCents: number): number {
+  return Math.round(subtotalCents * (feePercent / 100)) + feeFixedCents;
+}
 
 @Injectable()
 export class OrderService {
   private readonly logger = new Logger(OrderService.name);
+  private readonly feePercent: number;
+  private readonly feeFixedCents: number;
 
   constructor(
     private prisma: PrismaService,
     private redis: RedisService,
     private notifications: NotificationService,
     private fraud: FraudService,
+    private config: ConfigService,
     @Inject(PAYMENT_PROVIDER) private payment: PaymentProvider,
-  ) {}
+  ) {
+    const provider = this.config.get<string>('PAYMENT_PROVIDER', 'mock');
+    // Only apply fees for real providers
+    if (provider === 'hitpay') {
+      this.feePercent    = parseFloat(this.config.get<string>('HITPAY_FEE_PERCENT', '3.4'));
+      this.feeFixedCents = parseInt(this.config.get<string>('HITPAY_FEE_FIXED_CENTS', '1500'), 10);
+    } else if (provider === 'stripe') {
+      this.feePercent    = parseFloat(this.config.get<string>('STRIPE_FEE_PERCENT', '3.4'));
+      this.feeFixedCents = parseInt(this.config.get<string>('STRIPE_FEE_FIXED_CENTS', '1500'), 10);
+    } else {
+      this.feePercent    = 0;
+      this.feeFixedCents = 0;
+    }
+  }
 
-  // ── Create order from confirmed slot reservation ─────────────────────────────
+  // ── Create batch order (multiple slots) ──────────────────────────────────────
 
   async createOrder(dto: CreateOrderDto, userId: string) {
-    // Idempotency: if this key was already processed, return the existing order
+    // Idempotency check
     const idempKey = `idempotency:order:${dto.idempotencyKey}`;
-    const existing = await this.redis.client.get(idempKey);
-    if (existing) {
-      const order = await this.prisma.order.findUnique({ where: { id: existing }, include: { paymentAttempts: true } });
-      if (order) return order;
-    }
-
-    // Validate reservation exists and belongs to user
-    const reservation = await this.prisma.slotReservation.findUnique({
-      where: { raffleId_slotNumber: { raffleId: dto.raffleId, slotNumber: dto.slotNumber } },
-    });
-    if (!reservation) throw new NotFoundException('Slot reservation not found');
-    if (reservation.userId !== userId) throw new ForbiddenException('You do not own this reservation');
-    if (reservation.state !== 'RESERVED' && reservation.state !== 'CONFIRMED')
-      throw new BadRequestException('Reservation is not in a payable state');
-    if (reservation.state === 'RESERVED' && reservation.expiresAt < new Date())
-      throw new BadRequestException('Reservation has expired');
-
-    // Prevent duplicate order for same slot
-    const dupOrder = await this.prisma.order.findFirst({
-      where: { raffleId: dto.raffleId, slotNumber: dto.slotNumber, status: { in: ['PENDING', 'PAID'] } },
-    });
-    if (dupOrder) {
-      // Return existing order instead of throwing — idempotent behaviour
-      return this.prisma.order.findUnique({
-        where: { id: dupOrder.id },
-        include: { paymentAttempts: true },
-      });
+    const existingId = await this.redis.client.get(idempKey);
+    if (existingId) {
+      const order = await this.prisma.order.findUnique({ where: { id: existingId }, include: { paymentAttempts: true } });
+      if (order) return this.buildResponse([order]);
     }
 
     const raffle = await this.prisma.raffle.findUnique({
       where: { id: dto.raffleId },
-      select: { ticketPrice: true, title: true },
+      select: { ticketPrice: true, title: true, status: true },
     });
     if (!raffle) throw new NotFoundException('Raffle not found');
+    if (raffle.status !== 'ACTIVE') throw new BadRequestException('Raffle is not active');
 
-    const amountCents = Math.round(Number(raffle.ticketPrice) * 100);
+    const ticketPriceCents = Math.round(Number(raffle.ticketPrice) * 100);
+    const slotNumbers = [...new Set(dto.slotNumbers)]; // deduplicate
 
-    // Create order + first payment attempt in a transaction
-    const order = await this.prisma.$transaction(async (tx) => {
-      const o = await tx.order.create({
-        data: {
-          userId,
-          raffleId: dto.raffleId,
-          slotNumber: dto.slotNumber,
-          amountCents,
-          idempotencyKey: dto.idempotencyKey,
-          status: 'PENDING',
-        },
-      });
-      await tx.paymentAttempt.create({
-        data: { orderId: o.id, amountCents, status: 'PENDING' },
-      });
-      return o;
+    // Validate all reservations exist and belong to user
+    const reservations = await this.prisma.slotReservation.findMany({
+      where: { raffleId: dto.raffleId, slotNumber: { in: slotNumbers } },
     });
 
-    // Store idempotency key → orderId in Redis
-    await this.redis.client.set(idempKey, order.id, 'EX', IDEMPOTENCY_TTL);
+    for (const slot of slotNumbers) {
+      const res = reservations.find((r) => r.slotNumber === slot);
+      if (!res) throw new NotFoundException(`Slot #${slot} reservation not found — reserve it first`);
+      if (res.userId !== userId) throw new ForbiddenException(`You do not own slot #${slot}`);
+      if (res.state !== 'RESERVED' && res.state !== 'CONFIRMED')
+        throw new BadRequestException(`Slot #${slot} is not in a payable state`);
+      if (res.state === 'RESERVED' && res.expiresAt < new Date())
+        throw new BadRequestException(`Slot #${slot} reservation has expired`);
+    }
 
-    // Charge via payment provider
-    const charge = await this.payment.charge(order.id, amountCents, order.currency, dto.idempotencyKey);
+    // Skip slots that already have a PENDING/PAID order
+    const existingOrders = await this.prisma.order.findMany({
+      where: { raffleId: dto.raffleId, slotNumber: { in: slotNumbers }, status: { in: ['PENDING', 'PAID'] } },
+    });
+    const alreadyOrdered = new Set(existingOrders.map((o) => o.slotNumber));
+    const newSlots = slotNumbers.filter((s) => !alreadyOrdered.has(s));
+
+    // If all slots already ordered, return existing
+    if (!newSlots.length) {
+      return this.buildResponse(existingOrders);
+    }
+
+    const subtotalCents = ticketPriceCents * newSlots.length;
+    const feeCents      = calcFee(subtotalCents, this.feePercent, newSlots.length > 0 ? this.feeFixedCents : 0);
+    const grandTotal    = subtotalCents + feeCents;
+
+    // Create one order per slot in a transaction (each slot = one ticket)
+    const orders = await this.prisma.$transaction(async (tx) => {
+      const created = [];
+      for (let i = 0; i < newSlots.length; i++) {
+        const slot = newSlots[i];
+        // Distribute fee proportionally across slots (last slot gets remainder)
+        const slotFee = i === newSlots.length - 1
+          ? feeCents - Math.round((feeCents / newSlots.length) * i)
+          : Math.round(feeCents / newSlots.length);
+
+        const o = await tx.order.create({
+          data: {
+            userId,
+            raffleId: dto.raffleId,
+            slotNumber: slot,
+            amountCents: ticketPriceCents,
+            feePercent: this.feePercent,
+            feeCents: slotFee,
+            idempotencyKey: `${dto.idempotencyKey}-${slot}`,
+            status: 'PENDING',
+          },
+        });
+        await tx.paymentAttempt.create({
+          data: { orderId: o.id, amountCents: ticketPriceCents + slotFee, status: 'PENDING' },
+        });
+        created.push(o);
+      }
+      return created;
+    });
+
+    // Store idempotency → first orderId
+    await this.redis.client.set(idempKey, orders[0].id, 'EX', IDEMPOTENCY_TTL);
+
+    // Charge total via payment provider (single charge for all slots)
+    const charge = await this.payment.charge(
+      orders.map((o) => o.id).join(','),
+      grandTotal,
+      'PHP',
+      dto.idempotencyKey,
+    );
 
     if (charge.status === 'SUCCEEDED') {
-      await this.handlePaymentSuccess(order.id, charge.providerRef, amountCents, null);
+      for (const order of orders) {
+        await this.handlePaymentSuccess(order.id, charge.providerRef, order.amountCents + order.feeCents, null);
+      }
     } else {
-      await this.handlePaymentFailure(order.id, charge.failureReason ?? 'Provider declined');
+      for (const order of orders) {
+        await this.handlePaymentFailure(order.id, charge.failureReason ?? 'Provider declined');
+      }
     }
 
-    return this.prisma.order.findUnique({
-      where: { id: order.id },
+    const finalOrders = await this.prisma.order.findMany({
+      where: { id: { in: orders.map((o) => o.id) } },
       include: { paymentAttempts: true },
     });
+
+    return this.buildResponse(finalOrders, subtotalCents, feeCents, grandTotal);
   }
 
-  // ── Webhook handler (called by controller after signature verification) ──────
+  private buildResponse(orders: any[], subtotalCents?: number, feeCents?: number, grandTotalCents?: number) {
+    const sub   = subtotalCents  ?? orders.reduce((s, o) => s + o.amountCents, 0);
+    const fee   = feeCents       ?? orders.reduce((s, o) => s + (o.feeCents ?? 0), 0);
+    const grand = grandTotalCents ?? sub + fee;
+    return { orders, subtotalCents: sub, feeCents: fee, grandTotalCents: grand };
+  }
+
+  // ── Webhook handler ──────────────────────────────────────────────────────────
 
   async handleWebhook(orderId: string, status: 'SUCCEEDED' | 'FAILED', providerRef: string, amountCents: number) {
-    const order = await this.prisma.order.findUnique({ where: { id: orderId } });
-    if (!order) {
-      this.logger.warn(`Webhook for unknown orderId=${orderId}`);
-      return;
-    }
-    if (order.status === 'PAID' || order.status === 'REFUNDED') {
-      this.logger.log(`Webhook ignored — order ${orderId} already in terminal state ${order.status}`);
-      return;
-    }
-
-    if (status === 'SUCCEEDED') {
-      await this.handlePaymentSuccess(orderId, providerRef, amountCents, null);
-    } else {
-      await this.handlePaymentFailure(orderId, 'Webhook: payment failed');
+    // orderId may be comma-separated for batch
+    const ids = orderId.split(',').map((s) => s.trim()).filter(Boolean);
+    for (const id of ids) {
+      const order = await this.prisma.order.findUnique({ where: { id } });
+      if (!order) { this.logger.warn(`Webhook for unknown orderId=${id}`); continue; }
+      if (order.status === 'PAID' || order.status === 'REFUNDED') continue;
+      if (status === 'SUCCEEDED') {
+        await this.handlePaymentSuccess(id, providerRef, amountCents, null);
+      } else {
+        await this.handlePaymentFailure(id, 'Webhook: payment failed');
+      }
     }
   }
 
-  // ── Get order by id (ownership enforced) ─────────────────────────────────────
+  // ── Get order ────────────────────────────────────────────────────────────────
 
   async getOrder(orderId: string, userId: string) {
     const order = await this.prisma.order.findUnique({
@@ -133,8 +193,6 @@ export class OrderService {
     if (order.userId !== userId) throw new ForbiddenException('Access denied');
     return order;
   }
-
-  // ── Customer order history ────────────────────────────────────────────────────
 
   getMyOrders(userId: string) {
     return this.prisma.order.findMany({
@@ -178,7 +236,6 @@ export class OrderService {
       });
       if (refundResult.status === 'SUCCEEDED') {
         await tx.order.update({ where: { id: order.id }, data: { status: 'REFUNDED' } });
-        // Release the slot back to available
         await tx.slotReservation.updateMany({
           where: { raffleId: order.raffleId, slotNumber: order.slotNumber },
           data: { state: 'EXPIRED', releasedAt: new Date() },
@@ -192,25 +249,29 @@ export class OrderService {
       await this.redis.publishGridUpdate(order.raffleId, { event: 'RELEASED', slotNumber: order.slotNumber });
       await this.notifications.createForUser(
         userId, 'SYSTEM', 'Refund Processed',
-        `Your refund of $${(order.amountCents / 100).toFixed(2)} has been processed.`,
+        `Your refund of ₱${(order.amountCents / 100).toLocaleString('en-PH')} has been processed.`,
       );
     }
 
     return refund;
   }
 
-  // ── Reconciliation cron (every 5 min) ─────────────────────────────────────────
+  // ── Fee info (for frontend display) ─────────────────────────────────────────
+
+  getFeeInfo() {
+    return { feePercent: this.feePercent, feeFixedCents: this.feeFixedCents };
+  }
+
+  // ── Reconciliation cron ───────────────────────────────────────────────────────
 
   @Cron(CronExpression.EVERY_5_MINUTES)
   async reconcilePendingOrders(): Promise<void> {
-    // Find orders stuck in PENDING for > 10 minutes (provider never responded)
     const staleAt = new Date(Date.now() - 10 * 60 * 1000);
     const stale = await this.prisma.order.findMany({
       where: { status: 'PENDING', createdAt: { lt: staleAt } },
       select: { id: true },
     });
     if (!stale.length) return;
-
     await this.prisma.order.updateMany({
       where: { id: { in: stale.map((o) => o.id) } },
       data: { status: 'FAILED', cancelledAt: new Date() },
@@ -220,15 +281,10 @@ export class OrderService {
 
   // ── Internal helpers ──────────────────────────────────────────────────────────
 
-  private async handlePaymentSuccess(
-    orderId: string,
-    providerRef: string,
-    amountCents: number,
-    rawWebhook: object | null,
-  ) {
+  private async handlePaymentSuccess(orderId: string, providerRef: string, amountCents: number, rawWebhook: object | null) {
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
-      select: { userId: true, raffleId: true, slotNumber: true, amountCents: true },
+      select: { userId: true, raffleId: true, slotNumber: true, amountCents: true, feeCents: true },
     });
     if (!order) return;
 
@@ -241,7 +297,6 @@ export class OrderService {
         where: { orderId, status: 'PENDING' },
         data: { status: 'SUCCEEDED', providerRef, rawWebhook: rawWebhook ?? undefined },
       });
-      // Confirm only the specific slot reservation for this order
       await tx.slotReservation.updateMany({
         where: { raffleId: order.raffleId, slotNumber: order.slotNumber, userId: order.userId },
         data: { state: 'CONFIRMED', confirmedAt: new Date() },
@@ -252,7 +307,7 @@ export class OrderService {
     await this.redis.publishGridUpdate(order.raffleId, { event: 'CONFIRMED', slotNumber: order.slotNumber });
     await this.notifications.createForUser(
       order.userId, 'TICKET_PURCHASED', 'Payment Confirmed',
-      `Your slot #${order.slotNumber} has been confirmed. Amount: ₱${(order.amountCents / 100).toFixed(2)}.`,
+      `Slot #${order.slotNumber} confirmed. ₱${((order.amountCents + order.feeCents) / 100).toLocaleString('en-PH')} charged.`,
     );
     this.fraud.checkVelocity(order.userId, orderId).catch(() => {});
   }

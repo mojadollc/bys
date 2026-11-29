@@ -115,12 +115,22 @@ export default function AdminSettingsPage() {
         HITPAY_WEBHOOK_SALT: env.HITPAY_WEBHOOK_SALT || f.HITPAY_WEBHOOK_SALT,
         STRIPE_SECRET_KEY:   env.STRIPE_SECRET_KEY   || f.STRIPE_SECRET_KEY,
         STRIPE_WEBHOOK_SECRET: env.STRIPE_WEBHOOK_SECRET || f.STRIPE_WEBHOOK_SECRET,
+        HITPAY_FEE_PERCENT:    env.HITPAY_FEE_PERCENT    || f.HITPAY_FEE_PERCENT,
+        HITPAY_FEE_FIXED_CENTS: env.HITPAY_FEE_FIXED_CENTS || f.HITPAY_FEE_FIXED_CENTS,
+        STRIPE_FEE_PERCENT:    env.STRIPE_FEE_PERCENT    || f.STRIPE_FEE_PERCENT,
+        STRIPE_FEE_FIXED_CENTS: env.STRIPE_FEE_FIXED_CENTS || f.STRIPE_FEE_FIXED_CENTS,
       }));
     }).catch(() => {});
   }, []);
 
   // Payment env vars
-  const [pay, setPay] = useState({ MOCK_WEBHOOK_SECRET: '', PAYMENT_PROVIDER: 'mock', HITPAY_API_KEY: '', HITPAY_WEBHOOK_SALT: '', STRIPE_SECRET_KEY: '', STRIPE_WEBHOOK_SECRET: '' });
+  const [pay, setPay] = useState({
+    MOCK_WEBHOOK_SECRET: '', PAYMENT_PROVIDER: 'mock',
+    HITPAY_API_KEY: '', HITPAY_WEBHOOK_SALT: '',
+    STRIPE_SECRET_KEY: '', STRIPE_WEBHOOK_SECRET: '',
+    HITPAY_FEE_PERCENT: '3.4', HITPAY_FEE_FIXED_CENTS: '1500',
+    STRIPE_FEE_PERCENT: '3.4', STRIPE_FEE_FIXED_CENTS: '1500',
+  });
   const [paySaving, setPaySaving] = useState(false);
   const [payMsg, setPayMsg] = useState('');
   const [payErr, setPayErr] = useState('');
@@ -373,6 +383,11 @@ export default function AdminSettingsPage() {
             <>
               <EnvField label="HitPay API Key" envKey="HITPAY_API_KEY" value={pay.HITPAY_API_KEY} onChange={(v) => setPay((f) => ({ ...f, HITPAY_API_KEY: v }))} secret />
               <EnvField label="HitPay Webhook Salt" envKey="HITPAY_WEBHOOK_SALT" value={pay.HITPAY_WEBHOOK_SALT} onChange={(v) => setPay((f) => ({ ...f, HITPAY_WEBHOOK_SALT: v }))} secret />
+              <div className="grid grid-cols-2 gap-4">
+                <EnvField label="Fee % (e.g. 3.4)" envKey="HITPAY_FEE_PERCENT" value={pay.HITPAY_FEE_PERCENT} onChange={(v) => setPay((f) => ({ ...f, HITPAY_FEE_PERCENT: v }))} />
+                <EnvField label="Fixed fee (cents, e.g. 1500=₱15)" envKey="HITPAY_FEE_FIXED_CENTS" value={pay.HITPAY_FEE_FIXED_CENTS} onChange={(v) => setPay((f) => ({ ...f, HITPAY_FEE_FIXED_CENTS: v }))} />
+              </div>
+              <p className="text-xs text-gray-500">HitPay PH standard: 3.4% + ₱15 per transaction (cards). GCash/Maya: 2.5% + ₱0. Set fixed fee to 0 for wallet methods.</p>
             </>
           )}
 
@@ -380,6 +395,10 @@ export default function AdminSettingsPage() {
             <>
               <EnvField label="Stripe Secret Key" envKey="STRIPE_SECRET_KEY" value={pay.STRIPE_SECRET_KEY} onChange={(v) => setPay((f) => ({ ...f, STRIPE_SECRET_KEY: v }))} secret />
               <EnvField label="Stripe Webhook Secret" envKey="STRIPE_WEBHOOK_SECRET" value={pay.STRIPE_WEBHOOK_SECRET} onChange={(v) => setPay((f) => ({ ...f, STRIPE_WEBHOOK_SECRET: v }))} secret />
+              <div className="grid grid-cols-2 gap-4">
+                <EnvField label="Fee % (e.g. 3.4)" envKey="STRIPE_FEE_PERCENT" value={pay.STRIPE_FEE_PERCENT} onChange={(v) => setPay((f) => ({ ...f, STRIPE_FEE_PERCENT: v }))} />
+                <EnvField label="Fixed fee (cents, e.g. 1500=₱15)" envKey="STRIPE_FEE_FIXED_CENTS" value={pay.STRIPE_FEE_FIXED_CENTS} onChange={(v) => setPay((f) => ({ ...f, STRIPE_FEE_FIXED_CENTS: v }))} />
+              </div>
             </>
           )}
 

@@ -18,7 +18,13 @@ export class OrderController {
     @Inject(PAYMENT_PROVIDER) private readonly payment: PaymentProvider,
   ) {}
 
-  /** Create an order from a slot reservation and charge via mock provider */
+  /** Fee info — public, used by frontend to show fee breakdown */
+  @Get('fees')
+  getFees() {
+    return this.orderService.getFeeInfo();
+  }
+
+  /** Create an order from slot reservations and charge via payment provider */
   @Post()
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()

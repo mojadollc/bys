@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
+import { ConfigModule } from '@nestjs/config';
 import { OrderService } from './order.service';
 import { OrderController } from './order.controller';
 import { PrismaModule } from '../common/prisma.module';
@@ -10,7 +11,7 @@ import { MockPaymentProvider } from '../payment/mock-payment.provider';
 import { PAYMENT_PROVIDER } from '../payment/payment-provider.interface';
 
 @Module({
-  imports: [ScheduleModule.forRoot(), PrismaModule, RedisModule, NotificationModule, AdminModule],
+  imports: [ScheduleModule.forRoot(), ConfigModule, PrismaModule, RedisModule, NotificationModule, AdminModule],
   controllers: [OrderController],
   providers: [
     OrderService,

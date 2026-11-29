@@ -1,9 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
-import { Navbar } from '@/components/layout/Navbar';
-import { Footer } from '@/components/layout/Footer';
 import { AuthProvider } from '@/context/AuthContext';
 import { PWAProvider, PWAInstallBanner } from '@/components/pwa/PWAProvider';
+import { RootShell } from '@/components/layout/RootShell';
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') ?? 'https://bys.beegoo.app'),
@@ -11,11 +10,7 @@ export const metadata: Metadata = {
   description: "Build Your Success. The world's most trusted luxury vehicle raffle platform. Licensed, audited, and transparent.",
   keywords: ['raffle', 'luxury car', 'win a car', 'BYS', 'vehicle raffle', 'supercar'],
   manifest: '/manifest.webmanifest',
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: 'black-translucent',
-    title: 'BYS Raffle',
-  },
+  appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'BYS Raffle' },
   formatDetection: { telephone: false },
   openGraph: {
     title: 'BYS — Win Your Dream Car',
@@ -56,9 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="bg-dark-900 text-white font-sans antialiased">
         <AuthProvider>
           <PWAProvider />
-          <Navbar />
-          <main>{children}</main>
-          <Footer />
+          <RootShell>{children}</RootShell>
           <PWAInstallBanner />
         </AuthProvider>
       </body>

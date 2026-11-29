@@ -3,9 +3,11 @@ import {
   Param, Body, Query, UseGuards, Req, HttpCode,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
-import { IsString, IsInt, IsPositive, IsOptional, IsIn } from 'class-validator';
+import { IsString, IsInt, IsPositive, IsOptional, IsIn, IsObject } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Request } from 'express';
+import { writeFileSync, readFileSync, existsSync } from 'fs';
+import { join } from 'path';
 import { AdminGuard } from '../auth/roles.guard';
 import { CurrentUser } from '../auth/jwt-auth.guard';
 import { AdminService } from './admin.service';
@@ -58,6 +60,23 @@ export class AdminController {
     private referralLinks: ReferralLinkService,
     private r2: R2Service,
   ) {}
+
+  // ── Env vars ──────────────────────────────────────────────────────────────────
+  @Post('env') @HttpCode(200)
+  saveEnv(@Body() body: Record<string, string>) {
+    const envPath = join(process.cwd(), '../../.env');
+    const fallback = join(process.cwd(), '.env');
+    const target = existsSync(envPath) ? envPath : fallback;
+    let content = existsSync(target) ? readFileSync(target, 'utf8') : '';
+    for (const [key, value] of Object.entries(body)) {
+      if (!value) continue;
+      const line = `${key}=${value}`;
+      const regex = new RegExp(`^${key}=.*$`, 'm');
+      content = regex.test(content) ? content.replace(regex, line) : content + `\n${line}`;
+    }
+    writeFileSync(target, content.trim() + '\n', 'utf8');
+    return { message: 'Saved. Restart the API container to apply changes.' };
+  }
 
   // ── R2 Upload presign ─────────────────────────────────────────────────────────
   @Post('upload/presign')

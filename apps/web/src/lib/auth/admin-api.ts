@@ -27,6 +27,9 @@ async function adminFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const adminApi = {
+  saveEnvVars: (vars: Record<string, string>) =>
+    adminFetch<{ message: string }>('/admin/env', { method: 'POST', body: JSON.stringify(vars) }),
+
   presignUpload: (folder: string, contentType: string, sizeBytes: number) =>
     adminFetch<{ uploadUrl: string; publicUrl: string; key: string }>('/admin/upload/presign', {
       method: 'POST', body: JSON.stringify({ folder, contentType, sizeBytes }),

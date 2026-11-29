@@ -2,24 +2,74 @@
 import { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { authApi } from '@/lib/auth/api';
-import { Eye, EyeOff, Save, Lock, User, CheckCircle2, Mail, Settings, CreditCard, Copy, ExternalLink, Cloud } from 'lucide-react';
-import { Loader2 } from 'lucide-react';
+import { adminApi } from '@/lib/auth/admin-api';
+import {
+  Eye, EyeOff, Save, Lock, User, CheckCircle2, Mail,
+  Settings, CreditCard, Copy, ExternalLink, Cloud, Loader2, Check,
+} from 'lucide-react';
 
-function Section({ icon: Icon, title, children }: { icon: React.ElementType; title: string; children: React.ReactNode }) {
+const inputCls = 'w-full rounded-lg border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition font-mono';
+const labelCls = 'block text-xs font-medium text-gray-400 mb-1';
+
+function Card({ title, icon: Icon, children }: { title: string; icon: React.ElementType; children: React.ReactNode }) {
   return (
-    <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-      <div className="flex items-center gap-3 px-6 py-4 border-b border-slate-100">
-        <div className="w-8 h-8 rounded-lg bg-indigo-50 flex items-center justify-center">
-          <Icon className="w-4 h-4 text-indigo-600" />
+    <div className="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
+      <div className="flex items-center gap-3 px-5 py-4 border-b border-gray-800">
+        <div className="w-8 h-8 rounded-lg bg-indigo-600/20 flex items-center justify-center">
+          <Icon className="w-4 h-4 text-indigo-400" />
         </div>
-        <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
+        <h2 className="text-sm font-semibold text-white">{title}</h2>
       </div>
-      <div className="px-6 py-5">{children}</div>
+      <div className="px-5 py-5">{children}</div>
     </div>
   );
 }
 
-const inputCls = 'w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition';
+function CopyButton({ value }: { value: string }) {
+  const [copied, setCopied] = useState(false);
+  function copy() {
+    navigator.clipboard.writeText(value);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  }
+  return (
+    <button type="button" onClick={copy} className="flex-shrink-0 p-2 rounded-lg border border-gray-700 hover:bg-gray-700 text-gray-400 hover:text-white transition-colors" title="Copy">
+      {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+    </button>
+  );
+}
+
+function EnvField({ label, envKey, value, onChange, secret }: {
+  label: string; envKey: string; value: string;
+  onChange: (v: string) => void; secret?: boolean;
+}) {
+  const [show, setShow] = useState(false);
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-1">
+        <label className={labelCls}>{label}</label>
+        <code className="text-xs text-indigo-400 bg-gray-800 border border-gray-700 px-1.5 py-0.5 rounded">{envKey}</code>
+      </div>
+      <div className="flex gap-2">
+        <div className="relative flex-1">
+          <input
+            type={secret && !show ? 'password' : 'text'}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder={`Enter ${envKey}`}
+            className={inputCls}
+          />
+          {secret && (
+            <button type="button" onClick={() => setShow((v) => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300">
+              {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+          )}
+        </div>
+        <CopyButton value={value} />
+      </div>
+    </div>
+  );
+}
 
 export default function AdminSettingsPage() {
   const { user, refreshUser, logout } = useAuth();
@@ -37,307 +87,263 @@ export default function AdminSettingsPage() {
   const [pwMsg, setPwMsg] = useState('');
   const [pwErr, setPwErr] = useState('');
 
-  // Verify email
+  // Email verify
   const [verifyLoading, setVerifyLoading] = useState(false);
   const [verifyMsg, setVerifyMsg] = useState('');
 
+  // R2 env vars
+  const [r2, setR2] = useState({ R2_ACCOUNT_ID: '', R2_BUCKET: '', R2_ACCESS_KEY_ID: '', R2_SECRET_ACCESS_KEY: '', R2_PUBLIC_URL: '' });
+  const [r2Saving, setR2Saving] = useState(false);
+  const [r2Msg, setR2Msg] = useState('');
+  const [r2Err, setR2Err] = useState('');
+
+  // Payment env vars
+  const [pay, setPay] = useState({ MOCK_WEBHOOK_SECRET: '', PAYMENT_PROVIDER: 'mock', HITPAY_API_KEY: '', HITPAY_WEBHOOK_SALT: '', STRIPE_SECRET_KEY: '', STRIPE_WEBHOOK_SECRET: '' });
+  const [paySaving, setPaySaving] = useState(false);
+  const [payMsg, setPayMsg] = useState('');
+  const [payErr, setPayErr] = useState('');
+
   async function handleProfileSave(e: React.FormEvent) {
-    e.preventDefault();
-    setProfileErr(''); setProfileMsg('');
-    setProfileSaving(true);
+    e.preventDefault(); setProfileErr(''); setProfileMsg(''); setProfileSaving(true);
     try {
       await authApi.updateProfile({ name: profile.name, phone: profile.phone || undefined });
       await refreshUser();
-      setProfileMsg('Profile updated successfully.');
-    } catch (err: unknown) {
-      setProfileErr(err instanceof Error ? err.message : 'Failed');
-    } finally { setProfileSaving(false); }
+      setProfileMsg('Profile updated.');
+    } catch (err: unknown) { setProfileErr(err instanceof Error ? err.message : 'Failed'); }
+    finally { setProfileSaving(false); }
   }
 
   async function handlePasswordSave(e: React.FormEvent) {
-    e.preventDefault();
-    setPwErr(''); setPwMsg('');
+    e.preventDefault(); setPwErr(''); setPwMsg('');
     if (pw.next !== pw.confirm) { setPwErr('Passwords do not match'); return; }
-    if (pw.next.length < 8) { setPwErr('Password must be at least 8 characters'); return; }
+    if (pw.next.length < 8) { setPwErr('Minimum 8 characters'); return; }
     setPwSaving(true);
     try {
       await authApi.changePassword(pw.current, pw.next);
-      setPwMsg('Password changed. You will be signed out.');
+      setPwMsg('Password changed. Signing out…');
       setPw({ current: '', next: '', confirm: '' });
       setTimeout(() => logout(), 2500);
-    } catch (err: unknown) {
-      setPwErr(err instanceof Error ? err.message : 'Failed');
-    } finally { setPwSaving(false); }
+    } catch (err: unknown) { setPwErr(err instanceof Error ? err.message : 'Failed'); }
+    finally { setPwSaving(false); }
   }
 
   async function handleResendVerification() {
     setVerifyLoading(true); setVerifyMsg('');
-    try {
-      await authApi.forgotPassword(user?.email ?? '');
-      setVerifyMsg('Verification email sent. Check your inbox.');
-    } catch { setVerifyMsg('Failed to send. Try again.'); }
+    try { await authApi.forgotPassword(user?.email ?? ''); setVerifyMsg('Verification email sent.'); }
+    catch { setVerifyMsg('Failed to send. Try again.'); }
     finally { setVerifyLoading(false); }
   }
+
+  async function handleR2Save(e: React.FormEvent) {
+    e.preventDefault(); setR2Err(''); setR2Msg(''); setR2Saving(true);
+    try {
+      await adminApi.saveEnvVars(r2);
+      setR2Msg('R2 settings saved. Restart the API container to apply.');
+    } catch (err: unknown) { setR2Err(err instanceof Error ? err.message : 'Failed'); }
+    finally { setR2Saving(false); }
+  }
+
+  async function handlePaySave(e: React.FormEvent) {
+    e.preventDefault(); setPayErr(''); setPayMsg(''); setPaySaving(true);
+    try {
+      await adminApi.saveEnvVars(pay);
+      setPayMsg('Payment settings saved. Restart the API container to apply.');
+    } catch (err: unknown) { setPayErr(err instanceof Error ? err.message : 'Failed'); }
+    finally { setPaySaving(false); }
+  }
+
+  const webhookUrl = `${process.env.NEXT_PUBLIC_API_URL ?? 'https://bys.beegoo.app/api'}/orders/webhook/mock`;
 
   return (
     <div className="space-y-6 max-w-2xl">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Settings</h1>
-        <p className="text-sm text-slate-500 mt-0.5">Manage your admin profile and platform configuration</p>
+        <h1 className="text-xl font-bold text-white">Settings</h1>
+        <p className="text-sm text-gray-500 mt-0.5">Manage your profile and platform configuration</p>
       </div>
 
       {/* Profile */}
-      <Section icon={User} title="Admin Profile">
+      <Card icon={User} title="Admin Profile">
         <form onSubmit={handleProfileSave} className="space-y-4">
-          {profileErr && <div className="bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg px-3 py-2">{profileErr}</div>}
-          {profileMsg && <div className="bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs rounded-lg px-3 py-2 flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5" />{profileMsg}</div>}
+          {profileErr && <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">{profileErr}</p>}
+          {profileMsg && <p className="text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-3 py-2 flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5" />{profileMsg}</p>}
           <div className="grid grid-cols-2 gap-4">
-            <div className="col-span-2 sm:col-span-1">
-              <label className="block text-xs font-medium text-slate-700 mb-1">Full Name</label>
-              <input required value={profile.name} onChange={(e) => setProfile((f) => ({ ...f, name: e.target.value }))} className={inputCls} />
+            <div>
+              <label className={labelCls}>Full Name</label>
+              <input required value={profile.name} onChange={(e) => setProfile((f) => ({ ...f, name: e.target.value }))}
+                className="w-full rounded-lg border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition" />
             </div>
-            <div className="col-span-2 sm:col-span-1">
-              <label className="block text-xs font-medium text-slate-700 mb-1">Phone</label>
-              <input value={profile.phone} onChange={(e) => setProfile((f) => ({ ...f, phone: e.target.value }))} placeholder="+63 9XX XXX XXXX" className={inputCls} />
+            <div>
+              <label className={labelCls}>Phone</label>
+              <input value={profile.phone} onChange={(e) => setProfile((f) => ({ ...f, phone: e.target.value }))}
+                placeholder="+63 9XX XXX XXXX"
+                className="w-full rounded-lg border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition" />
             </div>
             <div className="col-span-2">
-              <label className="block text-xs font-medium text-slate-700 mb-1">Email</label>
-              <input value={user?.email ?? ''} disabled className={`${inputCls} opacity-50 cursor-not-allowed`} />
-              <p className="text-xs text-slate-400 mt-1">Email cannot be changed here.</p>
+              <label className={labelCls}>Email</label>
+              <input value={user?.email ?? ''} disabled className="w-full rounded-lg border border-gray-700 bg-gray-800/50 px-3 py-2 text-sm text-gray-500 cursor-not-allowed" />
             </div>
           </div>
           <div className="flex justify-end">
             <button type="submit" disabled={profileSaving} className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white rounded-lg transition-colors">
-              {profileSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-              Save Profile
+              {profileSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />} Save Profile
             </button>
           </div>
         </form>
-      </Section>
+      </Card>
 
       {/* Email verification */}
-      <Section icon={Mail} title="Email Verification">
+      <Card icon={Mail} title="Email Verification">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-sm text-slate-700">{user?.email}</p>
-            {user?.isEmailVerified ? (
-              <p className="text-xs text-emerald-600 flex items-center gap-1 mt-1"><CheckCircle2 className="w-3.5 h-3.5" /> Verified</p>
-            ) : (
-              <p className="text-xs text-amber-600 mt-1">⚠️ Not verified — some features may be restricted</p>
-            )}
-            {verifyMsg && <p className="text-xs text-indigo-600 mt-1">{verifyMsg}</p>}
+            <p className="text-sm text-gray-300">{user?.email}</p>
+            {user?.isEmailVerified
+              ? <p className="text-xs text-emerald-400 flex items-center gap-1 mt-1"><CheckCircle2 className="w-3.5 h-3.5" /> Verified</p>
+              : <p className="text-xs text-amber-400 mt-1">⚠️ Not verified</p>}
+            {verifyMsg && <p className="text-xs text-indigo-400 mt-1">{verifyMsg}</p>}
           </div>
           {!user?.isEmailVerified && (
-            <button onClick={handleResendVerification} disabled={verifyLoading} className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-lg transition-colors disabled:opacity-60">
-              {verifyLoading && <Loader2 className="w-3 h-3 animate-spin" />}
-              Resend Verification
+            <button onClick={handleResendVerification} disabled={verifyLoading}
+              className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded-lg transition-colors disabled:opacity-60">
+              {verifyLoading && <Loader2 className="w-3 h-3 animate-spin" />} Resend
             </button>
           )}
         </div>
-      </Section>
+      </Card>
 
       {/* Change password */}
-      <Section icon={Lock} title="Change Password">
+      <Card icon={Lock} title="Change Password">
         <form onSubmit={handlePasswordSave} className="space-y-4">
-          {pwErr && <div className="bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg px-3 py-2">{pwErr}</div>}
-          {pwMsg && <div className="bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs rounded-lg px-3 py-2 flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5" />{pwMsg}</div>}
+          {pwErr && <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">{pwErr}</p>}
+          {pwMsg && <p className="text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-3 py-2">{pwMsg}</p>}
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Current Password</label>
+            <label className={labelCls}>Current Password</label>
             <div className="relative">
               <input type={showPw ? 'text' : 'password'} required value={pw.current}
                 onChange={(e) => setPw((f) => ({ ...f, current: e.target.value }))}
-                placeholder="••••••••" className={`${inputCls} pr-10`} />
-              <button type="button" onClick={() => setShowPw((v) => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                placeholder="••••••••"
+                className="w-full rounded-lg border border-gray-700 bg-gray-800 px-3 py-2 pr-10 text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition" />
+              <button type="button" onClick={() => setShowPw((v) => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300">
                 {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">New Password</label>
+              <label className={labelCls}>New Password</label>
               <input type="password" required minLength={8} value={pw.next}
                 onChange={(e) => setPw((f) => ({ ...f, next: e.target.value }))}
-                placeholder="Min. 8 characters" className={inputCls} />
+                placeholder="Min. 8 characters"
+                className="w-full rounded-lg border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Confirm New Password</label>
+              <label className={labelCls}>Confirm Password</label>
               <input type="password" required value={pw.confirm}
                 onChange={(e) => setPw((f) => ({ ...f, confirm: e.target.value }))}
-                placeholder="Repeat password" className={inputCls} />
+                placeholder="Repeat password"
+                className="w-full rounded-lg border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition" />
             </div>
           </div>
           <div className="flex justify-end">
             <button type="submit" disabled={pwSaving} className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white rounded-lg transition-colors">
-              {pwSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Lock className="w-3.5 h-3.5" />}
-              Update Password
+              {pwSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Lock className="w-3.5 h-3.5" />} Update Password
             </button>
           </div>
         </form>
-      </Section>
+      </Card>
 
-      {/* Cloudflare R2 Storage */}
-      <Section icon={Cloud} title="Cloudflare R2 Storage">
-        <div className="space-y-4">
-          <div className="rounded-lg border border-slate-200 overflow-hidden">
-            <div className="bg-slate-50 px-4 py-2.5 border-b border-slate-200">
-              <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider">Environment Variables — set in <code className="normal-case font-mono bg-white border border-slate-200 px-1 rounded">/opt/bys/.env</code></p>
-            </div>
-            <div className="divide-y divide-slate-100">
-              {[
-                { key: 'R2_ACCOUNT_ID',       desc: 'Cloudflare Account ID — found in the right sidebar of your Cloudflare dashboard', required: true },
-                { key: 'R2_BUCKET',           desc: 'R2 bucket name (e.g. bys-media)', required: true },
-                { key: 'R2_ACCESS_KEY_ID',    desc: 'R2 API token Access Key ID — create under R2 → Manage API Tokens', required: true },
-                { key: 'R2_SECRET_ACCESS_KEY',desc: 'R2 API token Secret Access Key', required: true },
-                { key: 'R2_PUBLIC_URL',       desc: 'Public bucket URL e.g. https://pub-xxxx.r2.dev or your custom domain', required: true },
-              ].map(({ key, desc, required }) => (
-                <div key={key} className="flex items-start gap-3 px-4 py-3">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <code className="text-xs font-mono bg-slate-100 text-indigo-700 px-1.5 py-0.5 rounded">{key}</code>
-                      {required && <span className="text-xs text-red-500 font-medium">required</span>}
-                    </div>
-                    <p className="text-xs text-slate-500 mt-0.5">{desc}</p>
-                  </div>
-                  <button type="button" onClick={() => navigator.clipboard.writeText(key)}
-                    className="flex-shrink-0 p-1.5 rounded text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors" title="Copy key name">
-                    <Copy className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-xs text-blue-800 space-y-1.5">
-            <p className="font-semibold">Setup steps:</p>
-            <ol className="list-decimal list-inside space-y-1 text-blue-700">
-              <li>Go to Cloudflare Dashboard → R2 → Create bucket (name: <code className="bg-white px-1 rounded">bys-media</code>)</li>
-              <li>Enable public access on the bucket → copy the public URL</li>
-              <li>R2 → Manage API Tokens → Create token with <strong>Object Read & Write</strong> on your bucket</li>
-              <li>Add all 5 vars to <code className="bg-white px-1 rounded">/opt/bys/.env</code> on the VPS</li>
-              <li>Restart the API: <code className="bg-white px-1 rounded">docker compose -f docker-compose.prod.yml up -d --force-recreate api</code></li>
-            </ol>
-          </div>
-
-          <div className="flex gap-2">
+      {/* Cloudflare R2 */}
+      <Card icon={Cloud} title="Cloudflare R2 Storage">
+        <form onSubmit={handleR2Save} className="space-y-4">
+          {r2Err && <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">{r2Err}</p>}
+          {r2Msg && <p className="text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-3 py-2 flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5" />{r2Msg}</p>}
+          <EnvField label="Account ID" envKey="R2_ACCOUNT_ID" value={r2.R2_ACCOUNT_ID} onChange={(v) => setR2((f) => ({ ...f, R2_ACCOUNT_ID: v }))} />
+          <EnvField label="Bucket Name" envKey="R2_BUCKET" value={r2.R2_BUCKET} onChange={(v) => setR2((f) => ({ ...f, R2_BUCKET: v }))} />
+          <EnvField label="Access Key ID" envKey="R2_ACCESS_KEY_ID" value={r2.R2_ACCESS_KEY_ID} onChange={(v) => setR2((f) => ({ ...f, R2_ACCESS_KEY_ID: v }))} secret />
+          <EnvField label="Secret Access Key" envKey="R2_SECRET_ACCESS_KEY" value={r2.R2_SECRET_ACCESS_KEY} onChange={(v) => setR2((f) => ({ ...f, R2_SECRET_ACCESS_KEY: v }))} secret />
+          <EnvField label="Public URL" envKey="R2_PUBLIC_URL" value={r2.R2_PUBLIC_URL} onChange={(v) => setR2((f) => ({ ...f, R2_PUBLIC_URL: v }))} />
+          <div className="flex items-center justify-between pt-1">
             <a href="https://dash.cloudflare.com/?to=/:account/r2" target="_blank" rel="noopener noreferrer"
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-lg text-slate-600 hover:text-indigo-600 hover:border-indigo-300 transition-colors">
+              className="flex items-center gap-1.5 text-xs text-indigo-400 hover:text-indigo-300 transition-colors">
               <ExternalLink className="w-3.5 h-3.5" /> Cloudflare R2 Dashboard
             </a>
-            <a href="https://developers.cloudflare.com/r2/api/s3/" target="_blank" rel="noopener noreferrer"
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-lg text-slate-600 hover:text-indigo-600 hover:border-indigo-300 transition-colors">
-              <ExternalLink className="w-3.5 h-3.5" /> R2 S3 API Docs
-            </a>
+            <button type="submit" disabled={r2Saving} className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white rounded-lg transition-colors">
+              {r2Saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />} Save & Apply
+            </button>
           </div>
-        </div>
-      </Section>
+        </form>
+      </Card>
 
       {/* Payment Gateway */}
-      <Section icon={CreditCard} title="Payment Gateway">
-        <div className="space-y-5">
+      <Card icon={CreditCard} title="Payment Gateway">
+        <form onSubmit={handlePaySave} className="space-y-4">
+          {payErr && <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">{payErr}</p>}
+          {payMsg && <p className="text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-3 py-2 flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5" />{payMsg}</p>}
 
-          {/* Webhook URL */}
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Webhook Endpoint URL</label>
-            <div className="flex items-center gap-2">
-              <input
-                readOnly
-                value={`${process.env.NEXT_PUBLIC_API_URL ?? 'https://bys.beegoo.app/api'}/orders/webhook/mock`}
-                className={`${inputCls} font-mono text-xs`}
-              />
-              <button
-                type="button"
-                onClick={() => navigator.clipboard.writeText(`${process.env.NEXT_PUBLIC_API_URL ?? 'https://bys.beegoo.app/api'}/orders/webhook/mock`)}
-                className="flex-shrink-0 p-2 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-500 hover:text-slate-700 transition-colors"
-                title="Copy"
-              >
-                <Copy className="w-4 h-4" />
-              </button>
-            </div>
-            <p className="text-xs text-slate-400 mt-1">Paste this URL into your payment provider's webhook settings.</p>
-          </div>
-
-          {/* Keys reference table */}
-          <div className="rounded-lg border border-slate-200 overflow-hidden">
-            <div className="bg-slate-50 px-4 py-2.5 border-b border-slate-200">
-              <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider">Environment Variables — set on VPS in <code className="normal-case font-mono bg-white border border-slate-200 px-1 rounded">/opt/bys/.env</code></p>
-            </div>
-            <div className="divide-y divide-slate-100">
-              {[
-                { key: 'MOCK_WEBHOOK_SECRET',  desc: 'HMAC-SHA256 secret used to verify incoming webhook signatures', required: true },
-                { key: 'PAYMENT_PROVIDER',     desc: 'Provider name: mock | hitpay | stripe (default: mock)', required: false },
-                { key: 'HITPAY_API_KEY',       desc: 'HitPay live/test API key (when PAYMENT_PROVIDER=hitpay)', required: false },
-                { key: 'HITPAY_WEBHOOK_SALT',  desc: 'HitPay webhook salt for HMAC verification', required: false },
-                { key: 'STRIPE_SECRET_KEY',    desc: 'Stripe secret key sk_live_… or sk_test_… (when PAYMENT_PROVIDER=stripe)', required: false },
-                { key: 'STRIPE_WEBHOOK_SECRET',desc: 'Stripe webhook signing secret whsec_… from Stripe dashboard', required: false },
-              ].map(({ key, desc, required }) => (
-                <div key={key} className="flex items-start gap-3 px-4 py-3">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <code className="text-xs font-mono bg-slate-100 text-indigo-700 px-1.5 py-0.5 rounded">{key}</code>
-                      {required && <span className="text-xs text-red-500 font-medium">required</span>}
-                    </div>
-                    <p className="text-xs text-slate-500 mt-0.5">{desc}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => navigator.clipboard.writeText(key)}
-                    className="flex-shrink-0 p-1.5 rounded text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
-                    title="Copy key name"
-                  >
-                    <Copy className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              ))}
+            <label className={labelCls}>Webhook URL (read-only)</label>
+            <div className="flex gap-2">
+              <input readOnly value={webhookUrl} className={`${inputCls} text-gray-500`} />
+              <CopyButton value={webhookUrl} />
             </div>
           </div>
 
-          {/* How to apply */}
-          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 text-xs text-amber-800 space-y-2">
-            <p className="font-semibold">How to apply changes on the VPS:</p>
-            <pre className="bg-white border border-amber-200 rounded p-2 text-xs overflow-x-auto whitespace-pre-wrap">{'nano /opt/bys/.env\n# Add/update the keys above, then:\ndocker compose -f docker-compose.prod.yml up -d --force-recreate api'}</pre>
+          <div>
+            <label className={labelCls}>Payment Provider</label>
+            <select value={pay.PAYMENT_PROVIDER} onChange={(e) => setPay((f) => ({ ...f, PAYMENT_PROVIDER: e.target.value }))}
+              className="w-full rounded-lg border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition">
+              <option value="mock">Mock (testing)</option>
+              <option value="hitpay">HitPay</option>
+              <option value="stripe">Stripe</option>
+            </select>
           </div>
 
-          {/* Provider docs links */}
-          <div className="flex flex-wrap gap-2">
-            <a href="https://hitpay.com/docs" target="_blank" rel="noopener noreferrer"
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-lg text-slate-600 hover:text-indigo-600 hover:border-indigo-300 transition-colors">
-              <ExternalLink className="w-3.5 h-3.5" /> HitPay Docs
-            </a>
-            <a href="https://dashboard.stripe.com/webhooks" target="_blank" rel="noopener noreferrer"
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-lg text-slate-600 hover:text-indigo-600 hover:border-indigo-300 transition-colors">
-              <ExternalLink className="w-3.5 h-3.5" /> Stripe Webhooks
-            </a>
-            <a href="https://dashboard.stripe.com/apikeys" target="_blank" rel="noopener noreferrer"
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-lg text-slate-600 hover:text-indigo-600 hover:border-indigo-300 transition-colors">
-              <ExternalLink className="w-3.5 h-3.5" /> Stripe API Keys
-            </a>
+          <EnvField label="Webhook Secret" envKey="MOCK_WEBHOOK_SECRET" value={pay.MOCK_WEBHOOK_SECRET} onChange={(v) => setPay((f) => ({ ...f, MOCK_WEBHOOK_SECRET: v }))} secret />
+
+          {pay.PAYMENT_PROVIDER === 'hitpay' && (
+            <>
+              <EnvField label="HitPay API Key" envKey="HITPAY_API_KEY" value={pay.HITPAY_API_KEY} onChange={(v) => setPay((f) => ({ ...f, HITPAY_API_KEY: v }))} secret />
+              <EnvField label="HitPay Webhook Salt" envKey="HITPAY_WEBHOOK_SALT" value={pay.HITPAY_WEBHOOK_SALT} onChange={(v) => setPay((f) => ({ ...f, HITPAY_WEBHOOK_SALT: v }))} secret />
+            </>
+          )}
+
+          {pay.PAYMENT_PROVIDER === 'stripe' && (
+            <>
+              <EnvField label="Stripe Secret Key" envKey="STRIPE_SECRET_KEY" value={pay.STRIPE_SECRET_KEY} onChange={(v) => setPay((f) => ({ ...f, STRIPE_SECRET_KEY: v }))} secret />
+              <EnvField label="Stripe Webhook Secret" envKey="STRIPE_WEBHOOK_SECRET" value={pay.STRIPE_WEBHOOK_SECRET} onChange={(v) => setPay((f) => ({ ...f, STRIPE_WEBHOOK_SECRET: v }))} secret />
+            </>
+          )}
+
+          <div className="flex items-center justify-between pt-1">
+            <div className="flex gap-2">
+              <a href="https://hitpay.com/docs" target="_blank" rel="noopener noreferrer" className="text-xs text-indigo-400 hover:text-indigo-300 flex items-center gap-1"><ExternalLink className="w-3 h-3" /> HitPay</a>
+              <a href="https://dashboard.stripe.com/apikeys" target="_blank" rel="noopener noreferrer" className="text-xs text-indigo-400 hover:text-indigo-300 flex items-center gap-1"><ExternalLink className="w-3 h-3" /> Stripe</a>
+            </div>
+            <button type="submit" disabled={paySaving} className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white rounded-lg transition-colors">
+              {paySaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />} Save & Apply
+            </button>
           </div>
-        </div>
-      </Section>
+        </form>
+      </Card>
 
       {/* Platform config */}
-      <Section icon={Settings} title="Platform Configuration">
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Currency</label>
-              <input value="Philippine Peso (₱ PHP)" disabled className={`${inputCls} opacity-60 cursor-not-allowed`} />
-              <p className="text-xs text-slate-400 mt-1">Set via <code className="bg-slate-100 px-1 rounded">CURRENCY</code> env var on the server.</p>
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Locale</label>
-              <input value="en-PH" disabled className={`${inputCls} opacity-60 cursor-not-allowed`} />
-            </div>
+      <Card icon={Settings} title="Platform Configuration">
+        <div className="space-y-3 text-xs text-gray-400">
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              { label: 'Currency', value: 'PHP (₱)' },
+              { label: 'Locale', value: 'en-PH' },
+              { label: 'API URL', value: process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api' },
+              { label: 'Environment', value: process.env.NODE_ENV ?? 'production' },
+            ].map(({ label, value }) => (
+              <div key={label} className="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2.5">
+                <p className="text-gray-500 text-xs mb-0.5">{label}</p>
+                <p className="text-white text-xs font-mono truncate">{value}</p>
+              </div>
+            ))}
           </div>
-          <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 text-xs text-slate-500 space-y-1">
-            <p className="font-medium text-slate-700 mb-2">Environment Variables (set on VPS)</p>
-            <p><code className="bg-white border border-slate-200 px-1.5 py-0.5 rounded">CURRENCY=PHP</code> — platform currency</p>
-            <p><code className="bg-white border border-slate-200 px-1.5 py-0.5 rounded">NEXT_PUBLIC_API_URL</code> — API base URL</p>
-            <p><code className="bg-white border border-slate-200 px-1.5 py-0.5 rounded">JWT_SECRET</code> — JWT signing secret</p>
-            <p className="pt-1 text-slate-400">Manage raffle slots & pricing in the <strong className="text-slate-600">Raffles</strong> section.</p>
-          </div>
+          <p className="text-gray-600 text-xs">To change platform-level env vars, edit <code className="text-gray-400">/opt/bys/.env</code> on the VPS and rebuild.</p>
         </div>
-      </Section>
+      </Card>
     </div>
   );
 }

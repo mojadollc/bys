@@ -8,8 +8,10 @@ interface SlotGridProps {
   cells: SlotCell[];
   loading: boolean;
   onSelectSlot: (n: number) => void;
-  disabled: boolean;       // true when user has an active reservation already
+  onPayNow: (n: number) => void;
+  disabled: boolean;
   mySlotNumber?: number;
+  ticketPrice: number;
 }
 
 const LEGEND = [
@@ -19,7 +21,7 @@ const LEGEND = [
   { state: 'MINE',      dot: 'bg-brand-500 animate-pulse', label: 'Your slot' },
 ];
 
-export function SlotGrid({ cells, loading, onSelectSlot, disabled, mySlotNumber }: SlotGridProps) {
+export function SlotGrid({ cells, loading, onSelectSlot, onPayNow, disabled, mySlotNumber, ticketPrice }: SlotGridProps) {
   // Compute summary counts
   const counts = useMemo(() => ({
     available:  cells.filter((c) => c.state === 'AVAILABLE').length,
@@ -72,7 +74,9 @@ export function SlotGrid({ cells, loading, onSelectSlot, disabled, mySlotNumber 
             key={cell.slotNumber}
             cell={cell}
             onClick={onSelectSlot}
+            onPayNow={onPayNow}
             disabled={disabled && cell.state !== 'MINE'}
+            ticketPrice={ticketPrice}
           />
         ))}
       </div>

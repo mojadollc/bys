@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Clock, CheckCircle2, XCircle, Ticket, Lock, AlertTriangle, ShoppingBag } from 'lucide-react';
 import type { SlotReservation } from '@bys/types';
 import { Button } from '@/components/ui/Button';
@@ -14,6 +14,8 @@ interface ReservationPanelProps {
   onRelease: () => Promise<void>;
   isAuthenticated: boolean;
   onLoginPrompt: () => void;
+  autoTriggerPay?: boolean;
+  onPayTriggered?: () => void;
 }
 
 function formatSeconds(s: number): string {
@@ -35,11 +37,21 @@ function formatPrice(amount: number) {
 export function ReservationPanel({
   reservation, secondsLeft, ticketPrice,
   onConfirm, onRelease, isAuthenticated, onLoginPrompt,
+  autoTriggerPay, onPayTriggered,
 }: ReservationPanelProps) {
   const [confirmLoading, setConfirmLoading] = useState(false);
   const [releaseLoading, setReleaseLoading] = useState(false);
   const [actionError, setActionError]       = useState('');
   const [orderId, setOrderId]               = useState<string | null>(null);
+
+  // Auto-trigger payment when user clicks "Pay Now" from the floating popup
+  useEffect(() => {
+    if (autoTriggerPay && reservation?.state === 'RESERVED' && !confirmLoading) {
+      handleConfirm();
+      onPayTriggered?.();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoTriggerPay, reservation?.state]);
 
   async function handleConfirm() {
     if (!reservation) return;
@@ -49,10 +61,10 @@ export function ReservationPanel({
       const idempotencyKey = `${reservation.raffleId}-${reservation.slotNumber}-${Date.now()}`;
       const order = await authApi.createOrder(reservation.raffleId, reservation.slotNumber, idempotencyKey);
       setOrderId(order.id);
-      // Payment success confirms the slot server-side — just refresh state
       await onConfirm();
     } catch (e: unknown) {
-      setActionError(e instanceof Error ? e.message : 'Failed');
+      const msg = e instanceof Error ? e.message : 'Payment failed';
+      setActionError(msg);
     } finally {
       setConfirmLoading(false);
     }
@@ -89,7 +101,7 @@ export function ReservationPanel({
           <h3 className="text-white font-bold">Choose a Slot</h3>
         </div>
         <p className="text-dark-100 text-sm">
-          Click any <span className="text-white font-medium">available</span> slot in the grid to reserve it for 5 minutes.
+          Click any <span className="text-white font-medium">available</span> slot — a popup will let you pay instantly.
         </p>
         <div className="bg-dark-700 border border-dark-500 rounded-xl p-4 space-y-2 text-sm">
           <div className="flex justify-between text-dark-100">
@@ -129,9 +141,7 @@ export function ReservationPanel({
             Order <span className="font-mono text-white ml-1">{orderId.slice(0, 8)}…</span>
           </div>
         )}
-        <p className="text-dark-400 text-xs text-center">
-          Good luck in the draw! 🎉
-        </p>
+        <p className="text-dark-400 text-xs text-center">Good luck in the draw! 🎉</p>
       </div>
     );
   }

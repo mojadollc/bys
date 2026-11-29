@@ -1,6 +1,6 @@
 import {
   Injectable, NotFoundException, BadRequestException,
-  ConflictException, ForbiddenException, Logger, Inject,
+  ForbiddenException, Logger, Inject,
 } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../common/prisma.service';
@@ -50,7 +50,13 @@ export class OrderService {
     const dupOrder = await this.prisma.order.findFirst({
       where: { raffleId: dto.raffleId, slotNumber: dto.slotNumber, status: { in: ['PENDING', 'PAID'] } },
     });
-    if (dupOrder) throw new ConflictException('An order already exists for this slot');
+    if (dupOrder) {
+      // Return existing order instead of throwing — idempotent behaviour
+      return this.prisma.order.findUnique({
+        where: { id: dupOrder.id },
+        include: { paymentAttempts: true },
+      });
+    }
 
     const raffle = await this.prisma.raffle.findUnique({
       where: { id: dto.raffleId },

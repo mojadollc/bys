@@ -2,33 +2,38 @@ import type { Metadata } from 'next';
 import { Section, SectionHeader } from '@/components/ui/Section';
 import { VehicleCard } from '@/components/sections/VehicleCard';
 import { VehicleFilters } from '@/components/sections/VehicleFilters';
-import { VEHICLES } from '@/lib/data/vehicles';
+import { api } from '@/lib/api';
+import type { ApiVehicle } from '@/lib/types/api';
 
 export const metadata: Metadata = { title: 'Prize Vehicles' };
 
-export default function VehiclesPage({
+async function getVehicles(): Promise<ApiVehicle[]> {
+  try { return await api.get<ApiVehicle[]>('/vehicles'); }
+  catch { return []; }
+}
+
+export default async function VehiclesPage({
   searchParams,
 }: {
   searchParams: { category?: string; condition?: string };
 }) {
+  const vehicles = await getVehicles();
   const category = searchParams.category?.toUpperCase();
   const condition = searchParams.condition?.toUpperCase();
 
-  const filtered = VEHICLES.filter((v) => {
-    if (category && category !== 'ALL' && v.category !== category) return false;
+  const filtered = vehicles.filter((v) => {
     if (condition && v.condition !== condition) return false;
     return true;
   });
 
   return (
     <>
-      {/* Page header */}
       <div className="bg-hero-gradient pt-[var(--nav-height)]">
         <div className="container-bys py-16">
           <SectionHeader
             eyebrow="Prize Vehicles"
             title={<>Every Car. <span className="gradient-text">One Ticket Away.</span></>}
-            subtitle={`${VEHICLES.length} extraordinary vehicles available as raffle prizes. Browse by category or condition.`}
+            subtitle={`${vehicles.length} extraordinary vehicles available as raffle prizes.`}
           />
         </div>
       </div>

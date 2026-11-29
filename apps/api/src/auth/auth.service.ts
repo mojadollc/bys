@@ -174,8 +174,8 @@ export class AuthService {
   // ── Firebase OTP — Email ────────────────────────────────────────────────────
 
   async verifyFirebaseEmail(userId: string, dto: FirebaseVerifyEmailDto) {
-    const decoded = await this.firebase.verifyIdToken(dto.idToken).catch(() => {
-      throw new BadRequestException('Invalid Firebase token');
+    const decoded = await this.firebase.verifyIdToken(dto.idToken).catch((err) => {
+      throw new BadRequestException(`Invalid Firebase token: ${err?.message ?? err}`);
     });
     if (!decoded.email_verified) throw new BadRequestException('Email not verified in Firebase token');
 

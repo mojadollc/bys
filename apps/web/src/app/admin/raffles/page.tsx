@@ -52,7 +52,7 @@ export default function AdminRafflesPage() {
   function closeModal() { setModal({ open: false, editing: null }); setError(''); }
 
   function field(key: keyof typeof EMPTY) {
-    return (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    return (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
       const val = (key === 'ticketPrice' || key === 'maxTickets') ? Number(e.target.value) : e.target.value;
       setForm((f) => ({ ...f, [key]: val }));
     };

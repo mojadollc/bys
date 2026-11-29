@@ -17,20 +17,21 @@ export class RaffleService {
   }
 
   create(dto: CreateRaffleDto) {
-    const { status, drawDate, mechanics, ...rest } = dto;
+    const { status, drawDate, mechanics, prizes, ...rest } = dto;
     return this.prisma.raffle.create({
       data: {
         ...rest,
         drawDate: new Date(drawDate),
         ...(status && { status: status as never }),
         mechanics: (mechanics ?? []) as never,
+        prizes: (prizes ?? []) as never,
       },
     });
   }
 
   async update(id: string, dto: UpdateRaffleDto) {
     await this.findOne(id);
-    const { status, drawDate, mechanics, ...rest } = dto;
+    const { status, drawDate, mechanics, prizes, ...rest } = dto;
     return this.prisma.raffle.update({
       where: { id },
       data: {
@@ -38,6 +39,7 @@ export class RaffleService {
         ...(drawDate && { drawDate: new Date(drawDate) }),
         ...(status && { status: status as never }),
         ...(mechanics !== undefined && { mechanics: mechanics as never }),
+        ...(prizes !== undefined && { prizes: prizes as never }),
       },
     });
   }

@@ -1,4 +1,4 @@
-import { IsString, IsNumber, IsDateString, IsPositive, Min, IsOptional, IsArray } from 'class-validator';
+import { IsString, IsNumber, IsDateString, IsPositive, Min, IsOptional, IsArray, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 
@@ -6,6 +6,13 @@ export class RaffleMechanicItemDto {
   @ApiProperty() @IsString() step!: string;
   @ApiProperty() @IsString() title!: string;
   @ApiProperty() @IsString() description!: string;
+}
+
+export class RafflePrizeDto {
+  @ApiProperty({ enum: ['grand', '1st', '2nd', '3rd', 'consolation'] }) @IsString() tier!: string;
+  @ApiProperty() @IsString() label!: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() description?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() imageUrl?: string;
 }
 
 export class CreateRaffleDto {
@@ -17,6 +24,7 @@ export class CreateRaffleDto {
   @ApiProperty() @IsDateString() drawDate!: string;
   @ApiPropertyOptional() @IsOptional() @IsString() status?: string;
   @ApiPropertyOptional() @IsOptional() @IsArray() mechanics?: RaffleMechanicItemDto[];
+  @ApiPropertyOptional() @IsOptional() @IsArray() prizes?: RafflePrizeDto[];
 }
 
 export class UpdateRaffleDto extends PartialType(CreateRaffleDto) {}

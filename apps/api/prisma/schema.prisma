@@ -204,6 +204,7 @@ model Raffle {
   status           RaffleStatus @default(DRAFT)
   drawDate         DateTime
   mechanics        Json         @default("[]")
+  prizes           Json         @default("[]")
   tickets          Ticket[]
   slotReservations SlotReservation[]
   orders           Order[]

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowLeft, Shield, Trophy, Users } from 'lucide-react';
+import { ArrowLeft, Shield, Trophy, Users, Medal } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { Raffle } from '@bys/types';
 import type { ApiVehicle } from '@/lib/types/api';
@@ -73,6 +73,54 @@ export default async function RaffleDetailPage({ params }: { params: { id: strin
                 <h1 className="text-3xl font-black text-white mb-2">{raffle.title}</h1>
                 <p className="text-dark-100 leading-relaxed">{raffle.description}</p>
               </div>
+
+              {/* Prizes section */}
+              {raffle.prizes?.length > 0 && (
+                <div className="bg-dark-800 border border-dark-500 rounded-2xl p-5">
+                  <h3 className="text-white font-bold mb-4 flex items-center gap-2">
+                    <Trophy className="w-4 h-4 text-yellow-400" /> Prizes
+                  </h3>
+                  <div className="space-y-3">
+                    {raffle.prizes.map((prize, i) => {
+                      const tierStyle: Record<string, string> = {
+                        grand: 'border-yellow-500/40 bg-yellow-500/5',
+                        '1st': 'border-slate-400/30 bg-slate-400/5',
+                        '2nd': 'border-amber-600/30 bg-amber-600/5',
+                        '3rd': 'border-slate-500/20 bg-slate-500/5',
+                        consolation: 'border-dark-500 bg-dark-700',
+                      };
+                      const tierLabel: Record<string, string> = {
+                        grand: 'Grand Prize', '1st': '1st Prize', '2nd': '2nd Prize',
+                        '3rd': '3rd Prize', consolation: 'Consolation',
+                      };
+                      const tierColor: Record<string, string> = {
+                        grand: 'text-yellow-400', '1st': 'text-slate-300',
+                        '2nd': 'text-amber-500', '3rd': 'text-slate-400', consolation: 'text-dark-200',
+                      };
+                      return (
+                        <div key={i} className={`flex items-center gap-4 rounded-xl border p-3 ${tierStyle[prize.tier] ?? 'border-dark-500 bg-dark-700'}`}>
+                          {prize.imageUrl ? (
+                            <div className="relative w-14 h-10 rounded-lg overflow-hidden bg-dark-700 flex-shrink-0">
+                              <Image src={prize.imageUrl} alt={prize.label} fill className="object-cover" unoptimized />
+                            </div>
+                          ) : (
+                            <div className="w-10 h-10 rounded-lg bg-dark-700 flex items-center justify-center flex-shrink-0">
+                              <Medal className={`w-5 h-5 ${tierColor[prize.tier] ?? 'text-dark-200'}`} />
+                            </div>
+                          )}
+                          <div className="flex-1 min-w-0">
+                            <p className={`text-xs font-bold uppercase tracking-wider ${tierColor[prize.tier] ?? 'text-dark-200'}`}>
+                              {tierLabel[prize.tier] ?? prize.tier}
+                            </p>
+                            <p className="text-white font-semibold text-sm truncate">{prize.label}</p>
+                            {prize.description && <p className="text-dark-200 text-xs truncate">{prize.description}</p>}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               {vehicle && (
                 <div className="bg-dark-800 border border-dark-500 rounded-2xl p-5">

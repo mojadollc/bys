@@ -8,6 +8,13 @@ export interface RaffleMechanic {
   description: string;
 }
 
+export interface RafflePrize {
+  tier: 'grand' | '1st' | '2nd' | '3rd' | 'consolation';
+  label: string;
+  description?: string;
+  imageUrl?: string;
+}
+
 export interface Raffle {
   id: string;
   title: string;
@@ -19,6 +26,7 @@ export interface Raffle {
   status: RaffleStatus;
   drawDate: string;
   mechanics: RaffleMechanic[];
+  prizes: RafflePrize[];
   createdAt: string;
   updatedAt: string;
 }

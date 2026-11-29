@@ -115,15 +115,15 @@ export const FAQS: FaqItem[] = [
 export const FAQ_CATEGORIES = [...new Set(FAQS.map((f) => f.category))];
 
 export const TESTIMONIALS: Testimonial[] = [
-  { id: 't1', name: 'Rodel Santos', location: 'Quezon City, Metro Manila', avatar: 'https://i.pravatar.cc/80?img=11', rating: 5, text: 'Hindi ako makapaniwala nang matawagan ako. Bumili lang ako ng 3 slots at nanalo ng Toyota Fortuner! Ang bilis ng proseso — na-deliver sa amin ang sasakyan within 3 weeks.', vehicle: 'Toyota Fortuner LTD', date: '2024-11-15' },
-  { id: 't2', name: 'Maria Cristina Reyes', location: 'Cebu City, Cebu', avatar: 'https://i.pravatar.cc/80?img=5', rating: 5, text: 'Napanood ko ang live draw sa Facebook at nakita ko ang aking slot number. Agad na tumawag ang BYS team. Transparent talaga ang proseso — sobrang legit!', vehicle: 'Honda CR-V Turbo', date: '2024-10-03' },
-  { id: 't3', name: 'Jun Dela Cruz', location: 'Davao City, Davao del Sur', avatar: 'https://i.pravatar.cc/80?img=15', rating: 5, text: 'Sumali na ako ng 4 beses at nanalo sa ika-2 pagkakataon. Madaling gamitin ang platform, patas ang draw, at napakagaling ng customer service. Highly recommend sa lahat!', vehicle: 'Mitsubishi Montero Sport', date: '2024-09-20' },
-  { id: 't4', name: 'Ana Liza Bautista', location: 'Iloilo City, Iloilo', avatar: 'https://i.pravatar.cc/80?img=9', rating: 5, text: 'Nag-alala ako sa delivery dahil malayo kami sa Manila pero inasikaso ng BYS lahat — registration, insurance, at delivery sa aming bahay. Walang dagdag na bayad!', vehicle: 'Ford Ranger Wildtrak', date: '2024-08-14' },
+  { id: 't1', name: 'Rodel Santos', location: 'Quezon City, Metro Manila', avatar: 'https://i.pravatar.cc/80?img=11', rating: 5, text: "I couldn't believe it when they called me. I only bought 3 slots and won a Toyota Fortuner! The process was so fast — the vehicle was delivered to us within 3 weeks.", vehicle: 'Toyota Fortuner LTD', date: '2024-11-15' },
+  { id: 't2', name: 'Maria Cristina Reyes', location: 'Cebu City, Cebu', avatar: 'https://i.pravatar.cc/80?img=5', rating: 5, text: 'I watched the live draw on Facebook and saw my slot number come up. The BYS team called right away. The whole process is so transparent — completely legit!', vehicle: 'Honda CR-V Turbo', date: '2024-10-03' },
+  { id: 't3', name: 'Jun Dela Cruz', location: 'Davao City, Davao del Sur', avatar: 'https://i.pravatar.cc/80?img=15', rating: 5, text: "I've joined 4 times and won on my 2nd try. The platform is easy to use, the draw is fair, and the customer service is excellent. Highly recommend to everyone!", vehicle: 'Mitsubishi Montero Sport', date: '2024-09-20' },
+  { id: 't4', name: 'Ana Liza Bautista', location: 'Iloilo City, Iloilo', avatar: 'https://i.pravatar.cc/80?img=9', rating: 5, text: 'I was worried about delivery since we are far from Manila but BYS handled everything — registration, insurance, and delivery right to our door. No extra charges!', vehicle: 'Ford Ranger Wildtrak', date: '2024-08-14' },
 ];
 
 export const TRUST_STATS: TrustStat[] = [
-  { label: 'Masasayang Panalo', value: '2,400+', icon: '🏆' },
-  { label: 'Kabuuang Premyo', value: '₱2.4B+', icon: '🚗' },
-  { label: 'Aktibong Miyembro', value: '180,000+', icon: '👥' },
-  { label: 'Probinsyang Naabot', value: '62', icon: '🇵🇭' },
+  { label: 'Happy Winners', value: '2,400+', icon: '🏆' },
+  { label: 'Total Prize Value', value: '₱2.4B+', icon: '🚗' },
+  { label: 'Active Members', value: '180,000+', icon: '👥' },
+  { label: 'Provinces Reached', value: '62', icon: '🇵🇭' },
 ];

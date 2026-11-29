@@ -273,8 +273,8 @@ export default async function HomePage() {
         <div className="container-bys">
           <div className="text-center mb-14">
             <p className="text-brand-500 text-xs font-bold uppercase tracking-[0.2em] mb-3">Real Winners</p>
-            <h2 className="text-4xl font-black text-white">Mga Tunay na Panalo</h2>
-            <p className="text-dark-200 mt-3">Bawat raffle ay may nagwawagi. Ito ang ilan sa kanila.</p>
+            <h2 className="text-4xl font-black text-white">Every Raffle Has a Winner</h2>
+            <p className="text-dark-200 mt-3">Here are some of theirs.</p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -303,9 +303,8 @@ export default async function HomePage() {
       {/* ── TRUST STRIP ──────────────────────────────────────────────────── */}
       <section className="bg-dark-800 border-y border-dark-500 py-14">
         <div className="container-bys">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {[
-              { icon: Shield,       title: 'DTI & PCSO Compliant',    desc: 'Fully registered and operating within Philippine law. All raffle activities are compliant with PCSO regulations.' },
               { icon: Trophy,       title: '100% Winner Guarantee',   desc: 'Every raffle has a winner — guaranteed. If cancelled, every slot holder receives a full refund within 5 business days.' },
               { icon: CheckCircle2, title: 'Live & Verifiable Draws', desc: 'Every draw is streamed live on Facebook & YouTube. SHA-256 hash published before every draw for independent verification.' },
             ].map(({ icon: Icon, title, desc }) => (
@@ -329,20 +328,20 @@ export default async function HomePage() {
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-brand-500/5 rounded-full blur-3xl" />
 
         <div className="relative container-bys text-center">
-          <p className="text-brand-500 text-xs font-bold uppercase tracking-[0.2em] mb-4">Handa Ka Na Ba?</p>
+          <p className="text-brand-500 text-xs font-bold uppercase tracking-[0.2em] mb-4">Ready to Win?</p>
           <h2 className="text-5xl md:text-6xl font-black text-white mb-5 leading-tight">
-            Isang Slot Lang.<br />
-            <span className="gradient-text">Isang Panalo.</span>
+            One Slot.<br />
+            <span className="gradient-text">One Winner.</span>
           </h2>
           <p className="text-dark-200 text-xl mb-10 max-w-lg mx-auto">
-            Ang iyong dream car ay naghihintay. Pumili ng slot ngayon at maging susunod na nagwawagi.
+            Your dream car is waiting. Pick a slot today and be the next winner.
           </p>
           <div className="flex flex-wrap gap-4 justify-center">
             <Link href="/raffles" className="btn-primary text-lg px-10 py-4 shadow-[0_0_60px_-10px_rgba(249,115,22,0.5)]">
-              <Zap className="w-5 h-5" /> Pumili ng Slot
+              <Zap className="w-5 h-5" /> Pick a Slot
             </Link>
             <Link href="/trust" className="btn-secondary text-lg px-10 py-4">
-              <Shield className="w-5 h-5" /> Bakit BYS?
+              <Shield className="w-5 h-5" /> Why BYS?
             </Link>
           </div>
         </div>

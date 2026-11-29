@@ -8,9 +8,9 @@ import { AdminGuard } from '../auth/roles.guard';
 import { AuthGuard } from '@nestjs/passport';
 
 function auditCtx(req: Request) {
-  const user = req.user as { userId: string };
+  const user = req.user as { id: string };
   const ip = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ?? req.ip ?? '';
-  return { adminId: user.userId, ipAddress: ip };
+  return { adminId: user.id, ipAddress: ip };
 }
 
 // ── Public Arena endpoints ────────────────────────────────────────────────────
@@ -66,17 +66,17 @@ export class ArenaUserController {
       notes?: string;
     },
   ) {
-    const user = req.user as { userId: string };
+    const user = req.user as { id: string };
     return this.arena.submitClaim(
-      body.drawId, user.userId, body.fullName,
+      body.drawId, user.id, body.fullName,
       body.contactEmail, body.contactPhone, body.idDocRef, body.notes,
     );
   }
 
   @Get('claims/mine')
   getMyClaim(@Req() req: Request) {
-    const user = req.user as { userId: string };
-    return this.arena.getMyClaim(user.userId);
+    const user = req.user as { id: string };
+    return this.arena.getMyClaim(user.id);
   }
 }
 
@@ -99,6 +99,9 @@ export class ArenaAdminController {
       new Date(body.scheduledAt), body.youtubeVideoId, auditCtx(req),
     );
   }
+
+  @Get('events')
+  listEvents() { return this.arena.listEvents(); }
 
   @Patch('events/:id')
   updateEvent(@Req() req: Request, @Param('id') id: string, @Body() body: object) {

@@ -71,6 +71,9 @@ export const adminApi = {
 
   // ── Arena admin ───────────────────────────────────────────────────────────────────
 
+  listDrawEvents: () =>
+    adminFetch<AdminDrawEvent[]>('/admin/arena/events'),
+
   createDrawEvent: (data: { raffleId: string; title: string; description?: string; scheduledAt: string; youtubeVideoId?: string }) =>
     adminFetch<AdminDrawEvent>('/admin/arena/events', { method: 'POST', body: JSON.stringify(data) }),
 

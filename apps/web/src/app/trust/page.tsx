@@ -22,18 +22,6 @@ async function getWinnerStories() {
 
 const TRUST_PILLARS = [
   {
-    icon: Shield,
-    title: 'Licensed & Registered',
-    desc: 'BYS operates as a duly registered business in the Philippines. All raffle activities comply with PCSO regulations and applicable Philippine laws governing prize competitions.',
-    points: [
-      'DTI / SEC registered business',
-      'PCSO-compliant raffle mechanics',
-      'BIR-registered for tax compliance',
-      'Annual regulatory review',
-      'Philippine Data Privacy Act compliant',
-    ],
-  },
-  {
     icon: Eye,
     title: 'Live & Transparent Draws',
     desc: 'Every draw is conducted live on Facebook and YouTube. The full ticket list, draw method, and winner details are published publicly after every draw — no exceptions.',

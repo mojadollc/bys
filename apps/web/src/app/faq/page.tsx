@@ -43,10 +43,10 @@ export default function FaqPage() {
         <div className="container-bys py-16">
           <p className="text-brand-500 font-semibold text-xs uppercase tracking-[0.2em] mb-3">FAQ</p>
           <h1 className="text-5xl font-black text-white mb-4">
-            Mga Madalas na <span className="gradient-text">Tanong</span>
+            Frequently Asked <span className="gradient-text">Questions</span>
           </h1>
           <p className="text-dark-100 text-xl max-w-xl mb-8">
-            Lahat ng kailangan mong malaman tungkol sa BYS raffles, payments, at pagwawagi.
+            Everything you need to know about BYS raffles, payments, and winning.
           </p>
 
           {/* Search */}
@@ -54,7 +54,7 @@ export default function FaqPage() {
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-dark-300" />
             <input
               type="text"
-              placeholder="Maghanap ng tanong..."
+              placeholder="Search questions..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="input pl-11 w-full"
@@ -90,8 +90,8 @@ export default function FaqPage() {
           <div className="lg:col-span-3 space-y-3">
             {filtered.length === 0 ? (
               <div className="text-center py-16 text-dark-300">
-                <p className="text-lg">Walang nahanap na tanong.</p>
-                <button onClick={() => { setSearch(''); setActiveCategory('All'); }} className="text-brand-400 text-sm mt-2 hover:underline">I-clear ang filter</button>
+                <p className="text-lg">No questions found.</p>
+                <button onClick={() => { setSearch(''); setActiveCategory('All'); }} className="text-brand-400 text-sm mt-2 hover:underline">Clear filters</button>
               </div>
             ) : (
               filtered.map((faq) => (

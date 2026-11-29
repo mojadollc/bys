@@ -115,7 +115,6 @@ export default async function HomePage() {
 
             <div className="flex flex-wrap gap-5 text-sm text-dark-200">
               {[
-                { icon: Shield, text: 'DTI / PCSO Compliant' },
                 { icon: Trophy, text: 'Live Verified Draws' },
                 { icon: Users,  text: '180,000+ Members' },
               ].map(({ icon: Icon, text }) => (

@@ -1,12 +1,14 @@
 import { Injectable, OnModuleInit, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { initializeApp, getApps, deleteApp, cert, type App } from 'firebase-admin/app';
+import { initializeApp, getApps, deleteApp, cert } from 'firebase-admin/app';
 import { getAuth, type DecodedIdToken } from 'firebase-admin/auth';
+
+const APP_NAME = 'bys-admin';
 
 @Injectable()
 export class FirebaseService implements OnModuleInit {
   private readonly logger = new Logger(FirebaseService.name);
-  private app: App | null = null;
+  private ready = false;
 
   constructor(private config: ConfigService) {}
 
@@ -17,35 +19,37 @@ export class FirebaseService implements OnModuleInit {
   async tryInit() {
     const projectId   = process.env['FIREBASE_PROJECT_ID'];
     const clientEmail = process.env['FIREBASE_CLIENT_EMAIL'];
-    // Support both real newlines and escaped \n from .env file
     const privateKey  = process.env['FIREBASE_PRIVATE_KEY']
       ?.replace(/\\n/g, '\n')
-      .replace(/^"|"$/g, ''); // strip surrounding quotes if dotenv didn't
+      .replace(/^"|"$/g, '');
 
     if (!projectId || !clientEmail || !privateKey) {
       this.logger.warn('Firebase Admin not configured — OTP verification disabled');
-      this.app = null;
+      this.ready = false;
       return;
     }
 
-    // Delete existing app so we can re-initialise with new credentials
-    const existing = getApps();
-    if (existing.length) {
-      try { await deleteApp(existing[0]!); } catch { /* already deleted */ }
+    // Delete named app if it already exists so we can re-init with fresh creds
+    const existing = getApps().find((a) => a.name === APP_NAME);
+    if (existing) {
+      try { await deleteApp(existing); } catch { /* ignore */ }
     }
 
     try {
-      this.app = initializeApp({ credential: cert({ projectId, clientEmail, privateKey }) });
+      initializeApp({ credential: cert({ projectId, clientEmail, privateKey }) }, APP_NAME);
+      this.ready = true;
       this.logger.log(`Firebase Admin initialised (project: ${projectId})`);
     } catch (err) {
       this.logger.error(`Firebase Admin init failed: ${err}`);
-      this.app = null;
+      this.ready = false;
       throw err;
     }
   }
 
   async verifyIdToken(idToken: string): Promise<DecodedIdToken> {
-    if (!this.app) throw new Error('Firebase Admin not initialised');
-    return getAuth(this.app).verifyIdToken(idToken);
+    if (!this.ready) throw new Error('Firebase Admin not initialised');
+    const app = getApps().find((a) => a.name === APP_NAME);
+    if (!app) throw new Error('Firebase app not found');
+    return getAuth(app).verifyIdToken(idToken);
   }
 }

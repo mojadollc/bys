@@ -55,6 +55,8 @@
     --bys-text: #f5f5f5;
     --bys-muted: #888888;
     --nav-height: 72px;
+    /* Mobile bottom nav height + safe area */
+    --mobile-nav-height: calc(4rem + env(safe-area-inset-bottom));
   }
 
   * {
@@ -259,9 +261,37 @@
   font-size: 0.7rem;
 }
 
-/* Push page content up so ticker doesn't overlap footer */
+/* Push page content up so ticker doesn't overlap footer.
+   On mobile the bottom nav adds extra space via the main padding in RootShell. */
 body {
   padding-bottom: 2.75rem;
+}
+
+/* ── PWA / TWA safe-area support ───────────────────────────────────────── */
+
+/* Ensure content never hides behind notch/home indicator */
+@supports (padding: env(safe-area-inset-bottom)) {
+  .xmas-ticker-wrap {
+    /* Ticker sits above the mobile nav on small screens */
+    bottom: var(--mobile-nav-height);
+  }
+
+  @media (min-width: 768px) {
+    .xmas-ticker-wrap {
+      bottom: 0;
+    }
+  }
+}
+
+/* Prevent double-tap zoom on slot grid buttons (TWA / mobile) */
+.slot-grid-area button {
+  touch-action: manipulation;
+}
+
+/* Smooth momentum scrolling for slot grid on iOS */
+.slot-scroll {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
 
 /* ── Hero slot price blinking bulbs ───────────────────────────────────── */

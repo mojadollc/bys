@@ -2,6 +2,7 @@
 import { usePathname } from 'next/navigation';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
+import { MobileNav } from './MobileNav';
 import { Zap, Star, Trophy, Flame } from 'lucide-react';
 
 const STRIP_ITEMS = [
@@ -46,8 +47,10 @@ export function RootShell({ children }: { children: React.ReactNode }) {
     <>
       <Navbar />
       <PromoStrip />
-      <main>{children}</main>
+      {/* pb-[calc(4rem+env(safe-area-inset-bottom))] reserves space for MobileNav on mobile */}
+      <main className="pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">{children}</main>
       <Footer />
+      <MobileNav />
     </>
   );
 }

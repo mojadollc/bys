@@ -1,6 +1,6 @@
 {
   "packageId": "com.bys.raffle",
-  "host": "bys.com",
+  "host": "bys.beegoo.app",
   "name": "BYS Raffle",
   "launcherName": "BYS Raffle",
   "display": "standalone",
@@ -8,31 +8,43 @@
   "themeColor": "#f97316",
   "navigationColor": "#0a0a0a",
   "navigationColorDark": "#0a0a0a",
-  "navigationDividerColor": "#222222",
-  "navigationDividerColorDark": "#222222",
+  "navigationDividerColor": "#1a1a1a",
+  "navigationDividerColorDark": "#1a1a1a",
   "backgroundColor": "#0a0a0a",
   "enableNotifications": true,
   "startUrl": "/?source=twa",
-  "iconUrl": "https://bys.com/icons/icon-512.png",
-  "maskableIconUrl": "https://bys.com/icons/icon-512.png",
-  "monochromeIconUrl": "https://bys.com/icons/icon-512.png",
+  "iconUrl": "https://bys.beegoo.app/icons/icon-512.png",
+  "maskableIconUrl": "https://bys.beegoo.app/icons/icon-512.png",
+  "monochromeIconUrl": "https://bys.beegoo.app/icons/icon-512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
     "path": "./android.keystore",
     "alias": "bys-raffle"
   },
-  "appVersionCode": 1,
-  "appVersionName": "1.0.0",
+  "appVersionCode": 2,
+  "appVersionName": "1.1.0",
   "shortcuts": [
     {
       "name": "Browse Raffles",
       "shortName": "Raffles",
       "url": "/raffles?source=shortcut",
-      "icons": [{ "src": "https://bys.com/icons/icon-96.png", "sizes": "96x96" }]
+      "icons": [{ "src": "https://bys.beegoo.app/icons/icon-96.png", "sizes": "96x96" }]
+    },
+    {
+      "name": "My Tickets",
+      "shortName": "Tickets",
+      "url": "/dashboard?source=shortcut",
+      "icons": [{ "src": "https://bys.beegoo.app/icons/icon-96.png", "sizes": "96x96" }]
+    },
+    {
+      "name": "Live Arena",
+      "shortName": "Arena",
+      "url": "/arena?source=shortcut",
+      "icons": [{ "src": "https://bys.beegoo.app/icons/icon-96.png", "sizes": "96x96" }]
     }
   ],
   "generatorApp": "bubblewrap-cli",
-  "webManifestUrl": "https://bys.com/manifest.webmanifest",
+  "webManifestUrl": "https://bys.beegoo.app/manifest.webmanifest",
   "fallbackType": "customtabs",
   "features": {
     "locationDelegation": { "enabled": false },
@@ -42,7 +54,7 @@
   "enableSiteSettingsShortcut": true,
   "isChromeOSOnly": false,
   "isMetaQuest": false,
-  "fullScopeUrl": "https://bys.com/",
+  "fullScopeUrl": "https://bys.beegoo.app/",
   "minSdkVersion": 21,
   "fingerprints": []
 }

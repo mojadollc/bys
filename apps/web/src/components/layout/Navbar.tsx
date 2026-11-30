@@ -115,7 +115,7 @@ export function Navbar() {
           )}
         </div>
 
-        {/* Mobile hamburger */}
+        {/* Mobile hamburger — hidden when MobileNav is present (md:hidden means it only shows below md) */}
         <button className="md:hidden p-2 rounded-lg text-dark-100 hover:text-white hover:bg-dark-700 transition-colors"
           onClick={() => setOpen((v) => !v)} aria-label="Toggle menu">
           {open ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}

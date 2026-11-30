@@ -160,6 +160,15 @@ export const adminApi = {
 
   reviewClaim: (claimId: string, status: 'APPROVED' | 'REJECTED', reviewNote: string) =>
     adminFetch(`/admin/arena/claims/${claimId}/review`, { method: 'PATCH', body: JSON.stringify({ status, reviewNote }) }),
+
+  startLiveDraw: (drawEventId: string) =>
+    adminFetch<{ drawEventId: string; status: string; ticketCount: number; prizes: Array<{ label: string }> }>(`/admin/arena/events/${drawEventId}/live-draw/start`, { method: 'POST' }),
+
+  pickPrize: (drawEventId: string, prizeIndex: number) =>
+    adminFetch<{ id: string; prizeIndex: number; prizeLabel: string; isRevealed: boolean }>(`/admin/arena/events/${drawEventId}/live-draw/pick/${prizeIndex}`, { method: 'POST' }),
+
+  revealPrize: (drawEventId: string, prizeIndex: number) =>
+    adminFetch<LiveDrawPick>(`/admin/arena/events/${drawEventId}/live-draw/reveal/${prizeIndex}`, { method: 'POST' }),
 };
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -284,6 +293,7 @@ export interface AdminDrawEvent {
   witnesses?: AdminWitness[];
   snapshots?: AdminDrawSnapshot[];
   _count?: { snapshots: number };
+  raffle?: { id: string; title: string; status: string; soldTickets: number; maxTickets: number; prizes?: Array<{ label: string }> };
   createdAt: string;
 }
 
@@ -311,6 +321,35 @@ export interface AdminWinnerClaim {
   reviewedBy: string | null; reviewedAt: string | null; reviewNote: string | null;
   createdAt: string;
   draw?: { raffle?: { id: string; title: string } };
+}
+
+export interface LiveDrawPick {
+  id: string;
+  drawEventId: string;
+  prizeIndex: number;
+  prizeLabel: string;
+  winningTicketId: string | null;
+  winnerId: string | null;
+  ticketNumber: number | null;
+  winnerName: string | null;
+  isRevealed: boolean;
+  pickedAt: string;
+  revealedAt: string | null;
+}
+
+export interface LiveDrawState {
+  drawEventId: string;
+  status: string;
+  raffleTitle: string;
+  prizes: Array<{ label: string }>;
+  picks: Array<{
+    prizeIndex: number;
+    prizeLabel: string;
+    isRevealed: boolean;
+    ticketNumber: number | null;
+    winnerName: string | null;
+    revealedAt: string | null;
+  }>;
 }
 
 export interface WinnerStory {

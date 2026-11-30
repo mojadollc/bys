@@ -31,6 +31,9 @@ export class ArenaController {
   @Get('events/:id')
   getEvent(@Param('id') id: string) { return this.arena.getEvent(id); }
 
+  @Get('events/:id/live-draw')
+  getLiveDrawState(@Param('id') id: string) { return this.arena.getLiveDrawState(id); }
+
   @Get('results/:raffleId')
   getPublicResult(@Param('raffleId') raffleId: string) {
     return this.arena.getPublicResult(raffleId);
@@ -153,6 +156,21 @@ export class ArenaAdminController {
   @Post('events/:id/execute')
   executeDraw(@Req() req: Request, @Param('id') id: string) {
     return this.arena.executeDraw(id, auditCtx(req));
+  }
+
+  @Post('events/:id/live-draw/start')
+  startLiveDraw(@Req() req: Request, @Param('id') id: string) {
+    return this.arena.startLiveDraw(id, auditCtx(req));
+  }
+
+  @Post('events/:id/live-draw/pick/:prizeIndex')
+  pickPrize(@Req() req: Request, @Param('id') id: string, @Param('prizeIndex') prizeIndex: string) {
+    return this.arena.pickPrize(id, parseInt(prizeIndex, 10), auditCtx(req));
+  }
+
+  @Post('events/:id/live-draw/reveal/:prizeIndex')
+  revealPrize(@Req() req: Request, @Param('id') id: string, @Param('prizeIndex') prizeIndex: string) {
+    return this.arena.revealPrize(id, parseInt(prizeIndex, 10), auditCtx(req));
   }
 
   @Post('draws/:drawId/publish')

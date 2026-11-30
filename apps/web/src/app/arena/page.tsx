@@ -382,6 +382,14 @@ function EventCard({ event }: { event: DrawEvent }) {
           <h2 className="text-xl font-black text-white mt-2">{event.title}</h2>
           {event.description && <p className="text-dark-100 text-sm mt-1">{event.description}</p>}
         </div>
+        {event.status === 'LIVE' && (
+          <Link
+            href={`/arena/live/${event.id}`}
+            className="flex-shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm font-semibold hover:bg-red-500/20 transition-colors"
+          >
+            <Radio className="w-4 h-4 animate-pulse" /> Watch Live
+          </Link>
+        )}
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
         <div className="flex items-center gap-2 text-dark-100"><Clock className="w-4 h-4 text-brand-500 flex-shrink-0" />{formatDate(event.scheduledAt)}</div>

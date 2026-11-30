@@ -164,6 +164,9 @@ export const authApi = {
   getDrawEvent: (id: string) =>
     authFetch<DrawEvent>(`/arena/events/${id}`),
 
+  getLiveDrawState: (drawEventId: string) =>
+    authFetch<LiveDrawState>(`/arena/events/${drawEventId}/live-draw`),
+
   getPublicResult: (raffleId: string) =>
     authFetch<PublicDrawResult>(`/arena/results/${raffleId}`),
 
@@ -355,6 +358,21 @@ export interface WinnerClaim {
   reviewNote: string | null;
   createdAt: string;
   draw?: { raffle?: { id: string; title: string } };
+}
+
+export interface LiveDrawState {
+  drawEventId: string;
+  status: string;
+  raffleTitle: string;
+  prizes: Array<{ label: string }>;
+  picks: Array<{
+    prizeIndex: number;
+    prizeLabel: string;
+    isRevealed: boolean;
+    ticketNumber: number | null;
+    winnerName: string | null;
+    revealedAt: string | null;
+  }>;
 }
 
 export interface ReferralLink {

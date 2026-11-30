@@ -20,7 +20,7 @@ export class ArenaService {
     return this.prisma.drawEvent.findMany({
       orderBy: { scheduledAt: 'asc' },
       include: {
-        raffle: { select: { id: true, title: true, status: true, soldTickets: true, maxTickets: true } },
+        raffle: { select: { id: true, title: true, status: true, soldTickets: true, maxTickets: true, prizes: true } },
         mechanic: { select: { id: true, legalAuthRef: true, mechanicDesc: true, approvedAt: true } },
         witnesses: { select: { id: true, witnessName: true, witnessRole: true, status: true } },
         _count: { select: { snapshots: true } },
@@ -283,6 +283,129 @@ export class ArenaService {
     );
 
     return draw;
+  }
+
+  // ── Live Draw Session ─────────────────────────────────────────────────────
+
+  async startLiveDraw(drawEventId: string, ctx: AuditContext) {
+    const ev = await this.prisma.drawEvent.findUnique({
+      where: { id: drawEventId },
+      include: {
+        mechanic: true,
+        witnesses: { where: { status: 'APPROVED' } },
+        snapshots: { orderBy: { createdAt: 'desc' }, take: 1 },
+        raffle: { select: { id: true, title: true, prizes: true, soldTickets: true, maxTickets: true } },
+      },
+    });
+    if (!ev) throw new NotFoundException('Draw event not found');
+    if (ev.status === 'COMPLETED') throw new BadRequestException('Draw already completed');
+    if (ev.status === 'CANCELLED') throw new BadRequestException('Draw event is cancelled');
+    if (!ev.mechanic) throw new ForbiddenException('Legal authorization not recorded');
+    if (ev.witnesses.length === 0) throw new ForbiddenException('No approved witness');
+    if (ev.snapshots.length === 0) throw new ForbiddenException('No snapshot taken');
+
+    await this.prisma.drawEvent.update({ where: { id: drawEventId }, data: { status: 'LIVE', liveStartedAt: new Date() } });
+
+    const tickets = await this.prisma.ticket.findMany({
+      where: { raffleId: ev.raffleId, status: 'PAID' },
+      select: { id: true, ticketNumber: true, userId: true },
+    });
+
+    const prizes = Array.isArray(ev.raffle.prizes) && (ev.raffle.prizes as unknown[]).length > 0
+      ? ev.raffle.prizes as Array<{ label: string }>
+      : [{ label: 'Grand Prize' }];
+
+    await this.audit.log(ctx, 'DRAW_EVENT_UPDATED', 'DrawEvent', drawEventId, { status: ev.status }, { status: 'LIVE' });
+
+    return { drawEventId, status: 'LIVE', ticketCount: tickets.length, prizes };
+  }
+
+  async pickPrize(drawEventId: string, prizeIndex: number, ctx: AuditContext) {
+    const ev = await this.prisma.drawEvent.findUnique({
+      where: { id: drawEventId },
+      include: { raffle: { select: { id: true, prizes: true } }, liveDrawPicks: true },
+    });
+    if (!ev) throw new NotFoundException('Draw event not found');
+    if (ev.status !== 'LIVE') throw new BadRequestException('Draw is not live');
+
+    const existing = ev.liveDrawPicks.find((p) => p.prizeIndex === prizeIndex);
+    if (existing) throw new BadRequestException('Prize already picked');
+
+    const prizes = Array.isArray(ev.raffle.prizes) && (ev.raffle.prizes as unknown[]).length > 0
+      ? ev.raffle.prizes as Array<{ label: string }>
+      : [{ label: 'Grand Prize' }];
+    const prizeLabel = prizes[prizeIndex]?.label ?? `Prize ${prizeIndex + 1}`;
+
+    // Exclude already-picked ticket IDs
+    const pickedTicketIds = ev.liveDrawPicks.map((p) => p.winningTicketId).filter(Boolean) as string[];
+
+    const tickets = await this.prisma.ticket.findMany({
+      where: { raffleId: ev.raffleId, status: 'PAID', id: { notIn: pickedTicketIds } },
+      include: { user: { select: { name: true } } },
+    });
+    if (tickets.length === 0) throw new BadRequestException('No eligible tickets remaining');
+
+    const winner = tickets[Math.floor(Math.random() * tickets.length)];
+
+    const pick = await this.prisma.liveDrawPick.create({
+      data: {
+        drawEventId,
+        prizeIndex,
+        prizeLabel,
+        winningTicketId: winner.id,
+        winnerId: winner.userId,
+        ticketNumber: winner.ticketNumber,
+        winnerName: winner.user.name,
+        isRevealed: false,
+      },
+    });
+
+    return { id: pick.id, prizeIndex, prizeLabel, isRevealed: false };
+  }
+
+  async revealPrize(drawEventId: string, prizeIndex: number, ctx: AuditContext) {
+    const pick = await this.prisma.liveDrawPick.findUnique({
+      where: { drawEventId_prizeIndex: { drawEventId, prizeIndex } },
+    });
+    if (!pick) throw new NotFoundException('Prize not picked yet');
+    if (pick.isRevealed) throw new BadRequestException('Already revealed');
+
+    const updated = await this.prisma.liveDrawPick.update({
+      where: { drawEventId_prizeIndex: { drawEventId, prizeIndex } },
+      data: { isRevealed: true, revealedAt: new Date() },
+    });
+
+    return updated;
+  }
+
+  async getLiveDrawState(drawEventId: string) {
+    const ev = await this.prisma.drawEvent.findUnique({
+      where: { id: drawEventId },
+      include: {
+        raffle: { select: { id: true, title: true, prizes: true, soldTickets: true } },
+        liveDrawPicks: { orderBy: { prizeIndex: 'asc' } },
+      },
+    });
+    if (!ev) throw new NotFoundException('Draw event not found');
+
+    const prizes = Array.isArray(ev.raffle.prizes) && (ev.raffle.prizes as unknown[]).length > 0
+      ? ev.raffle.prizes as Array<{ label: string }>
+      : [{ label: 'Grand Prize' }];
+
+    return {
+      drawEventId,
+      status: ev.status,
+      raffleTitle: ev.raffle.title,
+      prizes,
+      picks: ev.liveDrawPicks.map((p) => ({
+        prizeIndex: p.prizeIndex,
+        prizeLabel: p.prizeLabel,
+        isRevealed: p.isRevealed,
+        ticketNumber: p.isRevealed ? p.ticketNumber : null,
+        winnerName: p.isRevealed ? p.winnerName : null,
+        revealedAt: p.revealedAt,
+      })),
+    };
   }
 
   // ── Result Publication ────────────────────────────────────────────────────

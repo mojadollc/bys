@@ -252,6 +252,7 @@ model DrawEvent {
   snapshots       DrawSnapshot[]
   witnesses       WitnessApproval[]
   mechanic        DrawMechanic?
+  liveDrawPicks   LiveDrawPick[]
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 
@@ -302,6 +303,26 @@ model DrawMechanic {
   drawEvent        DrawEvent @relation(fields: [drawEventId], references: [id])
 
   @@map("draw_mechanics")
+}
+
+// ─── Live Draw Session ───────────────────────────────────────────────────────
+
+model LiveDrawPick {
+  id              String    @id @default(uuid())
+  drawEventId     String
+  prizeIndex      Int       // 0 = 3rd, 1 = 2nd, 2 = grand (or 0 = grand if single prize)
+  prizeLabel      String    // e.g. "3rd Prize", "Grand Prize"
+  winningTicketId String?
+  winnerId        String?
+  ticketNumber    Int?
+  winnerName      String?
+  isRevealed      Boolean   @default(false)
+  pickedAt        DateTime  @default(now())
+  revealedAt      DateTime?
+  drawEvent       DrawEvent @relation(fields: [drawEventId], references: [id])
+
+  @@unique([drawEventId, prizeIndex])
+  @@map("live_draw_picks")
 }
 
 // ─── Draw ─────────────────────────────────────────────────────────────────────

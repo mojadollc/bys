@@ -2,8 +2,9 @@
 import { useEffect, useState } from 'react';
 import {
   Radio, Camera, UserCheck, ShieldCheck, Play, Globe, CheckCircle2,
-  Trophy, Loader2, AlertTriangle, ChevronDown, ChevronUp, Plus, X, Trash2, FlaskConical,
+  Trophy, Loader2, AlertTriangle, ChevronDown, ChevronUp, Plus, X, Trash2, FlaskConical, ExternalLink,
 } from 'lucide-react';
+import Link from 'next/link';
 import { adminApi, type AdminDrawEvent, type AdminDrawSnapshot, type AdminWitness, type AdminWinnerClaim } from '@/lib/auth/admin-api';
 import { formatDate } from '@/lib/utils';
 
@@ -17,6 +18,52 @@ const EVENT_STATUS_STYLE: Record<string, string> = {
 };
 
 const inputCls = 'w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent';
+
+function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefresh: () => void }) {
+  const [busy, setBusy] = useState('');
+  const [err, setErr]   = useState('');
+
+  // Parse prizes from raffle — AdminDrawEvent doesn't carry raffle.prizes,
+  // so we derive prize count from liveDrawPicks if available, else default to 1.
+  const prizes: Array<{ label: string }> = (event as unknown as { raffle?: { prizes?: Array<{ label: string }> } }).raffle?.prizes ?? [{ label: 'Grand Prize' }];
+
+  async function act(label: string, fn: () => Promise<unknown>) {
+    setBusy(label); setErr('');
+    try { await fn(); onRefresh(); }
+    catch (e: unknown) { setErr(e instanceof Error ? e.message : 'Error'); }
+    finally { setBusy(''); }
+  }
+
+  return (
+    <div className="space-y-3">
+      <h4 className="text-sm font-semibold text-white flex items-center gap-2">
+        <Radio className="w-4 h-4 text-red-400 animate-pulse" /> Live Draw Controls
+      </h4>
+      {prizes.map((prize, idx) => (
+        <div key={idx} className="flex items-center justify-between bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 gap-3">
+          <span className="text-white text-sm font-medium">{prize.label}</span>
+          <div className="flex gap-2">
+            <button
+              onClick={() => act(`pick-${idx}`, () => adminApi.pickPrize(event.id, idx))}
+              disabled={!!busy}
+              className="text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg transition-colors disabled:opacity-40"
+            >
+              {busy === `pick-${idx}` ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Pick'}
+            </button>
+            <button
+              onClick={() => act(`reveal-${idx}`, () => adminApi.revealPrize(event.id, idx))}
+              disabled={!!busy}
+              className="text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg transition-colors disabled:opacity-40"
+            >
+              {busy === `reveal-${idx}` ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Reveal'}
+            </button>
+          </div>
+        </div>
+      ))}
+      {err && <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2">{err}</p>}
+    </div>
+  );
+}
 
 function GateStatus({ event }: { event: AdminDrawEvent }) {
   const hasMechanic = !!event.mechanic;
@@ -96,6 +143,11 @@ function EventPanel({ event, onRefresh }: { event: AdminDrawEvent; onRefresh: ()
       {open && (
         <div className="px-5 pb-5 space-y-5 border-t border-gray-800">
           <div className="pt-4"><GateStatus event={event} /></div>
+
+          {/* Live Draw Controls (only when LIVE) */}
+          {event.status === 'LIVE' && (
+            <LiveDrawControls event={event} onRefresh={onRefresh} />
+          )}
 
           {/* Snapshot */}
           <div>
@@ -199,7 +251,7 @@ function EventPanel({ event, onRefresh }: { event: AdminDrawEvent; onRefresh: ()
 
           {/* Execute */}
           {event.status !== 'COMPLETED' && event.status !== 'CANCELLED' && (
-            <div className="pt-2 border-t border-gray-800">
+            <div className="pt-2 border-t border-gray-800 space-y-2">
               <button
                 onClick={() => { if (!confirm('Execute the draw now? This action is irreversible.')) return; act('execute', () => adminApi.executeDraw(event.id)); }}
                 disabled={!!busy}
@@ -208,7 +260,24 @@ function EventPanel({ event, onRefresh }: { event: AdminDrawEvent; onRefresh: ()
                 {busy === 'execute' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
                 Execute Draw
               </button>
-              <p className="text-gray-600 text-xs text-center mt-1.5">Requires all three gates to be satisfied.</p>
+              <button
+                onClick={() => act('live', () => adminApi.startLiveDraw(event.id))}
+                disabled={!!busy}
+                className="w-full flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white font-semibold py-2.5 rounded-lg transition-colors disabled:opacity-40"
+              >
+                {busy === 'live' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Radio className="w-4 h-4" />}
+                Start Live Draw
+              </button>
+              {event.status === 'LIVE' && (
+                <Link
+                  href={`/arena/live/${event.id}`}
+                  target="_blank"
+                  className="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-lg transition-colors"
+                >
+                  <ExternalLink className="w-4 h-4" /> Open Live Draw Screen
+                </Link>
+              )}
+              <p className="text-gray-600 text-xs text-center">Requires all three gates to be satisfied.</p>
             </div>
           )}
 

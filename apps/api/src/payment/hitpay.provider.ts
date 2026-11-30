@@ -39,12 +39,15 @@ export class HitPayProvider implements PaymentProvider {
     amountCents: number,
     currency: string,
     idempotencyKey: string,
+    email = '',
+    customerName = '',
   ): Promise<ChargeResult> {
     const amount = (amountCents / 100).toFixed(2);
     const body = new URLSearchParams({
       amount,
       currency,
-      email:       '',
+      email,
+      name: customerName,
       redirect_url: this.config.get<string>('HITPAY_REDIRECT_URL', ''),
       webhook:      this.config.get<string>('HITPAY_WEBHOOK_URL', ''),
       reference_number: orderId,

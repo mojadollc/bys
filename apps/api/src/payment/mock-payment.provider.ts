@@ -31,6 +31,8 @@ export class MockPaymentProvider implements PaymentProvider {
     amountCents: number,
     currency: string,
     idempotencyKey: string,
+    email = '',
+    customerName = '',
   ): Promise<ChargeResult> {
     const providerRef = `mock_ch_${idempotencyKey.slice(0, 16)}`;
     this.logger.log(`[MOCK] charge orderId=${orderId} amount=${amountCents} ${currency} ref=${providerRef}`);

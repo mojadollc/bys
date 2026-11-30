@@ -30,7 +30,7 @@ export interface WebhookVerifyResult {
 
 export interface PaymentProvider {
   /** Initiate a charge. Returns immediately with a result (mock) or async ref (real). */
-  charge(orderId: string, amountCents: number, currency: string, idempotencyKey: string): Promise<ChargeResult>;
+  charge(orderId: string, amountCents: number, currency: string, idempotencyKey: string, email?: string, customerName?: string): Promise<ChargeResult>;
 
   /** Issue a refund against a prior charge. */
   refund(providerRef: string, amountCents: number, reason: string): Promise<RefundResult>;

@@ -133,11 +133,19 @@ export class OrderService {
     await this.redis.client.set(idempKey, orders[0].id, 'EX', IDEMPOTENCY_TTL);
 
     // Charge total via payment provider (single charge for all slots)
+    // Fetch user email for HitPay payment request
+    const orderUser = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { email: true, name: true },
+    });
+
     const charge = await this.payment.charge(
       orders.map((o) => o.id).join(','),
       grandTotal,
       'PHP',
       dto.idempotencyKey,
+      orderUser?.email ?? '',
+      orderUser?.name ?? '',
     );
 
     // HitPay returns a redirect URL encoded as REDIRECT:<url> in failureReason
@@ -156,6 +164,13 @@ export class OrderService {
       }
     }
     // If redirectUrl: orders stay PENDING — HitPay webhook will confirm them
+    // Store the payment_request_id (providerRef) on attempts so refunds work later
+    if (redirectUrl && charge.providerRef) {
+      await this.prisma.paymentAttempt.updateMany({
+        where: { orderId: { in: orders.map((o) => o.id) }, status: 'PENDING' },
+        data: { providerRef: charge.providerRef },
+      });
+    }
 
     const finalOrders = await this.prisma.order.findMany({
       where: { id: { in: orders.map((o) => o.id) } },
@@ -296,9 +311,10 @@ export class OrderService {
   private async handlePaymentSuccess(orderId: string, providerRef: string, amountCents: number, rawWebhook: object | null) {
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
-      select: { userId: true, raffleId: true, slotNumber: true, amountCents: true, feeCents: true },
+      select: { userId: true, raffleId: true, slotNumber: true, amountCents: true, feeCents: true, status: true },
     });
     if (!order) return;
+    if (order.status === 'PAID') return; // idempotent
 
     await this.prisma.$transaction(async (tx) => {
       await tx.order.update({
@@ -313,13 +329,35 @@ export class OrderService {
         where: { raffleId: order.raffleId, slotNumber: order.slotNumber, userId: order.userId },
         data: { state: 'CONFIRMED', confirmedAt: new Date() },
       });
+
+      // Create the Ticket record — this is what the draw pool queries
+      // Use slotNumber as ticketNumber so the number the user chose matches their ticket
+      const existingTicket = await tx.ticket.findUnique({
+        where: { raffleId_ticketNumber: { raffleId: order.raffleId, ticketNumber: order.slotNumber } },
+      });
+      if (!existingTicket) {
+        await tx.ticket.create({
+          data: {
+            ticketNumber: order.slotNumber,
+            raffleId: order.raffleId,
+            userId: order.userId,
+            status: 'PAID',
+            purchasedAt: new Date(),
+          },
+        });
+        // Increment soldTickets counter
+        await tx.raffle.update({
+          where: { id: order.raffleId },
+          data: { soldTickets: { increment: 1 } },
+        });
+      }
     });
 
     await this.redis.extendSlot(order.raffleId, order.slotNumber, order.userId, 86400);
     await this.redis.publishGridUpdate(order.raffleId, { event: 'CONFIRMED', slotNumber: order.slotNumber });
     await this.notifications.createForUser(
       order.userId, 'TICKET_PURCHASED', 'Payment Confirmed',
-      `Slot #${order.slotNumber} confirmed. ₱${((order.amountCents + (order.feeCents ?? 0)) / 100).toLocaleString('en-PH')} charged.`,
+      `Ticket #${order.slotNumber} confirmed. ₱${((order.amountCents + (order.feeCents ?? 0)) / 100).toLocaleString('en-PH')} charged.`,
     );
     this.fraud.checkVelocity(order.userId, orderId).catch(() => {});
   }

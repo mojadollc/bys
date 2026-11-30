@@ -166,6 +166,15 @@ export class ArenaAdminController {
     return this.arena.startLiveDraw(id, auditCtx(req));
   }
 
+  @Post('events/:id/live-draw/scramble')
+  startScramble(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body() body: { durationSec: number },
+  ) {
+    return this.arena.startScramble(id, body.durationSec ?? 30, auditCtx(req));
+  }
+
   @Post('sandbox/seed')
   seedSandbox(@Req() req: Request) {
     return this.arena.seedSandbox(auditCtx(req));

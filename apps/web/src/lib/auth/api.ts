@@ -369,6 +369,8 @@ export interface LiveDrawState {
   raffleTitle: string;
   prizes: Array<{ label: string }>;
   raffle?: { soldTickets: number };
+  scrambleStartedAt: string | null;
+  scrambleDurationSec: number | null;
   picks: Array<{
     prizeIndex: number;
     prizeLabel: string;

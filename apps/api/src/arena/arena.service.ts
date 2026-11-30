@@ -435,6 +435,19 @@ export class ArenaService {
     return { drawEventId, status: 'LIVE', ticketCount: tickets.length, prizes };
   }
 
+  async startScramble(drawEventId: string, durationSec: number, ctx: AuditContext) {
+    const ev = await this.prisma.drawEvent.findUnique({ where: { id: drawEventId } });
+    if (!ev) throw new NotFoundException('Draw event not found');
+    if (ev.status !== 'LIVE') throw new BadRequestException('Draw is not live');
+    const updated = await this.prisma.drawEvent.update({
+      where: { id: drawEventId },
+      data: { scrambleStartedAt: new Date(), scrambleDurationSec: durationSec },
+    });
+    await this.audit.log(ctx, 'DRAW_EVENT_UPDATED', 'DrawEvent', drawEventId,
+      { scrambleStartedAt: null }, { scrambleStartedAt: updated.scrambleStartedAt, scrambleDurationSec: durationSec });
+    return { scrambleStartedAt: updated.scrambleStartedAt, scrambleDurationSec: durationSec };
+  }
+
   async pickPrize(drawEventId: string, prizeIndex: number, ctx: AuditContext) {
     const ev = await this.prisma.drawEvent.findUnique({
       where: { id: drawEventId },
@@ -660,6 +673,8 @@ export class ArenaService {
       raffleTitle: ev.raffle.title,
       prizes,
       raffle: { soldTickets: ev.raffle.soldTickets },
+      scrambleStartedAt: ev.scrambleStartedAt,
+      scrambleDurationSec: ev.scrambleDurationSec,
       picks: ev.liveDrawPicks.map((p) => ({
         prizeIndex: p.prizeIndex,
         prizeLabel: p.prizeLabel,

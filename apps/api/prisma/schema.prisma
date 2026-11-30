@@ -246,8 +246,10 @@ model DrawEvent {
   youtubeVideoId  String?         // YouTube live/VOD video ID
   scheduledAt     DateTime
   status          DrawEventStatus @default(SCHEDULED)
-  liveStartedAt   DateTime?
-  completedAt     DateTime?
+  liveStartedAt      DateTime?
+  scrambleStartedAt  DateTime?     // set when admin clicks "Start Scramble"
+  scrambleDurationSec Int?          // how long the scramble runs (seconds)
+  completedAt        DateTime?
   raffle          Raffle          @relation(fields: [raffleId], references: [id])
   snapshots       DrawSnapshot[]
   witnesses       WitnessApproval[]

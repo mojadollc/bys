@@ -167,6 +167,9 @@ export const adminApi = {
   startLiveDraw: (drawEventId: string) =>
     adminFetch<{ drawEventId: string; status: string; ticketCount: number; prizes: Array<{ label: string }> }>(`/admin/arena/events/${drawEventId}/live-draw/start`, { method: 'POST' }),
 
+  startScramble: (drawEventId: string, durationSec: number) =>
+    adminFetch<{ scrambleStartedAt: string; scrambleDurationSec: number }>(`/admin/arena/events/${drawEventId}/live-draw/scramble`, { method: 'POST', body: JSON.stringify({ durationSec }) }),
+
   pickPrize: (drawEventId: string, prizeIndex: number) =>
     adminFetch<{ id: string; prizeIndex: number; prizeLabel: string; isRevealed: boolean }>(`/admin/arena/events/${drawEventId}/live-draw/pick/${prizeIndex}`, { method: 'POST' }),
 

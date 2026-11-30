@@ -472,10 +472,16 @@ function EventPanel({ event, onRefresh }: { event: AdminDrawEvent; onRefresh: ()
             <div className="pt-4 space-y-3">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Draw Results</p>
-                <Link href={`/arena/live/${event.id}`} target="_blank"
-                  className="flex items-center gap-1.5 text-xs text-indigo-400 hover:text-indigo-300 bg-indigo-500/10 border border-indigo-500/30 px-2.5 py-1 rounded-lg transition-colors">
-                  <ExternalLink className="w-3 h-3" /> Public Page
-                </Link>
+                <div className="flex items-center gap-2">
+                  <Link href={`/arena/winners/${event.raffleId}`} target="_blank"
+                    className="flex items-center gap-1.5 text-xs text-amber-400 hover:text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2.5 py-1 rounded-lg transition-colors">
+                    <Trophy className="w-3 h-3" /> Winners Page
+                  </Link>
+                  <Link href={`/arena/live/${event.id}`} target="_blank"
+                    className="flex items-center gap-1.5 text-xs text-indigo-400 hover:text-indigo-300 bg-indigo-500/10 border border-indigo-500/30 px-2.5 py-1 rounded-lg transition-colors">
+                    <ExternalLink className="w-3 h-3" /> Arena
+                  </Link>
+                </div>
               </div>
               <div className="bg-gray-800/50 border border-gray-700 rounded-xl p-3 space-y-0.5 text-xs">
                 <p className="text-white font-semibold">{event.title}</p>

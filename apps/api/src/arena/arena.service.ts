@@ -760,10 +760,47 @@ export class ArenaService {
       include: {
         winningTicket: { select: { ticketNumber: true, user: { select: { name: true } } } },
         raffle: { select: { id: true, title: true, prizeDescription: true } },
+        drawEvent: {
+          select: {
+            id: true,
+            scheduledAt: true,
+            liveDrawPicks: {
+              where: { isRevealed: true },
+              orderBy: { prizeIndex: 'asc' },
+              select: {
+                prizeIndex: true,
+                prizeLabel: true,
+                ticketNumber: true,
+                winnerName: true,
+                winnerId: true,
+                revealedAt: true,
+              },
+            },
+          },
+        },
       },
     });
     if (!draw) throw new NotFoundException('No draw result for this raffle');
     if (!draw.resultPublishedAt) throw new ForbiddenException('Result not yet published');
+
+    // Fetch winner user details (avatarUrl + masked phone) for each pick
+    const picks = draw.drawEvent?.liveDrawPicks ?? [];
+    const winnerIds = [...new Set(picks.map((p) => p.winnerId).filter(Boolean) as string[])];
+    const users = winnerIds.length > 0
+      ? await this.prisma.user.findMany({
+          where: { id: { in: winnerIds } },
+          select: { id: true, avatarUrl: true, phone: true },
+        })
+      : [];
+    const userMap = Object.fromEntries(users.map((u) => [u.id, u]));
+
+    function maskPhone(phone: string | null): string | null {
+      if (!phone) return null;
+      const digits = phone.replace(/\D/g, '');
+      if (digits.length < 4) return '***';
+      return `${digits.slice(0, 3)}${'*'.repeat(digits.length - 6)}${digits.slice(-3)}`;
+    }
+
     return {
       raffleId: draw.raffleId,
       raffleTitle: draw.raffle.title,
@@ -774,6 +811,18 @@ export class ArenaService {
       resultPublishedAt: draw.resultPublishedAt,
       verificationStatus: draw.verificationStatus,
       mechanicRef: draw.mechanicRef,
+      winners: picks.map((p) => {
+        const u = p.winnerId ? userMap[p.winnerId] : null;
+        return {
+          prizeIndex: p.prizeIndex,
+          prizeLabel: p.prizeLabel,
+          winnerName: p.winnerName,
+          ticketNumber: p.ticketNumber,
+          avatarUrl: u?.avatarUrl ?? null,
+          maskedPhone: maskPhone(u?.phone ?? null),
+          revealedAt: p.revealedAt,
+        };
+      }),
     };
   }
 

@@ -155,6 +155,9 @@ export const authApi = {
   listDrawEvents: () =>
     authFetch<DrawEvent[]>('/arena/events'),
 
+  getArenaDemoMode: () =>
+    authFetch<{ enabled: boolean }>('/arena/demo-mode'),
+
   getDrawEventByRaffle: (raffleId: string) =>
     authFetch<DrawEvent>(`/arena/events/raffle/${raffleId}`),
 

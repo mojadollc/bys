@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import {
   Radio, Camera, UserCheck, ShieldCheck, Play, Globe, CheckCircle2,
-  Trophy, Loader2, AlertTriangle, ChevronDown, ChevronUp, Plus, X, Trash2,
+  Trophy, Loader2, AlertTriangle, ChevronDown, ChevronUp, Plus, X, Trash2, FlaskConical,
 } from 'lucide-react';
 import { adminApi, type AdminDrawEvent, type AdminDrawSnapshot, type AdminWitness, type AdminWinnerClaim } from '@/lib/auth/admin-api';
 import { formatDate } from '@/lib/utils';
@@ -287,6 +287,8 @@ export default function AdminArenaPage() {
   const [creating, setCreating]     = useState(false);
   const [createErr, setCreateErr]   = useState('');
   const [createForm, setCreateForm] = useState(EMPTY_FORM);
+  const [demoMode, setDemoMode]     = useState(false);
+  const [demoToggling, setDemoToggling] = useState(false);
 
   async function loadEvents() {
     setLoading(true);
@@ -300,7 +302,16 @@ export default function AdminArenaPage() {
   useEffect(() => {
     loadEvents();
     adminApi.listRaffles().then(setRaffles).catch(() => {});
+    adminApi.getDemoMode().then((r) => setDemoMode(r.enabled)).catch(() => {});
   }, []);
+
+  async function toggleDemo() {
+    setDemoToggling(true);
+    try {
+      const res = await adminApi.setDemoMode(!demoMode);
+      setDemoMode(res.enabled);
+    } finally { setDemoToggling(false); }
+  }
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
@@ -332,17 +343,55 @@ export default function AdminArenaPage() {
           <h1 className="text-xl font-bold text-white">Draw Arena</h1>
           <p className="text-sm text-gray-500">Manage live draw events and winner claims</p>
         </div>
-        <div className="flex gap-1.5">
-          {(['events', 'claims'] as Section[]).map((s) => (
-            <button key={s} onClick={() => setSection(s)}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                section === s ? 'bg-indigo-600 text-white' : 'bg-gray-800 border border-gray-700 text-gray-400 hover:text-white'
-              }`}>
-              {s === 'events' ? 'Draw Events' : 'Claims'}
-            </button>
-          ))}
+        <div className="flex items-center gap-3">
+          {/* Demo Mode Toggle */}
+          <button
+            onClick={toggleDemo}
+            disabled={demoToggling}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold border transition-all ${
+              demoMode
+                ? 'bg-amber-500/15 border-amber-500/40 text-amber-300 hover:bg-amber-500/25'
+                : 'bg-gray-800 border-gray-700 text-gray-400 hover:text-white hover:border-gray-600'
+            }`}
+          >
+            {demoToggling
+              ? <Loader2 className="w-4 h-4 animate-spin" />
+              : <FlaskConical className="w-4 h-4" />}
+            {demoMode ? 'Demo Mode ON' : 'Demo Mode OFF'}
+            <span className={`w-8 h-4 rounded-full transition-colors relative flex-shrink-0 ${
+              demoMode ? 'bg-amber-500' : 'bg-gray-600'
+            }`}>
+              <span className={`absolute top-0.5 w-3 h-3 rounded-full bg-white shadow transition-transform ${
+                demoMode ? 'translate-x-4' : 'translate-x-0.5'
+              }`} />
+            </span>
+          </button>
+
+          <div className="flex gap-1.5">
+            {(['events', 'claims'] as Section[]).map((s) => (
+              <button key={s} onClick={() => setSection(s)}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                  section === s ? 'bg-indigo-600 text-white' : 'bg-gray-800 border border-gray-700 text-gray-400 hover:text-white'
+                }`}>
+                {s === 'events' ? 'Draw Events' : 'Claims'}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
+
+      {/* Demo mode info banner */}
+      {demoMode && (
+        <div className="flex items-start gap-3 bg-amber-500/10 border border-amber-500/30 rounded-xl px-4 py-3">
+          <FlaskConical className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
+          <div>
+            <p className="text-amber-300 text-sm font-semibold">Demo Mode is ON</p>
+            <p className="text-amber-400/70 text-xs mt-0.5">
+              The public Arena page at <code className="text-amber-300">/arena</code> is now showing a scripted demonstration draw to your staff. Real events are hidden. Toggle off to restore live mode.
+            </p>
+          </div>
+        </div>
+      )}
 
       {section === 'events' && (
         <>

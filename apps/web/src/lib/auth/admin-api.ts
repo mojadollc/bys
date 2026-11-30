@@ -39,6 +39,12 @@ export const adminApi = {
   rebuildWeb: () =>
     adminFetch<{ message: string }>('/admin/env/rebuild-web', { method: 'POST' }),
 
+  getDemoMode: () =>
+    adminFetch<{ enabled: boolean }>('/admin/arena/demo-mode'),
+
+  setDemoMode: (enabled: boolean) =>
+    adminFetch<{ enabled: boolean }>('/admin/arena/demo-mode', { method: 'POST', body: JSON.stringify({ enabled }) }),
+
   uploadFiles: async (folder: string, files: File[]): Promise<string[]> => {
     let token = tokenStore.getAccess();
     if (!token || isTokenExpired(token)) {

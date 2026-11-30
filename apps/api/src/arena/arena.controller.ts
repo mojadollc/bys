@@ -36,6 +36,11 @@ export class ArenaController {
     return this.arena.getPublicResult(raffleId);
   }
 
+  @Get('demo-mode')
+  getDemoMode() {
+    return { enabled: process.env['ARENA_DEMO_MODE'] === 'true' };
+  }
+
   @Get('snapshots/:snapshotId/verify')
   verifySnapshot(
     @Param('snapshotId') snapshotId: string,

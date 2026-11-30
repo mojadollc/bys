@@ -171,6 +171,18 @@ export class AdminController {
     return { urls };
   }
 
+  // ── Arena Demo Mode ──────────────────────────────────────────────────────────
+  @Get('arena/demo-mode')
+  getDemoMode() {
+    return { enabled: process.env['ARENA_DEMO_MODE'] === 'true' };
+  }
+
+  @Post('arena/demo-mode') @HttpCode(200)
+  setDemoMode(@Body() body: { enabled: boolean }) {
+    process.env['ARENA_DEMO_MODE'] = body.enabled ? 'true' : 'false';
+    return { enabled: body.enabled };
+  }
+
   // ── Stats ─────────────────────────────────────────────────────────────────────
   @Get('stats') stats() { return this.admin.getStats(); }
 

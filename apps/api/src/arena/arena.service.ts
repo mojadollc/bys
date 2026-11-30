@@ -760,31 +760,20 @@ export class ArenaService {
       include: {
         winningTicket: { select: { ticketNumber: true, user: { select: { name: true } } } },
         raffle: { select: { id: true, title: true, prizeDescription: true } },
-        drawEvent: {
-          select: {
-            id: true,
-            scheduledAt: true,
-            liveDrawPicks: {
-              where: { isRevealed: true },
-              orderBy: { prizeIndex: 'asc' },
-              select: {
-                prizeIndex: true,
-                prizeLabel: true,
-                ticketNumber: true,
-                winnerName: true,
-                winnerId: true,
-                revealedAt: true,
-              },
-            },
-          },
-        },
       },
     });
     if (!draw) throw new NotFoundException('No draw result for this raffle');
     if (!draw.resultPublishedAt) throw new ForbiddenException('Result not yet published');
 
-    // Fetch winner user details (avatarUrl + masked phone) for each pick
-    const picks = draw.drawEvent?.liveDrawPicks ?? [];
+    // Fetch revealed picks via drawEventId
+    const picks = draw.drawEventId
+      ? await this.prisma.liveDrawPick.findMany({
+          where: { drawEventId: draw.drawEventId, isRevealed: true },
+          orderBy: { prizeIndex: 'asc' },
+          select: { prizeIndex: true, prizeLabel: true, ticketNumber: true, winnerName: true, winnerId: true, revealedAt: true },
+        })
+      : [];
+
     const winnerIds = [...new Set(picks.map((p) => p.winnerId).filter(Boolean) as string[])];
     const users = winnerIds.length > 0
       ? await this.prisma.user.findMany({
@@ -798,7 +787,7 @@ export class ArenaService {
       if (!phone) return null;
       const digits = phone.replace(/\D/g, '');
       if (digits.length < 4) return '***';
-      return `${digits.slice(0, 3)}${'*'.repeat(digits.length - 6)}${digits.slice(-3)}`;
+      return `${digits.slice(0, 3)}${'*'.repeat(Math.max(0, digits.length - 6))}${digits.slice(-3)}`;
     }
 
     return {

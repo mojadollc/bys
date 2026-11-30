@@ -217,3 +217,99 @@ GitHub Actions runs on every push/PR to `main` and `develop`:
 - **Phase 1** ✅ — Monorepo, Next.js, NestJS, PostgreSQL, Prisma, Redis, Docker, CI
 - **Phase 2** — Authentication (JWT), payment integration, admin dashboard
 - **Phase 3** — Real-time updates (WebSockets), notifications, analytics
+
+---
+
+## Draw Arena — How It Works
+
+### Full Flow: Ticket Purchase → Live Draw → Winner
+
+```
+User buys ticket
+  → SlotReservation created (Redis TTL hold)
+  → Order created (PENDING)
+  → Payment webhook fires
+  → Ticket created (status=PAID, userId=buyer, ticketNumber=slot)
+
+Admin creates DrawEvent linked to raffle
+  → Takes snapshot (SHA-256 hash of all PAID ticket IDs)
+  → Adds + approves witness
+  → Records legal authorization (legalAuthRef)
+  → Clicks "Go Live" → DrawEvent.status = LIVE
+
+Live Draw (per prize, in order):
+  → Admin starts scramble (scrambleStartedAt + scrambleDurationSec saved to DB)
+  → Public screen scrambles random numbers from the full ticket pool range
+  → Admin clicks "Pick a Ticket" → system picks a random PAID ticket from DB
+  → Public screen shows ✋ Ticket Picked with hidden #?????
+  → Admin clicks "Reveal" → winner name + ticket number shown publicly
+  → Repeat for each prize
+
+Admin clicks "Finalize & Close Raffle"
+  → Draw record created (grand prize pick = canonical winner)
+  → Raffle status → COMPLETED
+  → All revealed winners notified via in-app notification
+```
+
+### Three Gates — Draw Cannot Start Without All Three
+
+| Gate | What it requires | Why |
+|------|-----------------|-----|
+| Snapshot | At least 1 PAID ticket exists | Proves the pool was locked before draw |
+| Witness | At least 1 APPROVED witness | Independent oversight |
+| Legal Auth | `legalAuthRef` recorded | Compliance reference |
+
+All three must be satisfied before "Go Live" is allowed.
+
+### ❓ Can a Winning Ticket Have No Owner?
+
+**No. This is structurally impossible.** Here is why:
+
+1. **Unsold ticket numbers do not exist in the database.** The `tickets` table only contains rows for tickets that were actually purchased and paid. Ticket numbers 1–15,000 are not pre-created — a row is only inserted when a user completes payment.
+
+2. **`pickPrize()` queries only `status: 'PAID'` tickets.** The draw never touches unsold slots:
+   ```ts
+   // arena.service.ts — pickPrize()
+   const tickets = await this.prisma.ticket.findMany({
+     where: { raffleId: ev.raffleId, status: 'PAID', id: { notIn: pickedTicketIds } },
+     include: { user: { select: { name: true } } },
+   });
+   ```
+
+3. **`userId` is non-nullable in the schema.** Every `Ticket` row is required to have an owner:
+   ```prisma
+   model Ticket {
+     userId  String   // NOT nullable — enforced at DB level
+     user    User     @relation(...)
+   }
+   ```
+
+4. **The scramble grid is visual only.** The numbers shown scrambling on the public screen (e.g. `08432`, `01205`) are randomly generated for display purposes only. They are not DB records. The actual pick comes from the real PAID ticket pool.
+
+5. **Empty pool is blocked.** If somehow no PAID tickets exist, `pickPrize()` throws `400 No eligible tickets remaining` and the draw cannot proceed.
+
+**Guarantee chain:**
+
+| Step | Guard |
+|------|-------|
+| Snapshot | Requires ≥1 PAID ticket to exist |
+| Go Live | Requires snapshot to exist |
+| Pick Prize | Queries only PAID tickets with non-null `userId` |
+| DB schema | `Ticket.userId` is non-nullable — every ticket has an owner |
+| Empty pool | Throws `400` before any pick is made |
+
+So the answer is: **every ticket that can possibly be picked already belongs to a real paying user. No orphan winners.**
+
+### Sandbox vs Reality
+
+| Aspect | Sandbox (`[SANDBOX] Demo Draw`) | Reality |
+|--------|--------------------------------|----------|
+| Tickets | 20 fake PAID tickets created under admin user | Real users buy via slot grid + payment |
+| Ticket numbers | 1–20 (sequential) | 1–maxTickets (user-chosen slots) |
+| Scramble grid | Random numbers from 1–50 range | Random numbers from 1–maxTickets range |
+| Winner name | Admin user's name | Real buyer's registered name |
+| Notification | Sent to admin user | Sent to real winner's account |
+| All 3 gates | Pre-satisfied automatically | Must be completed manually by admin |
+| Draw flow | Identical — same `pickPrize()` / `revealPrize()` / `executeDraw()` code path | Same |
+
+The sandbox uses the exact same service methods as a real draw. The only difference is the tickets are seeded rather than purchased.

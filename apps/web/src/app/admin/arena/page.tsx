@@ -72,21 +72,58 @@ function AdminActivityLog({ eventId }: { eventId: string }) {
 }
 
 function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefresh: () => void }) {
-  const [busy, setBusy]           = useState('');
-  const [err, setErr]             = useState('');
+  const [busy, setBusy]               = useState('');
+  const [err, setErr]                 = useState('');
   const [scrambleSec, setScrambleSec] = useState(30);
+  const [now, setNow]                 = useState(Date.now());
 
-  const prizes: Array<{ label: string }> = (event as unknown as { raffle?: { prizes?: Array<{ label: string }> } }).raffle?.prizes?.length
-    ? (event as unknown as { raffle: { prizes: Array<{ label: string }> } }).raffle.prizes
+  // Re-render every second so scramble countdown stays live
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(id);
+  }, []);
+
+  const ev = event as unknown as {
+    raffle?: { prizes?: Array<{ label: string }>; scrambleStartedAt?: string; scrambleDurationSec?: number };
+    liveDrawPicks?: Array<{ prizeIndex: number; isRevealed: boolean }>;
+    scrambleStartedAt?: string;
+    scrambleDurationSec?: number;
+  };
+
+  const prizes: Array<{ label: string }> = ev.raffle?.prizes?.length
+    ? ev.raffle.prizes
     : [{ label: 'Grand Prize' }];
 
-  const picks: Array<{ prizeIndex: number; isRevealed: boolean }> =
-    (event as unknown as { liveDrawPicks?: Array<{ prizeIndex: number; isRevealed: boolean }> }).liveDrawPicks ?? [];
-
+  const picks: Array<{ prizeIndex: number; isRevealed: boolean }> = ev.liveDrawPicks ?? [];
   const allRevealed = prizes.length > 0 && picks.filter((p) => p.isRevealed).length === prizes.length;
 
-  // Which prize index is currently active (first not yet picked)
-  const activePrizeIdx = prizes.findIndex((_, i) => !picks.find((p) => p.prizeIndex === i));
+  // Scramble state from event fields
+  const scrambleStartedAt  = (event as unknown as { scrambleStartedAt?: string }).scrambleStartedAt ?? null;
+  const scrambleDurationSec = (event as unknown as { scrambleDurationSec?: number }).scrambleDurationSec ?? null;
+  const scrambleActive = scrambleStartedAt && scrambleDurationSec
+    ? (now - new Date(scrambleStartedAt).getTime()) / 1000 < scrambleDurationSec
+    : false;
+  const scrambleWasStarted = !!scrambleStartedAt;
+  const scrambleRemaining  = scrambleStartedAt && scrambleDurationSec
+    ? Math.max(0, scrambleDurationSec - (now - new Date(scrambleStartedAt).getTime()) / 1000)
+    : 0;
+
+  // Active prize: first not-yet-picked, only if all previous are revealed
+  const activePrizeIdx = (() => {
+    for (let i = 0; i < prizes.length; i++) {
+      const pick = picks.find((p) => p.prizeIndex === i);
+      if (!pick) {
+        const prevOk = prizes.slice(0, i).every((_, j) =>
+          picks.find((p) => p.prizeIndex === j)?.isRevealed === true
+        );
+        return prevOk ? i : -1;
+      }
+      if (!pick.isRevealed) return -1; // picked but not revealed — block
+    }
+    return -1;
+  })();
+
+  const activePick = activePrizeIdx >= 0 ? picks.find((p) => p.prizeIndex === activePrizeIdx) : undefined;
 
   async function act(label: string, fn: () => Promise<unknown>) {
     setBusy(label); setErr('');
@@ -108,95 +145,104 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
         </Link>
       </div>
 
-      {/* Scramble duration picker — shown when a prize is active */}
+      {/* Active prize action box */}
       {activePrizeIdx >= 0 && (
-        <div className="bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 space-y-3">
-          <p className="text-white text-xs font-bold uppercase tracking-widest">
-            🎲 Step 1 — Start Scramble for: <span className="text-indigo-300">{prizes[activePrizeIdx]?.label}</span>
+        <div className="bg-gray-800 border border-indigo-500/40 rounded-xl px-4 py-4 space-y-3">
+          <p className="text-indigo-300 text-xs font-bold uppercase tracking-widest">
+            Now drawing: <span className="text-white">{prizes[activePrizeIdx]?.label}</span>
           </p>
-          <div className="flex items-center gap-2">
-            <span className="text-gray-400 text-xs">Duration:</span>
-            {[10, 20, 30, 60].map((s) => (
-              <button key={s}
-                onClick={() => setScrambleSec(s)}
-                className={`px-3 py-1 rounded-lg text-xs font-bold border transition-colors ${
-                  scrambleSec === s
-                    ? 'bg-indigo-600 border-indigo-500 text-white'
-                    : 'bg-gray-700 border-gray-600 text-gray-300 hover:border-gray-500'
-                }`}>
-                {s}s
+
+          {/* Step 1 + 2: Scramble then Pick (only if not yet picked) */}
+          {!activePick && (
+            <>
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-gray-400 text-xs">Duration:</span>
+                {[10, 20, 30, 60].map((s) => (
+                  <button key={s} onClick={() => setScrambleSec(s)}
+                    className={`px-3 py-1 rounded-lg text-xs font-bold border transition-colors ${
+                      scrambleSec === s ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-gray-700 border-gray-600 text-gray-300 hover:border-gray-500'
+                    }`}>{s}s</button>
+                ))}
+                <input type="number" min={5} max={300} value={scrambleSec}
+                  onChange={(e) => setScrambleSec(Number(e.target.value))}
+                  className="w-16 bg-gray-700 border border-gray-600 rounded-lg px-2 py-1 text-white text-xs text-center" />
+              </div>
+
+              {/* Scramble button — disabled while running */}
+              <button
+                onClick={() => act('scramble', () => adminApi.startScramble(event.id, scrambleSec))}
+                disabled={!!busy || scrambleActive}
+                className="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl transition-colors disabled:opacity-50 text-sm"
+              >
+                {busy === 'scramble'
+                  ? <Loader2 className="w-4 h-4 animate-spin" />
+                  : <Play className="w-4 h-4" />}
+                {scrambleActive
+                  ? `🎲 Scrambling… ${scrambleRemaining.toFixed(1)}s`
+                  : '▶ Start Scramble'}
               </button>
-            ))}
-            <input
-              type="number" min={5} max={300}
-              value={scrambleSec}
-              onChange={(e) => setScrambleSec(Number(e.target.value))}
-              className="w-16 bg-gray-700 border border-gray-600 rounded-lg px-2 py-1 text-white text-xs text-center"
-            />
-          </div>
-          <button
-            onClick={() => act('scramble', () => adminApi.startScramble(event.id, scrambleSec))}
-            disabled={!!busy}
-            className="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl transition-colors disabled:opacity-40 text-sm"
-          >
-            {busy === 'scramble' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
-            ▶ Start Scramble ({scrambleSec}s)
-          </button>
+
+              {/* Pick button — only appears after scramble finishes */}
+              {scrambleWasStarted && !scrambleActive && (
+                <button
+                  onClick={() => act(`pick-${activePrizeIdx}`, () => adminApi.pickPrize(event.id, activePrizeIdx))}
+                  disabled={!!busy}
+                  className="w-full flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-600 text-black font-bold py-3 rounded-xl transition-colors disabled:opacity-40 text-sm"
+                >
+                  {busy === `pick-${activePrizeIdx}`
+                    ? <Loader2 className="w-4 h-4 animate-spin" />
+                    : <Trophy className="w-4 h-4" />}
+                  🎫 Pick a Ticket
+                </button>
+              )}
+            </>
+          )}
+
+          {/* Step 3: Reveal — only after pick, before reveal */}
+          {activePick && !activePick.isRevealed && (
+            <button
+              onClick={() => act(`reveal-${activePrizeIdx}`, () => adminApi.revealPrize(event.id, activePrizeIdx))}
+              disabled={!!busy}
+              className="w-full flex items-center justify-center gap-2 bg-red-500 hover:bg-red-600 text-white font-bold py-3 rounded-xl transition-colors disabled:opacity-40 text-sm animate-pulse"
+            >
+              {busy === `reveal-${activePrizeIdx}`
+                ? <Loader2 className="w-4 h-4 animate-spin" />
+                : <Eye className="w-4 h-4" />}
+              👁️ Reveal Ticket Number!
+            </button>
+          )}
         </div>
       )}
 
-      {/* Per-prize rows */}
-      {prizes.map((prize, idx) => {
-        const pick = picks.find((p) => p.prizeIndex === idx);
-        const isPicked   = !!pick;
-        const isRevealed = pick?.isRevealed ?? false;
-        const isActive   = idx === activePrizeIdx;
-        return (
-          <div key={idx} className={`rounded-xl border px-4 py-3 space-y-2 ${
-            isRevealed ? 'border-emerald-500/30 bg-emerald-500/5'
-            : isPicked  ? 'border-amber-500/30 bg-amber-500/5'
-            : isActive  ? 'border-indigo-500/40 bg-indigo-500/5'
-                        : 'border-gray-700 bg-gray-800/50 opacity-50'
-          }`}>
-            <div className="flex items-center justify-between gap-3">
+      {/* All prizes status list */}
+      <div className="space-y-2">
+        {prizes.map((prize, idx) => {
+          const pick       = picks.find((p) => p.prizeIndex === idx);
+          const isPicked   = !!pick;
+          const isRevealed = pick?.isRevealed ?? false;
+          const isActive   = idx === activePrizeIdx;
+          return (
+            <div key={idx} className={`rounded-xl border px-4 py-3 flex items-center justify-between gap-3 ${
+              isRevealed ? 'border-emerald-500/30 bg-emerald-500/5'
+              : isPicked  ? 'border-amber-500/30 bg-amber-500/5'
+              : isActive  ? 'border-indigo-500/40 bg-indigo-500/5'
+                          : 'border-gray-800 bg-gray-900 opacity-40'
+            }`}>
               <div>
                 <p className="text-white text-sm font-semibold">{prize.label}</p>
                 <p className="text-xs mt-0.5">
-                  {isRevealed
-                    ? <span className="text-emerald-400">✅ Winner revealed</span>
-                    : isPicked
-                    ? <span className="text-amber-400">🎯 Winner picked — ready to reveal</span>
-                    : isActive
-                    ? <span className="text-indigo-400">🎲 Active — scramble then pick</span>
-                    : <span className="text-gray-600">⏳ Waiting for previous prize</span>}
+                  {isRevealed ? <span className="text-emerald-400">✅ Winner revealed</span>
+                  : isPicked   ? <span className="text-amber-400">🎯 Ticket picked — awaiting reveal</span>
+                  : isActive   ? <span className="text-indigo-400">🎲 Active now</span>
+                               : <span className="text-gray-600">🔒 Complete previous prize first</span>}
                 </p>
               </div>
-              <div className="flex gap-2 flex-shrink-0">
-                {isActive && !isPicked && (
-                  <button
-                    onClick={() => act(`pick-${idx}`, () => adminApi.pickPrize(event.id, idx))}
-                    disabled={!!busy}
-                    className="text-xs font-bold bg-amber-500 hover:bg-amber-600 text-black px-4 py-2 rounded-lg transition-colors disabled:opacity-40 flex items-center gap-1.5"
-                  >
-                    {busy === `pick-${idx}` ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trophy className="w-3.5 h-3.5" />}
-                    Step 2 — Pick Winner
-                  </button>
-                )}
-                {isPicked && !isRevealed && (
-                  <button
-                    onClick={() => act(`reveal-${idx}`, () => adminApi.revealPrize(event.id, idx))}
-                    disabled={!!busy}
-                    className="text-xs font-bold bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition-colors disabled:opacity-40 flex items-center gap-1.5 animate-pulse"
-                  >
-                    {busy === `reveal-${idx}` ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Eye className="w-3.5 h-3.5" />}
-                    Step 3 — Reveal Now!
-                  </button>
-                )}
-              </div>
+              {isRevealed && <CheckCircle2 className="w-5 h-5 text-emerald-400 flex-shrink-0" />}
+              {!isActive && !isRevealed && !isPicked && <span className="text-gray-700 text-lg">🔒</span>}
             </div>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
 
       {/* Phase 3 — Finalize */}
       {allRevealed && (

@@ -402,16 +402,34 @@ export default function LiveDrawPage() {
         {state.status === 'LIVE' && activePick && !activePick.isRevealed && (
           <div className="w-full max-w-lg text-center space-y-6">
             <p className="text-brand-400 font-bold text-lg uppercase tracking-widest">{currentPrize?.label}</p>
-            <div className="bg-dark-800 border-2 border-brand-500/40 rounded-3xl p-10 space-y-4">
-              <div className="text-7xl font-black font-mono text-dark-600 tracking-widest select-none">#????</div>
-              <p className="text-dark-300 text-sm">Winner selected — waiting for host to reveal…</p>
-              <div className="flex justify-center gap-1 mt-2">
-                {[0,1,2,3].map((i) => (
-                  <div key={i} className="w-2 h-2 rounded-full bg-brand-500/50 animate-pulse"
-                    style={{ animationDelay: `${i * 0.2}s` }} />
-                ))}
+
+            {/* Animated ticket envelope — zooms in slowly */}
+            <div className="flex flex-col items-center gap-6">
+              <div className="relative animate-pop-in" style={{ animationDuration: '1.2s' }}>
+                {/* Outer glow ring */}
+                <div className="absolute inset-0 rounded-3xl bg-brand-500/20 blur-2xl scale-110" />
+                <div className="relative bg-dark-800 border-2 border-brand-500/50 rounded-3xl px-12 py-10 flex flex-col items-center gap-4 shadow-2xl shadow-brand-500/20">
+                  {/* Ticket icon */}
+                  <div className="w-20 h-20 rounded-2xl bg-brand-500/10 border-2 border-brand-500/40 flex items-center justify-center">
+                    <Ticket className="w-10 h-10 text-brand-400" />
+                  </div>
+                  {/* Hidden number */}
+                  <div className="text-6xl font-black font-mono text-dark-600 tracking-widest select-none">
+                    #?????
+                  </div>
+                  <p className="text-dark-300 text-sm">Ticket selected — number sealed</p>
+                  {/* Pulsing dots */}
+                  <div className="flex gap-2">
+                    {[0,1,2,3,4].map((i) => (
+                      <div key={i} className="w-2 h-2 rounded-full bg-brand-500 animate-pulse"
+                        style={{ animationDelay: `${i * 0.15}s` }} />
+                    ))}
+                  </div>
+                  <p className="text-brand-400/60 text-xs uppercase tracking-widest">Waiting for host to reveal…</p>
+                </div>
               </div>
             </div>
+
             {allRevealed.length > 0 && <RevealedBoard picks={state.picks} />}
           </div>
         )}

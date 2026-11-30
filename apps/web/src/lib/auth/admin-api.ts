@@ -295,11 +295,14 @@ export interface AdminDrawEvent {
   id: string; raffleId: string; title: string; description: string;
   youtubeVideoId: string | null; scheduledAt: string; status: string;
   liveStartedAt: string | null; completedAt: string | null;
+  scrambleStartedAt: string | null;
+  scrambleDurationSec: number | null;
   mechanic?: AdminDrawMechanic | null;
   witnesses?: AdminWitness[];
   snapshots?: AdminDrawSnapshot[];
   _count?: { snapshots: number };
   raffle?: { id: string; title: string; status: string; soldTickets: number; maxTickets: number; prizes?: Array<{ label: string }> };
+  liveDrawPicks?: Array<{ prizeIndex: number; isRevealed: boolean }>;
   createdAt: string;
 }
 

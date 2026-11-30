@@ -302,7 +302,7 @@ export interface AdminDrawEvent {
   snapshots?: AdminDrawSnapshot[];
   _count?: { snapshots: number };
   raffle?: { id: string; title: string; status: string; soldTickets: number; maxTickets: number; prizes?: Array<{ label: string }> };
-  liveDrawPicks?: Array<{ prizeIndex: number; isRevealed: boolean }>;
+  liveDrawPicks?: Array<{ prizeIndex: number; isRevealed: boolean; ticketNumber?: number | null; winnerName?: string | null; winnerId?: string | null }>;
   createdAt: string;
 }
 

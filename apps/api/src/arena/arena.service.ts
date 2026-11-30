@@ -23,7 +23,10 @@ export class ArenaService {
         raffle: { select: { id: true, title: true, status: true, soldTickets: true, maxTickets: true, prizes: true } },
         mechanic: { select: { id: true, legalAuthRef: true, mechanicDesc: true, approvedAt: true } },
         witnesses: { select: { id: true, witnessName: true, witnessRole: true, status: true } },
-        liveDrawPicks: { select: { prizeIndex: true, isRevealed: true }, orderBy: { prizeIndex: 'asc' } },
+        liveDrawPicks: {
+          select: { prizeIndex: true, isRevealed: true, ticketNumber: true, winnerName: true, winnerId: true },
+          orderBy: { prizeIndex: 'asc' },
+        },
         _count: { select: { snapshots: true } },
       },
     });
@@ -218,6 +221,7 @@ export class ArenaService {
         mechanic: true,
         witnesses: { where: { status: 'APPROVED' } },
         snapshots: { orderBy: { createdAt: 'desc' }, take: 1 },
+        liveDrawPicks: { orderBy: { prizeIndex: 'desc' }, take: 1 }, // grand prize = highest index
       },
     });
     if (!ev) throw new NotFoundException('Draw event not found');
@@ -243,22 +247,50 @@ export class ArenaService {
 
     const raffle = await this.prisma.raffle.findUnique({ where: { id: ev.raffleId } });
     if (!raffle) throw new NotFoundException('Raffle not found');
-    if (raffle.status !== 'ACTIVE') throw new BadRequestException('Raffle must be ACTIVE to draw');
+    // Allow ACTIVE or DRAWING status — raffle stays ACTIVE through the live draw
+    if (raffle.status !== 'ACTIVE' && raffle.status !== 'DRAWING') {
+      throw new BadRequestException('Raffle must be ACTIVE or DRAWING to finalize');
+    }
 
-    const tickets = await this.prisma.ticket.findMany({
-      where: { raffleId: ev.raffleId, status: 'PAID' },
-    });
-    if (tickets.length === 0) throw new BadRequestException('No paid tickets for this raffle');
+    // Use the grand prize pick (highest prizeIndex) as the canonical Draw winner.
+    // If no live picks exist yet, fall back to a random ticket selection.
+    const grandPick = ev.liveDrawPicks[0] ?? null;
 
-    const winner = tickets[Math.floor(Math.random() * tickets.length)];
+    let winningTicketId: string;
+    let winnerId: string;
+    let winningTicketNumber: number;
+
+    if (grandPick?.winningTicketId && grandPick?.winnerId) {
+      winningTicketId = grandPick.winningTicketId;
+      winnerId = grandPick.winnerId;
+      winningTicketNumber = grandPick.ticketNumber ?? 0;
+    } else {
+      const tickets = await this.prisma.ticket.findMany({
+        where: { raffleId: ev.raffleId, status: 'PAID' },
+      });
+      if (tickets.length === 0) throw new BadRequestException('No paid tickets for this raffle');
+      const winner = tickets[Math.floor(Math.random() * tickets.length)];
+      winningTicketId = winner.id;
+      winnerId = winner.userId;
+      winningTicketNumber = winner.ticketNumber;
+    }
+
     const snapshot = ev.snapshots[0];
+
+    // Check if a Draw record already exists (idempotent finalize)
+    const existingDraw = await this.prisma.draw.findUnique({ where: { raffleId: ev.raffleId } });
+    if (existingDraw) {
+      // Already finalized — just mark event COMPLETED
+      await this.prisma.drawEvent.update({ where: { id: drawEventId }, data: { status: 'COMPLETED', completedAt: new Date() } });
+      return existingDraw;
+    }
 
     const draw = await this.prisma.$transaction(async (tx) => {
       const d = await tx.draw.create({
         data: {
           raffleId: ev.raffleId,
-          winningTicketId: winner.id,
-          winnerId: winner.userId,
+          winningTicketId,
+          winnerId,
           drawEventId,
           snapshotId: snapshot.id,
           mechanicRef: ev.mechanic!.legalAuthRef,
@@ -271,17 +303,33 @@ export class ArenaService {
 
     await this.audit.log(ctx, 'DRAW_EXECUTED', 'Draw', draw.id, null, {
       raffleId: ev.raffleId,
-      winnerId: winner.userId,
-      winningTicketId: winner.id,
+      winnerId,
+      winningTicketId,
       snapshotId: snapshot.id,
       mechanicRef: ev.mechanic!.legalAuthRef,
     });
 
-    await this.notifications.createForUser(
-      winner.userId, 'DRAW_RESULT',
-      '🏆 You Won!',
-      `Congratulations! Your ticket #${winner.ticketNumber} won the draw for "${raffle.title}". Please submit your claim.`,
-    );
+    // Notify all revealed winners
+    const allPicks = await this.prisma.liveDrawPick.findMany({
+      where: { drawEventId, isRevealed: true },
+    });
+    for (const pick of allPicks) {
+      if (pick.winnerId) {
+        await this.notifications.createForUser(
+          pick.winnerId, 'DRAW_RESULT',
+          '🏆 You Won!',
+          `Congratulations! Your ticket #${pick.ticketNumber} won ${pick.prizeLabel} in "${raffle.title}". Please submit your claim.`,
+        );
+      }
+    }
+    // If no live picks, notify the fallback winner
+    if (allPicks.length === 0) {
+      await this.notifications.createForUser(
+        winnerId, 'DRAW_RESULT',
+        '🏆 You Won!',
+        `Congratulations! Your ticket #${winningTicketNumber} won the draw for "${raffle.title}". Please submit your claim.`,
+      );
+    }
 
     return draw;
   }

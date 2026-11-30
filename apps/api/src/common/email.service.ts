@@ -1,0 +1,208 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import * as nodemailer from 'nodemailer';
+import type { Transporter } from 'nodemailer';
+
+export interface TicketReceiptData {
+  toEmail:      string;
+  toName:       string;
+  raffleTitle:  string;
+  tickets:      Array<{ ticketNumber: number; slotNumber: number; amountCents: number }>;
+  feeCents:     number;
+  grandTotalCents: number;
+  purchasedAt:  Date;
+  drawDate:     Date;
+  dashboardUrl: string;
+}
+
+@Injectable()
+export class EmailService {
+  private readonly logger = new Logger(EmailService.name);
+  private transporter: Transporter | null = null;
+  private readonly from: string;
+  private readonly enabled: boolean;
+
+  constructor(private config: ConfigService) {
+    const host = this.config.get<string>('SMTP_HOST', '');
+    const port = this.config.get<number>('SMTP_PORT', 587);
+    const user = this.config.get<string>('SMTP_USER', '');
+    const pass = this.config.get<string>('SMTP_PASS', '');
+    this.from  = this.config.get<string>('SMTP_FROM', 'BYS Raffle <no-reply@bys.beegoo.app>');
+    this.enabled = !!(host && user && pass);
+
+    if (this.enabled) {
+      this.transporter = nodemailer.createTransport({
+        host,
+        port,
+        secure: port === 465,
+        auth: { user, pass },
+      });
+      this.logger.log(`Email service ready — SMTP ${host}:${port}`);
+    } else {
+      this.logger.warn('Email service disabled — SMTP_HOST/SMTP_USER/SMTP_PASS not configured');
+    }
+  }
+
+  async sendTicketReceipt(data: TicketReceiptData): Promise<void> {
+    if (!this.enabled || !this.transporter) return;
+
+    const fmt = (cents: number) =>
+      `₱${(cents / 100).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
+
+    const dateStr = data.purchasedAt.toLocaleString('en-PH', {
+      timeZone: 'Asia/Manila',
+      dateStyle: 'long',
+      timeStyle: 'short',
+    });
+    const drawDateStr = data.drawDate.toLocaleString('en-PH', {
+      timeZone: 'Asia/Manila',
+      dateStyle: 'long',
+      timeStyle: 'short',
+    });
+
+    const ticketRows = data.tickets
+      .map(
+        (t) => `
+        <tr>
+          <td style="padding:10px 16px;border-bottom:1px solid #2a2a3a;font-family:monospace;color:#a78bfa;font-weight:700;font-size:15px;">#${t.ticketNumber}</td>
+          <td style="padding:10px 16px;border-bottom:1px solid #2a2a3a;color:#e2e8f0;text-align:right;">${fmt(t.amountCents)}</td>
+        </tr>`,
+      )
+      .join('');
+
+    const subtotalCents = data.tickets.reduce((s, t) => s + t.amountCents, 0);
+
+    const html = `
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#0f0f1a;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#0f0f1a;padding:32px 16px;">
+    <tr><td align="center">
+      <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#1a1a2e;border-radius:16px;overflow:hidden;border:1px solid #2a2a3a;">
+
+        <!-- Header -->
+        <tr>
+          <td style="background:linear-gradient(135deg,#7c3aed,#4f46e5);padding:32px 32px 24px;text-align:center;">
+            <p style="margin:0 0 8px;color:#c4b5fd;font-size:12px;font-weight:700;letter-spacing:3px;text-transform:uppercase;">BYS Raffle</p>
+            <h1 style="margin:0;color:#ffffff;font-size:26px;font-weight:900;">🎟️ Payment Confirmed!</h1>
+            <p style="margin:8px 0 0;color:#ddd6fe;font-size:14px;">Your ticket purchase was successful</p>
+          </td>
+        </tr>
+
+        <!-- Body -->
+        <tr>
+          <td style="padding:32px;">
+
+            <p style="margin:0 0 24px;color:#94a3b8;font-size:15px;">Hi <strong style="color:#e2e8f0;">${data.toName}</strong>,</p>
+            <p style="margin:0 0 24px;color:#94a3b8;font-size:15px;">
+              You're officially entered in <strong style="color:#a78bfa;">${data.raffleTitle}</strong>. Here's your receipt:
+            </p>
+
+            <!-- Raffle info -->
+            <table width="100%" cellpadding="0" cellspacing="0" style="background:#0f0f1a;border-radius:12px;border:1px solid #2a2a3a;margin-bottom:24px;">
+              <tr>
+                <td style="padding:12px 16px;border-bottom:1px solid #2a2a3a;color:#64748b;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Purchase Date</td>
+                <td style="padding:12px 16px;border-bottom:1px solid #2a2a3a;color:#e2e8f0;text-align:right;font-size:14px;">${dateStr}</td>
+              </tr>
+              <tr>
+                <td style="padding:12px 16px;color:#64748b;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Draw Date</td>
+                <td style="padding:12px 16px;color:#e2e8f0;text-align:right;font-size:14px;">${drawDateStr}</td>
+              </tr>
+            </table>
+
+            <!-- Ticket list -->
+            <p style="margin:0 0 12px;color:#64748b;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Your Ticket${data.tickets.length > 1 ? 's' : ''} (${data.tickets.length})</p>
+            <table width="100%" cellpadding="0" cellspacing="0" style="background:#0f0f1a;border-radius:12px;border:1px solid #2a2a3a;margin-bottom:24px;">
+              <tr>
+                <th style="padding:10px 16px;border-bottom:1px solid #2a2a3a;color:#64748b;font-size:11px;text-transform:uppercase;letter-spacing:1px;text-align:left;">Ticket #</th>
+                <th style="padding:10px 16px;border-bottom:1px solid #2a2a3a;color:#64748b;font-size:11px;text-transform:uppercase;letter-spacing:1px;text-align:right;">Price</th>
+              </tr>
+              ${ticketRows}
+            </table>
+
+            <!-- Totals -->
+            <table width="100%" cellpadding="0" cellspacing="0" style="background:#0f0f1a;border-radius:12px;border:1px solid #2a2a3a;margin-bottom:32px;">
+              <tr>
+                <td style="padding:12px 16px;border-bottom:1px solid #2a2a3a;color:#94a3b8;font-size:14px;">Subtotal</td>
+                <td style="padding:12px 16px;border-bottom:1px solid #2a2a3a;color:#e2e8f0;text-align:right;font-size:14px;">${fmt(subtotalCents)}</td>
+              </tr>
+              ${data.feeCents > 0 ? `
+              <tr>
+                <td style="padding:12px 16px;border-bottom:1px solid #2a2a3a;color:#94a3b8;font-size:14px;">Payment Fee</td>
+                <td style="padding:12px 16px;border-bottom:1px solid #2a2a3a;color:#fbbf24;text-align:right;font-size:14px;">+${fmt(data.feeCents)}</td>
+              </tr>` : ''}
+              <tr>
+                <td style="padding:14px 16px;color:#ffffff;font-size:16px;font-weight:900;">Total Charged</td>
+                <td style="padding:14px 16px;color:#a78bfa;text-align:right;font-size:18px;font-weight:900;">${fmt(data.grandTotalCents)}</td>
+              </tr>
+            </table>
+
+            <!-- CTA -->
+            <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:32px;">
+              <tr>
+                <td align="center">
+                  <a href="${data.dashboardUrl}" style="display:inline-block;background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:14px 32px;border-radius:10px;">
+                    View My Tickets →
+                  </a>
+                </td>
+              </tr>
+            </table>
+
+            <p style="margin:0;color:#475569;font-size:13px;text-align:center;line-height:1.6;">
+              Good luck in the draw! 🎉<br>
+              Keep this email as your official receipt.<br>
+              Questions? Contact us at <a href="mailto:support@bys.beegoo.app" style="color:#7c3aed;">support@bys.beegoo.app</a>
+            </p>
+
+          </td>
+        </tr>
+
+        <!-- Footer -->
+        <tr>
+          <td style="background:#0f0f1a;padding:20px 32px;text-align:center;border-top:1px solid #2a2a3a;">
+            <p style="margin:0;color:#334155;font-size:12px;">© ${new Date().getFullYear()} BYS — Build Your Success. All rights reserved.</p>
+          </td>
+        </tr>
+
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+
+    const text = [
+      `BYS Raffle — Payment Confirmed`,
+      ``,
+      `Hi ${data.toName},`,
+      `You're entered in: ${data.raffleTitle}`,
+      `Purchase Date: ${dateStr}`,
+      `Draw Date: ${drawDateStr}`,
+      ``,
+      `Tickets purchased:`,
+      ...data.tickets.map((t) => `  Ticket #${t.ticketNumber} — ${fmt(t.amountCents)}`),
+      ``,
+      `Subtotal: ${fmt(subtotalCents)}`,
+      data.feeCents > 0 ? `Payment Fee: +${fmt(data.feeCents)}` : '',
+      `Total Charged: ${fmt(data.grandTotalCents)}`,
+      ``,
+      `View your tickets: ${data.dashboardUrl}`,
+      ``,
+      `Good luck! 🎉`,
+    ].filter((l) => l !== undefined).join('\n');
+
+    try {
+      await this.transporter.sendMail({
+        from: this.from,
+        to: `${data.toName} <${data.toEmail}>`,
+        subject: `🎟️ Your BYS Ticket Receipt — ${data.tickets.length} ticket${data.tickets.length > 1 ? 's' : ''} for ${data.raffleTitle}`,
+        html,
+        text,
+      });
+      this.logger.log(`Receipt email sent to ${data.toEmail} for ${data.tickets.length} ticket(s)`);
+    } catch (e) {
+      // Never throw — email failure must not break the payment flow
+      this.logger.error(`Failed to send receipt email to ${data.toEmail}: ${e}`);
+    }
+  }
+}

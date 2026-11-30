@@ -10,12 +10,14 @@ import { AdminModule } from '../admin/admin.module';
 import { MockPaymentProvider } from '../payment/mock-payment.provider';
 import { HitPayProvider } from '../payment/hitpay.provider';
 import { PAYMENT_PROVIDER } from '../payment/payment-provider.interface';
+import { EmailService } from '../common/email.service';
 
 @Module({
   imports: [ScheduleModule.forRoot(), ConfigModule, PrismaModule, RedisModule, NotificationModule, AdminModule],
   controllers: [OrderController],
   providers: [
     OrderService,
+    EmailService,
     MockPaymentProvider,
     HitPayProvider,
     {

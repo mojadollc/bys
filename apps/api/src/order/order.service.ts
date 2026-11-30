@@ -6,6 +6,7 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../common/prisma.service';
 import { RedisService } from '../common/redis.service';
 import { NotificationService } from '../notification/notification.service';
+import { EmailService } from '../common/email.service';
 import { PAYMENT_PROVIDER, type PaymentProvider } from '../payment/payment-provider.interface';
 import { FraudService } from '../admin/fraud.service';
 import { CreateOrderDto, RefundOrderDto } from './order.dto';
@@ -29,6 +30,7 @@ export class OrderService {
     private prisma: PrismaService,
     private redis: RedisService,
     private notifications: NotificationService,
+    private email: EmailService,
     private fraud: FraudService,
     private config: ConfigService,
     @Inject(PAYMENT_PROVIDER) private payment: PaymentProvider,
@@ -154,9 +156,15 @@ export class OrderService {
       : null;
 
     if (charge.status === 'SUCCEEDED') {
+      const newlyPaidIds: string[] = [];
       for (const order of orders) {
         await this.handlePaymentSuccess(order.id, charge.providerRef, order.amountCents + order.feeCents, null);
+        newlyPaidIds.push(order.id);
       }
+      // Send receipt email for mock/direct-success providers
+      this.sendReceiptEmail(newlyPaidIds).catch((e) =>
+        this.logger.error(`Receipt email failed: ${e}`),
+      );
     } else if (!redirectUrl) {
       // Only fail orders if it's a real failure (not a redirect)
       for (const order of orders) {
@@ -195,17 +203,26 @@ export class OrderService {
   // ── Webhook handler ──────────────────────────────────────────────────────────
 
   async handleWebhook(orderId: string, status: 'SUCCEEDED' | 'FAILED', providerRef: string, amountCents: number) {
-    // orderId may be comma-separated for batch
     const ids = orderId.split(',').map((s) => s.trim()).filter(Boolean);
+    const newlyPaidIds: string[] = [];
+
     for (const id of ids) {
       const order = await this.prisma.order.findUnique({ where: { id } });
       if (!order) { this.logger.warn(`Webhook for unknown orderId=${id}`); continue; }
       if (order.status === 'PAID' || order.status === 'REFUNDED') continue;
       if (status === 'SUCCEEDED') {
         await this.handlePaymentSuccess(id, providerRef, amountCents, null);
+        newlyPaidIds.push(id);
       } else {
         await this.handlePaymentFailure(id, 'Webhook: payment failed');
       }
+    }
+
+    // Send one combined receipt email for all newly paid orders
+    if (newlyPaidIds.length > 0) {
+      this.sendReceiptEmail(newlyPaidIds).catch((e) =>
+        this.logger.error(`Receipt email failed: ${e}`),
+      );
     }
   }
 
@@ -360,6 +377,36 @@ export class OrderService {
       `Ticket #${order.slotNumber} confirmed. ₱${((order.amountCents + (order.feeCents ?? 0)) / 100).toLocaleString('en-PH')} charged.`,
     );
     this.fraud.checkVelocity(order.userId, orderId).catch(() => {});
+  }
+
+  private async sendReceiptEmail(orderIds: string[]): Promise<void> {
+    const orders = await this.prisma.order.findMany({
+      where: { id: { in: orderIds } },
+      include: {
+        user: { select: { email: true, name: true } },
+        raffle: { select: { title: true, drawDate: true } },
+      },
+    });
+    if (!orders.length) return;
+
+    const first = orders[0];
+    const webUrl = this.config.get<string>('WEB_URL', 'https://bys.beegoo.app');
+
+    await this.email.sendTicketReceipt({
+      toEmail:     first.user.email,
+      toName:      first.user.name,
+      raffleTitle: first.raffle.title,
+      tickets: orders.map((o) => ({
+        ticketNumber: o.slotNumber,
+        slotNumber:   o.slotNumber,
+        amountCents:  o.amountCents,
+      })),
+      feeCents:        orders.reduce((s, o) => s + (o.feeCents ?? 0), 0),
+      grandTotalCents: orders.reduce((s, o) => s + o.amountCents + (o.feeCents ?? 0), 0),
+      purchasedAt:  first.paidAt ?? new Date(),
+      drawDate:     first.raffle.drawDate,
+      dashboardUrl: `${webUrl}/dashboard/tickets?payment=success`,
+    });
   }
 
   private async handlePaymentFailure(orderId: string, reason: string) {

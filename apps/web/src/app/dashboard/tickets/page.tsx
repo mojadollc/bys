@@ -1,14 +1,26 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Ticket, ExternalLink, Loader2 } from 'lucide-react';
+import { Ticket, ExternalLink, Loader2, CheckCircle2, X } from 'lucide-react';
 import { authApi, type MyTicket } from '@/lib/auth/api';
 import { Badge, badgeVariantForStatus } from '@/components/ui/Badge';
 import { formatDate } from '@/lib/utils';
 
 export default function MyTicketsPage() {
-  const [tickets, setTickets] = useState<MyTicket[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [tickets, setTickets]       = useState<MyTicket[]>([]);
+  const [loading, setLoading]       = useState(true);
+  const [showBanner, setShowBanner] = useState(false);
+  const searchParams = useSearchParams();
+  const router       = useRouter();
+
+  useEffect(() => {
+    if (searchParams.get('payment') === 'success') {
+      setShowBanner(true);
+      // Clean the query param from the URL without a page reload
+      router.replace('/dashboard/tickets', { scroll: false });
+    }
+  }, [searchParams, router]);
 
   useEffect(() => {
     authApi.getMyTickets()
@@ -26,6 +38,22 @@ export default function MyTicketsPage() {
         <h1 className="text-3xl font-black text-white mb-1">My Tickets</h1>
         <p className="text-dark-100">All raffle tickets purchased on your account.</p>
       </div>
+
+      {/* Payment success banner */}
+      {showBanner && (
+        <div className="flex items-start gap-3 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
+          <CheckCircle2 className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" />
+          <div className="flex-1">
+            <p className="text-emerald-300 font-bold text-sm">Payment successful! 🎉</p>
+            <p className="text-emerald-400/80 text-xs mt-0.5">
+              Your tickets are confirmed below. A receipt has been sent to your email address.
+            </p>
+          </div>
+          <button onClick={() => setShowBanner(false)} className="text-emerald-500/60 hover:text-emerald-400 transition-colors">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {loading ? (
         <div className="flex items-center justify-center py-20">

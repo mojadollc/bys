@@ -209,6 +209,7 @@ model Raffle {
   tickets          Ticket[]
   slotReservations SlotReservation[]
   orders           Order[]
+  vehicles         Vehicle[]
   draw             Draw?
   drawEvent        DrawEvent?
   createdAt        DateTime     @default(now())
@@ -518,6 +519,7 @@ model Vehicle {
   features      String[]         @default([])
   isActive      Boolean          @default(true)
   raffleId      String?          // linked raffle if used as prize
+  raffle        Raffle?          @relation(fields: [raffleId], references: [id])
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
 

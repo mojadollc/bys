@@ -39,11 +39,15 @@ export class VehicleService {
     return this.prisma.vehicle.findMany({
       where: activeOnly ? { isActive: true } : undefined,
       orderBy: { createdAt: 'desc' },
+      include: { raffle: { select: { ticketPrice: true } } },
     });
   }
 
   async findOne(id: string) {
-    const v = await this.prisma.vehicle.findUnique({ where: { id } });
+    const v = await this.prisma.vehicle.findUnique({
+      where: { id },
+      include: { raffle: { select: { ticketPrice: true } } },
+    });
     if (!v) throw new NotFoundException('Vehicle not found');
     return v;
   }

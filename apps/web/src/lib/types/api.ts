@@ -11,6 +11,7 @@ export interface ApiVehicle {
   features: string[];
   isActive: boolean;
   raffleId: string | null;
+  raffle: { ticketPrice: string } | null;
   createdAt: string;
 }
 

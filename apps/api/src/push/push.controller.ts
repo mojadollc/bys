@@ -21,16 +21,16 @@ export class PushController {
     @Req() req: Request,
     @Body() body: { endpoint: string; p256dh: string; auth: string },
   ) {
-    const user = req.user as { userId: string };
+    const user = req.user as { id: string };
     const ua = req.headers['user-agent'];
-    return this.push.subscribe(user.userId, body.endpoint, body.p256dh, body.auth, ua);
+    return this.push.subscribe(user.id, body.endpoint, body.p256dh, body.auth, ua);
   }
 
   @ApiBearerAuth()
   @UseGuards(AuthGuard('jwt'))
   @Delete('unsubscribe')
   unsubscribe(@Req() req: Request, @Body() body: { endpoint: string }) {
-    const user = req.user as { userId: string };
-    return this.push.unsubscribe(user.userId, body.endpoint);
+    const user = req.user as { id: string };
+    return this.push.unsubscribe(user.id, body.endpoint);
   }
 }

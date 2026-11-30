@@ -140,22 +140,29 @@ export class OrderService {
       dto.idempotencyKey,
     );
 
+    // HitPay returns a redirect URL encoded as REDIRECT:<url> in failureReason
+    const redirectUrl = charge.failureReason?.startsWith('REDIRECT:')
+      ? charge.failureReason.slice('REDIRECT:'.length)
+      : null;
+
     if (charge.status === 'SUCCEEDED') {
       for (const order of orders) {
         await this.handlePaymentSuccess(order.id, charge.providerRef, order.amountCents + order.feeCents, null);
       }
-    } else {
+    } else if (!redirectUrl) {
+      // Only fail orders if it's a real failure (not a redirect)
       for (const order of orders) {
         await this.handlePaymentFailure(order.id, charge.failureReason ?? 'Provider declined');
       }
     }
+    // If redirectUrl: orders stay PENDING — HitPay webhook will confirm them
 
     const finalOrders = await this.prisma.order.findMany({
       where: { id: { in: orders.map((o) => o.id) } },
       include: { paymentAttempts: true },
     });
 
-    return this.buildResponse(finalOrders, subtotalCents, feeCents, grandTotal);
+    return { ...this.buildResponse(finalOrders, subtotalCents, feeCents, grandTotal), paymentUrl: redirectUrl };
   }
 
   private buildResponse(
@@ -167,7 +174,7 @@ export class OrderService {
     const sub   = subtotalCents   ?? orders.reduce((s, o) => s + o.amountCents, 0);
     const fee   = feeCents        ?? orders.reduce((s, o) => s + (o.feeCents ?? 0), 0);
     const grand = grandTotalCents ?? sub + fee;
-    return { orders, subtotalCents: sub, feeCents: fee, grandTotalCents: grand };
+    return { orders, subtotalCents: sub, feeCents: fee, grandTotalCents: grand, paymentUrl: null as string | null };
   }
 
   // ── Webhook handler ──────────────────────────────────────────────────────────

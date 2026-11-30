@@ -124,7 +124,7 @@ export const authApi = {
     authFetch<{ feePercent: number; feeFixedCents: number }>('/orders/fees'),
 
   createOrder: (raffleId: string, slotNumbers: number[], idempotencyKey: string) =>
-    authFetchWithToken<{ orders: Order[]; subtotalCents: number; feeCents: number; grandTotalCents: number }>('/orders', {
+    authFetchWithToken<{ orders: Order[]; subtotalCents: number; feeCents: number; grandTotalCents: number; paymentUrl: string | null }>('/orders', {
       method: 'POST', body: JSON.stringify({ raffleId, slotNumbers, idempotencyKey }),
     }),
 

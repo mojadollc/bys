@@ -4,7 +4,7 @@ import { authApi } from '@/lib/auth/api';
 import type { SlotCell, SlotReservation } from '@bys/types';
 
 export const RESERVATION_TTL_MS = 300_000;
-const POLL_INTERVAL_MS = 8_000;
+const POLL_INTERVAL_MS = 4_000;
 
 export interface SlotGridState {
   cells: SlotCell[];
@@ -31,6 +31,7 @@ export function useSlotGrid(raffleId: string, isAuthenticated: boolean): SlotGri
   const [loading, setLoading]               = useState(true);
   const [error, setError]                   = useState<string | null>(null);
   const [cart, setCart]                     = useState<number[]>([]);
+  const cartRef = useRef<number[]>([]);
   const [myReservations, setMyReservations] = useState<SlotReservation[]>([]);
   const [secondsLeft, setSecondsLeft]       = useState(0);
   const [feePercent, setFeePercent]         = useState(0);
@@ -39,6 +40,9 @@ export function useSlotGrid(raffleId: string, isAuthenticated: boolean): SlotGri
   const pollRef    = useRef<ReturnType<typeof setInterval> | null>(null);
   const countRef   = useRef<ReturnType<typeof setInterval> | null>(null);
   const mountedRef = useRef(true);
+
+  // Keep cartRef in sync
+  useEffect(() => { cartRef.current = cart; }, [cart]);
 
   // ── Load fee info once ───────────────────────────────────────────────────────
   useEffect(() => {
@@ -98,12 +102,32 @@ export function useSlotGrid(raffleId: string, isAuthenticated: boolean): SlotGri
     if (!active.length) { setSecondsLeft(0); return; }
 
     const tick = () => {
+      const now = Date.now();
+      // Find slots whose reservation has expired
+      const expiredSlots = active
+        .filter((r) => new Date(r.expiresAt).getTime() <= now)
+        .map((r) => r.slotNumber);
+
+      if (expiredSlots.length > 0) {
+        // Immediately remove expired slots from local cart & reservations
+        // so the grid shows them as AVAILABLE without waiting for DB sweep
+        setCart((c) => c.filter((s) => !expiredSlots.includes(s)));
+        setMyReservations((prev) => prev.filter((r) => !expiredSlots.includes(r.slotNumber)));
+        // Also optimistically mark those cells as AVAILABLE in the grid
+        setCells((prev) => prev.map((cell) =>
+          expiredSlots.includes(cell.slotNumber)
+            ? { ...cell, state: 'AVAILABLE', isOwn: false, buyerInitial: null, expiresAt: null }
+            : cell
+        ));
+      }
+
       const earliest = Math.min(...active.map((r) => new Date(r.expiresAt).getTime()));
-      const left = Math.max(0, Math.floor((earliest - Date.now()) / 1000));
+      const left = Math.max(0, Math.floor((earliest - now) / 1000));
       if (mountedRef.current) setSecondsLeft(left);
       if (left === 0) {
         if (countRef.current) clearInterval(countRef.current);
-        refresh();
+        // Refresh from server after a short delay to let the DB sweep catch up
+        setTimeout(() => { if (mountedRef.current) refresh(); }, 2000);
       }
     };
     tick();
@@ -114,23 +138,34 @@ export function useSlotGrid(raffleId: string, isAuthenticated: boolean): SlotGri
   // ── Toggle slot in/out of cart ───────────────────────────────────────────────
   const toggleSlot = useCallback(async (slotNumber: number) => {
     setError(null);
-    const inCart = cart.includes(slotNumber);
+    const inCart = cartRef.current.includes(slotNumber);
 
     if (inCart) {
-      // Remove from cart + release reservation
       try {
+        // Optimistically mark as AVAILABLE immediately
+        setCells((prev) => prev.map((cell) =>
+          cell.slotNumber === slotNumber
+            ? { ...cell, state: 'AVAILABLE', isOwn: false, buyerInitial: null, expiresAt: null }
+            : cell
+        ));
         await authApi.releaseSlot(raffleId, slotNumber);
         setCart((c) => c.filter((s) => s !== slotNumber));
         setMyReservations((r) => r.filter((res) => res.slotNumber !== slotNumber));
         await loadGrid();
       } catch (e: unknown) {
         setError(e instanceof Error ? e.message : 'Could not release slot');
+        await loadGrid(); // revert optimistic update
       }
     } else {
-      // Add to cart — reserve the slot
       try {
+        // Optimistically mark as MINE immediately so the slot appears reserved right away
+        setCells((prev) => prev.map((cell) =>
+          cell.slotNumber === slotNumber
+            ? { ...cell, state: 'MINE', isOwn: true }
+            : cell
+        ));
         const { reservation } = await authApi.reserveSlot(raffleId, slotNumber);
-        setCart((c) => [...c, slotNumber]);
+        setCart((c) => (c.includes(slotNumber) ? c : [...c, slotNumber]));
         setMyReservations((prev) => {
           const exists = prev.find((r) => r.slotNumber === slotNumber);
           if (exists) return prev.map((r) => r.slotNumber === slotNumber ? reservation as SlotReservation : r);
@@ -138,33 +173,50 @@ export function useSlotGrid(raffleId: string, isAuthenticated: boolean): SlotGri
         });
         await loadGrid();
       } catch (e: unknown) {
+        // Revert optimistic update on failure
+        setCells((prev) => prev.map((cell) =>
+          cell.slotNumber === slotNumber
+            ? { ...cell, state: 'AVAILABLE', isOwn: false }
+            : cell
+        ));
         setError(e instanceof Error ? e.message : 'Could not reserve slot');
         throw e;
       }
     }
-  }, [raffleId, cart, loadGrid]);
+  }, [raffleId, loadGrid]);
 
   const removeFromCart = useCallback(async (slotNumber: number) => {
     setError(null);
     try {
+      setCells((prev) => prev.map((cell) =>
+        cell.slotNumber === slotNumber
+          ? { ...cell, state: 'AVAILABLE', isOwn: false, buyerInitial: null, expiresAt: null }
+          : cell
+      ));
       await authApi.releaseSlot(raffleId, slotNumber);
       setCart((c) => c.filter((s) => s !== slotNumber));
       setMyReservations((r) => r.filter((res) => res.slotNumber !== slotNumber));
       await loadGrid();
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Could not release slot');
+      await loadGrid();
     }
   }, [raffleId, loadGrid]);
 
   const clearCart = useCallback(async () => {
     setError(null);
-    for (const slot of cart) {
-      try { await authApi.releaseSlot(raffleId, slot); } catch { /* best effort */ }
-    }
+    const currentCart = cartRef.current;
     setCart([]);
     setMyReservations([]);
+    // Optimistically mark all cleared slots as AVAILABLE
+    setCells((prev) => prev.map((cell) =>
+      currentCart.includes(cell.slotNumber)
+        ? { ...cell, state: 'AVAILABLE', isOwn: false, buyerInitial: null, expiresAt: null }
+        : cell
+    ));
+    await Promise.allSettled(currentCart.map((slot) => authApi.releaseSlot(raffleId, slot)));
     await loadGrid();
-  }, [raffleId, cart, loadGrid]);
+  }, [raffleId, loadGrid]);
 
   const confirmAll = useCallback(async () => {
     setError(null);

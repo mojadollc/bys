@@ -117,6 +117,12 @@ export function ReservationPanel({
     try {
       const idempotencyKey = `${raffleId}-cart-${cart.sort().join('-')}-${Date.now()}`;
       const result = await authApi.createOrder(raffleId, cart, idempotencyKey);
+      // HitPay: redirect user to payment page
+      if (result.paymentUrl) {
+        window.location.href = result.paymentUrl;
+        return;
+      }
+      // Mock/direct success
       setPaidSlots(result.orders.map((o: { slotNumber: number }) => o.slotNumber));
       await onConfirmAll();
     } catch (e: unknown) {
@@ -294,7 +300,11 @@ export function ReservationPanel({
         className="w-full py-3"
       >
         <ShoppingCart className="w-4 h-4" />
-        {isProfileIncomplete ? 'Complete Profile to Pay' : `Pay ${fmt(grandTotal)} · ${cart.length} slot${cart.length > 1 ? 's' : ''}`}
+        {isProfileIncomplete
+          ? 'Complete Profile to Pay'
+          : paying
+          ? 'Redirecting to HitPay…'
+          : `Pay ${fmt(grandTotal)} · ${cart.length} slot${cart.length > 1 ? 's' : ''}`}
       </Button>
 
       {isProfileIncomplete ? (

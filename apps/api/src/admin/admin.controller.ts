@@ -103,9 +103,11 @@ export class AdminController {
         : [];
 
       // 4. Upsert each key — always double-quote, escape backslashes + quotes + newlines
+      // PAYMENT_PROVIDER is always written even if value is 'mock' (falsy check would skip it)
+      const alwaysWrite = new Set(['PAYMENT_PROVIDER']);
       for (const [key, value] of Object.entries(body)) {
-        if (!value) continue;
-        const safe = value
+        if (!value && !alwaysWrite.has(key)) continue;
+        const safe = (value ?? '')
           .replace(/\\/g, '\\\\')
           .replace(/"/g, '\\"')
           .replace(/\r?\n/g, '\\n');

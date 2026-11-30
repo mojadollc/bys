@@ -212,7 +212,18 @@ export default function AdminSettingsPage() {
   async function handlePaySave(e: React.FormEvent) {
     e.preventDefault(); setPayErr(''); setPayMsg(''); setPaySaving(true);
     try {
-      await saveAndRestart(pay, () => setPayMsg('Saved — restarting API…'));
+      // Always include PAYMENT_PROVIDER so switching back to mock is persisted
+      const vars: Record<string, string> = { PAYMENT_PROVIDER: pay.PAYMENT_PROVIDER };
+      if (pay.MOCK_WEBHOOK_SECRET)      vars.MOCK_WEBHOOK_SECRET      = pay.MOCK_WEBHOOK_SECRET;
+      if (pay.HITPAY_API_KEY)           vars.HITPAY_API_KEY           = pay.HITPAY_API_KEY;
+      if (pay.HITPAY_WEBHOOK_SALT)      vars.HITPAY_WEBHOOK_SALT      = pay.HITPAY_WEBHOOK_SALT;
+      if (pay.HITPAY_FEE_PERCENT)       vars.HITPAY_FEE_PERCENT       = pay.HITPAY_FEE_PERCENT;
+      if (pay.HITPAY_FEE_FIXED_CENTS)   vars.HITPAY_FEE_FIXED_CENTS   = pay.HITPAY_FEE_FIXED_CENTS;
+      if (pay.STRIPE_SECRET_KEY)        vars.STRIPE_SECRET_KEY        = pay.STRIPE_SECRET_KEY;
+      if (pay.STRIPE_WEBHOOK_SECRET)    vars.STRIPE_WEBHOOK_SECRET    = pay.STRIPE_WEBHOOK_SECRET;
+      if (pay.STRIPE_FEE_PERCENT)       vars.STRIPE_FEE_PERCENT       = pay.STRIPE_FEE_PERCENT;
+      if (pay.STRIPE_FEE_FIXED_CENTS)   vars.STRIPE_FEE_FIXED_CENTS   = pay.STRIPE_FEE_FIXED_CENTS;
+      await saveAndRestart(vars, () => setPayMsg('Saved — restarting API…'));
     } catch (err: unknown) { setPayErr(err instanceof Error ? err.message : 'Failed'); }
     finally { setPaySaving(false); }
   }

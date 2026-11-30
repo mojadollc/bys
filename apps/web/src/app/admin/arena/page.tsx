@@ -460,25 +460,23 @@ function EventPanel({ event, onRefresh }: { event: AdminDrawEvent; onRefresh: ()
           </div>
 
           {/* ── COMPLETED: Winners Summary ── */}
-          {event.status === 'COMPLETED' && (() => {
-            const completedPicks = (ev.liveDrawPicks ?? []).filter((p) => p.isRevealed) as Array<{
-              prizeIndex: number; isRevealed: boolean; ticketNumber?: number; winnerName?: string;
-            }>;
-            return completedPicks.length > 0 ? (
-              <div className="pt-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Draw Results</p>
-                  <Link href={`/arena/live/${event.id}`} target="_blank"
-                    className="flex items-center gap-1.5 text-xs text-indigo-400 hover:text-indigo-300 bg-indigo-500/10 border border-indigo-500/30 px-2.5 py-1 rounded-lg transition-colors">
-                    <ExternalLink className="w-3 h-3" /> Public Page
-                  </Link>
-                </div>
-                <div className="bg-gray-800/50 border border-gray-700 rounded-xl p-3 space-y-1 text-xs text-gray-400">
-                  <p><span className="text-white font-semibold">{event.title}</span></p>
-                  <p>{new Date(event.scheduledAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</p>
-                </div>
-                <div className="space-y-2">
-                  {completedPicks.map((p) => (
+          {event.status === 'COMPLETED' && (ev.liveDrawPicks ?? []).filter((p) => p.isRevealed).length > 0 && (
+            <div className="pt-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Draw Results</p>
+                <Link href={`/arena/live/${event.id}`} target="_blank"
+                  className="flex items-center gap-1.5 text-xs text-indigo-400 hover:text-indigo-300 bg-indigo-500/10 border border-indigo-500/30 px-2.5 py-1 rounded-lg transition-colors">
+                  <ExternalLink className="w-3 h-3" /> Public Page
+                </Link>
+              </div>
+              <div className="bg-gray-800/50 border border-gray-700 rounded-xl p-3 space-y-0.5 text-xs">
+                <p className="text-white font-semibold">{event.title}</p>
+                <p className="text-gray-400">{new Date(event.scheduledAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</p>
+              </div>
+              <div className="space-y-2">
+                {(ev.liveDrawPicks as Array<{ prizeIndex: number; isRevealed: boolean; ticketNumber?: number; winnerName?: string }>)
+                  .filter((p) => p.isRevealed)
+                  .map((p) => (
                     <div key={p.prizeIndex} className="relative overflow-hidden bg-gradient-to-r from-emerald-500/10 via-gray-900 to-gray-900 border border-emerald-500/30 rounded-xl px-4 py-3 flex items-center gap-3">
                       <div className="absolute left-0 top-0 bottom-0 w-1 bg-emerald-500 rounded-l-xl" />
                       <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center flex-shrink-0">
@@ -494,12 +492,11 @@ function EventPanel({ event, onRefresh }: { event: AdminDrawEvent; onRefresh: ()
                       </div>
                     </div>
                   ))}
-                </div>
               </div>
-            ) : null;
-          })()}
+            </div>
+          )}
 
-          {/* ── PHASE 2 & 3: LIVE DRAW CONTROLS ── */}}
+          {/* ── PHASE 2 & 3: LIVE DRAW CONTROLS ── */}
           {event.status === 'LIVE' && (
             <LiveDrawControls event={event} onRefresh={onRefresh} />
           )}

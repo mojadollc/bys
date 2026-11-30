@@ -60,7 +60,7 @@ export default async function HomePage() {
           />
         </div>
 
-        <div className="relative z-10 container-bys w-full pb-10 pt-[calc(var(--nav-height)+2rem)]">
+        <div className="relative z-10 container-bys w-full pb-10 pt-[calc(var(--nav-height)+0.5rem)]">
           <div className="max-w-2xl mx-auto text-center">
             {/* Live pill */}
             <div className="inline-flex items-center gap-2 bg-dark-800/80 backdrop-blur-sm border border-dark-500 rounded-full px-4 py-1.5 mb-6">

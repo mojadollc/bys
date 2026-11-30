@@ -10,20 +10,17 @@ export interface SlotGridState {
   cells: SlotCell[];
   loading: boolean;
   error: string | null;
-  // multi-slot cart
-  cart: number[];                        // slot numbers user has selected/reserved
-  myReservations: SlotReservation[];     // active reservations for cart slots
-  secondsLeft: number;                   // countdown of the earliest-expiring reservation
+  cart: number[];
+  myReservations: SlotReservation[];
+  secondsLeft: number;
   isAuthenticated: boolean;
-  // fee info
   feePercent: number;
   feeFixedCents: number;
-  // actions
-  toggleSlot:  (slotNumber: number) => Promise<void>;
+  toggleSlot:     (slotNumber: number) => Promise<void>;
   removeFromCart: (slotNumber: number) => Promise<void>;
-  clearCart:   () => Promise<void>;
-  confirmAll:  () => Promise<void>;
-  refresh:     () => Promise<void>;
+  clearCart:      () => Promise<void>;
+  confirmAll:     () => Promise<void>;
+  refresh:        () => Promise<void>;
 }
 
 export function useSlotGrid(raffleId: string, isAuthenticated: boolean): SlotGridState {
@@ -31,7 +28,8 @@ export function useSlotGrid(raffleId: string, isAuthenticated: boolean): SlotGri
   const [loading, setLoading]               = useState(true);
   const [error, setError]                   = useState<string | null>(null);
   const [cart, setCart]                     = useState<number[]>([]);
-  const cartRef = useRef<number[]>([]);
+  const cartRef                             = useRef<number[]>([]);
+  const cellsRef                            = useRef<SlotCell[]>([]);
   const [myReservations, setMyReservations] = useState<SlotReservation[]>([]);
   const [secondsLeft, setSecondsLeft]       = useState(0);
   const [feePercent, setFeePercent]         = useState(0);
@@ -41,10 +39,11 @@ export function useSlotGrid(raffleId: string, isAuthenticated: boolean): SlotGri
   const countRef   = useRef<ReturnType<typeof setInterval> | null>(null);
   const mountedRef = useRef(true);
 
-  // Keep cartRef in sync
+  // Keep refs in sync so callbacks always read current values without stale closures
   useEffect(() => { cartRef.current = cart; }, [cart]);
+  useEffect(() => { cellsRef.current = cells; }, [cells]);
 
-  // ── Load fee info once ───────────────────────────────────────────────────────
+  // ── Load fee info once ────────────────────────────────────────────────────────
   useEffect(() => {
     authApi.getOrderFees().then((f) => {
       if (mountedRef.current) {
@@ -54,7 +53,7 @@ export function useSlotGrid(raffleId: string, isAuthenticated: boolean): SlotGri
     }).catch(() => {});
   }, []);
 
-  // ── Load grid ────────────────────────────────────────────────────────────────
+  // ── Load grid ─────────────────────────────────────────────────────────────────
   const loadGrid = useCallback(async () => {
     try {
       const data = isAuthenticated
@@ -69,10 +68,18 @@ export function useSlotGrid(raffleId: string, isAuthenticated: boolean): SlotGri
   const loadReservations = useCallback(async () => {
     if (!isAuthenticated) return;
     try {
+      // API now only returns RESERVED (not CONFIRMED/paid) reservations
       const reservations = await authApi.getMyReservations(raffleId);
       if (mountedRef.current) {
         setMyReservations(reservations);
-        setCart(reservations.map((r) => r.slotNumber));
+        // Merge: keep confirmed slots already in cart, add/replace reserved ones
+        setCart((prev) => {
+          const confirmedInPrev = prev.filter((s) =>
+            cellsRef.current.find((c) => c.slotNumber === s && c.state === 'CONFIRMED')
+          );
+          const reservedSlots = reservations.map((r) => r.slotNumber);
+          return [...new Set([...confirmedInPrev, ...reservedSlots])];
+        });
       }
     } catch {
       // ignore
@@ -83,7 +90,7 @@ export function useSlotGrid(raffleId: string, isAuthenticated: boolean): SlotGri
     await Promise.all([loadGrid(), loadReservations()]);
   }, [loadGrid, loadReservations]);
 
-  // ── Initial load + polling ───────────────────────────────────────────────────
+  // ── Initial load + polling ────────────────────────────────────────────────────
   useEffect(() => {
     mountedRef.current = true;
     setLoading(true);
@@ -95,7 +102,7 @@ export function useSlotGrid(raffleId: string, isAuthenticated: boolean): SlotGri
     };
   }, [refresh]);
 
-  // ── Countdown — track earliest expiry ───────────────────────────────────────
+  // ── Countdown — track earliest expiry ────────────────────────────────────────
   useEffect(() => {
     if (countRef.current) clearInterval(countRef.current);
     const active = myReservations.filter((r) => r.state === 'RESERVED');
@@ -103,20 +110,16 @@ export function useSlotGrid(raffleId: string, isAuthenticated: boolean): SlotGri
 
     const tick = () => {
       const now = Date.now();
-      // Find slots whose reservation has expired
       const expiredSlots = active
         .filter((r) => new Date(r.expiresAt).getTime() <= now)
         .map((r) => r.slotNumber);
 
       if (expiredSlots.length > 0) {
-        // Immediately remove expired slots from local cart & reservations
-        // so the grid shows them as AVAILABLE without waiting for DB sweep
         setCart((c) => c.filter((s) => !expiredSlots.includes(s)));
         setMyReservations((prev) => prev.filter((r) => !expiredSlots.includes(r.slotNumber)));
-        // Also optimistically mark those cells as AVAILABLE in the grid
         setCells((prev) => prev.map((cell) =>
           expiredSlots.includes(cell.slotNumber)
-            ? { ...cell, state: 'AVAILABLE', isOwn: false, buyerInitial: null, expiresAt: null }
+            ? { ...cell, state: 'AVAILABLE' as const, isOwn: false, buyerInitial: null, expiresAt: null }
             : cell
         ));
       }
@@ -126,7 +129,6 @@ export function useSlotGrid(raffleId: string, isAuthenticated: boolean): SlotGri
       if (mountedRef.current) setSecondsLeft(left);
       if (left === 0) {
         if (countRef.current) clearInterval(countRef.current);
-        // Refresh from server after a short delay to let the DB sweep catch up
         setTimeout(() => { if (mountedRef.current) refresh(); }, 2000);
       }
     };
@@ -135,14 +137,14 @@ export function useSlotGrid(raffleId: string, isAuthenticated: boolean): SlotGri
     return () => { if (countRef.current) clearInterval(countRef.current); };
   }, [myReservations, refresh]);
 
-  // ── Toggle slot in/out of cart ───────────────────────────────────────────────
+  // ── Toggle slot in/out of cart ────────────────────────────────────────────────
   const toggleSlot = useCallback(async (slotNumber: number) => {
     setError(null);
     const inCart = cartRef.current.includes(slotNumber);
 
     if (inCart) {
-      // Don't release CONFIRMED (paid) slots
-      const cell = cells.find((c) => c.slotNumber === slotNumber);
+      // Never release a CONFIRMED (paid) slot
+      const cell = cellsRef.current.find((c) => c.slotNumber === slotNumber);
       if (cell?.state === 'CONFIRMED') return;
       try {
         setCells((prev) => prev.map((c) =>
@@ -160,11 +162,10 @@ export function useSlotGrid(raffleId: string, isAuthenticated: boolean): SlotGri
       }
     } else {
       try {
-        // Optimistically mark as MINE immediately so the slot appears reserved right away
-        setCells((prev) => prev.map((cell) =>
-          cell.slotNumber === slotNumber
-            ? { ...cell, state: 'MINE', isOwn: true }
-            : cell
+        setCells((prev) => prev.map((c) =>
+          c.slotNumber === slotNumber
+            ? { ...c, state: 'MINE' as const, isOwn: true }
+            : c
         ));
         const { reservation } = await authApi.reserveSlot(raffleId, slotNumber);
         setCart((c) => (c.includes(slotNumber) ? c : [...c, slotNumber]));
@@ -175,21 +176,22 @@ export function useSlotGrid(raffleId: string, isAuthenticated: boolean): SlotGri
         });
         await loadGrid();
       } catch (e: unknown) {
-        // Revert optimistic update on failure
-        setCells((prev) => prev.map((cell) =>
-          cell.slotNumber === slotNumber
-            ? { ...cell, state: 'AVAILABLE', isOwn: false }
-            : cell
+        setCells((prev) => prev.map((c) =>
+          c.slotNumber === slotNumber
+            ? { ...c, state: 'AVAILABLE' as const, isOwn: false }
+            : c
         ));
         setError(e instanceof Error ? e.message : 'Could not reserve slot');
         throw e;
       }
     }
-  }, [raffleId, loadGrid, cells]); = useCallback(async (slotNumber: number) => {
+  }, [raffleId, loadGrid]);
+
+  // ── Remove single slot from cart ──────────────────────────────────────────────
+  const removeFromCart = useCallback(async (slotNumber: number) => {
     setError(null);
-    // Don't try to release CONFIRMED (paid) slots
-    const cell = cells.find((c) => c.slotNumber === slotNumber);
-    if (cell?.state === 'CONFIRMED') return;
+    const cell = cellsRef.current.find((c) => c.slotNumber === slotNumber);
+    if (cell?.state === 'CONFIRMED') return; // paid — cannot remove
     try {
       setCells((prev) => prev.map((c) =>
         c.slotNumber === slotNumber
@@ -204,17 +206,20 @@ export function useSlotGrid(raffleId: string, isAuthenticated: boolean): SlotGri
       setError(e instanceof Error ? e.message : 'Could not release slot');
       await loadGrid();
     }
-  }, [raffleId, loadGrid, cells]);
+  }, [raffleId, loadGrid]);
 
+  // ── Clear cart (only RESERVED slots — skip CONFIRMED/paid) ───────────────────
   const clearCart = useCallback(async () => {
     setError(null);
     const currentCart = cartRef.current;
-    // Only release RESERVED slots — skip CONFIRMED (paid) ones
+    const currentCells = cellsRef.current;
     const confirmedSlots = new Set(
-      cells.filter((c) => c.state === 'CONFIRMED' && currentCart.includes(c.slotNumber)).map((c) => c.slotNumber)
+      currentCells
+        .filter((c) => c.state === 'CONFIRMED' && currentCart.includes(c.slotNumber))
+        .map((c) => c.slotNumber)
     );
     const releasable = currentCart.filter((s) => !confirmedSlots.has(s));
-    setCart(Array.from(confirmedSlots)); // keep confirmed in cart display
+    setCart(Array.from(confirmedSlots));
     setMyReservations([]);
     setCells((prev) => prev.map((cell) =>
       releasable.includes(cell.slotNumber)
@@ -223,7 +228,7 @@ export function useSlotGrid(raffleId: string, isAuthenticated: boolean): SlotGri
     ));
     await Promise.allSettled(releasable.map((slot) => authApi.releaseSlot(raffleId, slot)));
     await loadGrid();
-  }, [raffleId, loadGrid, cells]);
+  }, [raffleId, loadGrid]);
 
   const confirmAll = useCallback(async () => {
     setError(null);

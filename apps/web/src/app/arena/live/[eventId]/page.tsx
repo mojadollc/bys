@@ -202,6 +202,42 @@ function Confetti() {
   );
 }
 
+// ── Waiting For Pick Card ─────────────────────────────────────────────────────
+
+function WaitingForPickCard() {
+  const [blink, setBlink] = useState(true);
+  useEffect(() => {
+    const id = setInterval(() => setBlink((b) => !b), 700);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <div className="relative mx-auto max-w-sm">
+      <div className={`absolute inset-0 rounded-3xl blur-2xl transition-all duration-700 ${
+        blink ? 'bg-brand-500/30 scale-105' : 'bg-brand-500/10 scale-100'
+      }`} />
+      <div className={`relative border-2 rounded-3xl px-10 py-8 flex flex-col items-center gap-4 text-center transition-all duration-700 ${
+        blink
+          ? 'bg-dark-800 border-brand-400/80 shadow-2xl shadow-brand-500/30'
+          : 'bg-dark-800 border-brand-500/30 shadow-lg shadow-brand-500/10'
+      }`}>
+        <div className={`text-6xl transition-all duration-700 ${blink ? 'scale-110' : 'scale-100'}`}>🎲</div>
+        <div className="space-y-1">
+          <p className={`font-black text-xl uppercase tracking-wide transition-all duration-700 ${
+            blink ? 'text-brand-300' : 'text-brand-500'
+          }`}>Tickets Shuffled!</p>
+          <p className="text-dark-300 text-sm">Waiting for host to pick a winner…</p>
+        </div>
+        <div className="flex gap-2">
+          {[0,1,2,3,4].map((i) => (
+            <div key={i} className="w-2.5 h-2.5 rounded-full bg-brand-500 animate-pulse"
+              style={{ animationDelay: `${i * 0.2}s` }} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── Winner Card ───────────────────────────────────────────────────────────────
 
 function WinnerCard({ pick }: { pick: LiveDrawState['picks'][0] }) {

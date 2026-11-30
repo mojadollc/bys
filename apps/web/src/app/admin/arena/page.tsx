@@ -312,6 +312,14 @@ function EventPanel({ event, onRefresh }: { event: AdminDrawEvent; onRefresh: ()
   const [authRef, setAuthRef]   = useState('');
   const [mechDesc, setMechDesc] = useState('');
 
+  // Derived event data needed for winners summary
+  const evData = event as unknown as {
+    raffle?: { prizes?: Array<{ label: string }> };
+    liveDrawPicks?: Array<{ prizeIndex: number; isRevealed: boolean; ticketNumber?: number; winnerName?: string }>;
+  };
+  const eventPrizes: Array<{ label: string }> = evData.raffle?.prizes?.length ? evData.raffle.prizes : [{ label: 'Grand Prize' }];
+  const eventPicks = evData.liveDrawPicks ?? [];
+
   async function act(label: string, fn: () => Promise<unknown>) {
     setBusy(label); setErr('');
     try { await fn(); onRefresh(); }
@@ -460,7 +468,7 @@ function EventPanel({ event, onRefresh }: { event: AdminDrawEvent; onRefresh: ()
           </div>
 
           {/* ── COMPLETED: Winners Summary ── */}
-          {event.status === 'COMPLETED' && (ev.liveDrawPicks ?? []).filter((p) => p.isRevealed).length > 0 && (
+          {event.status === 'COMPLETED' && eventPicks.filter((p) => p.isRevealed).length > 0 && (
             <div className="pt-4 space-y-3">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Draw Results</p>
@@ -474,24 +482,22 @@ function EventPanel({ event, onRefresh }: { event: AdminDrawEvent; onRefresh: ()
                 <p className="text-gray-400">{new Date(event.scheduledAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</p>
               </div>
               <div className="space-y-2">
-                {(ev.liveDrawPicks as Array<{ prizeIndex: number; isRevealed: boolean; ticketNumber?: number; winnerName?: string }>)
-                  .filter((p) => p.isRevealed)
-                  .map((p) => (
-                    <div key={p.prizeIndex} className="relative overflow-hidden bg-gradient-to-r from-emerald-500/10 via-gray-900 to-gray-900 border border-emerald-500/30 rounded-xl px-4 py-3 flex items-center gap-3">
-                      <div className="absolute left-0 top-0 bottom-0 w-1 bg-emerald-500 rounded-l-xl" />
-                      <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center flex-shrink-0">
-                        <Trophy className="w-4 h-4 text-emerald-400" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-emerald-400 text-xs font-bold uppercase tracking-wide">{prizes[p.prizeIndex]?.label ?? `Prize ${p.prizeIndex + 1}`}</p>
-                        <p className="text-white font-bold text-sm truncate">{p.winnerName ?? '—'}</p>
-                      </div>
-                      <div className="text-right flex-shrink-0">
-                        <p className="text-gray-500 text-xs">Ticket</p>
-                        <p className="text-indigo-400 font-black font-mono">#{String(p.ticketNumber ?? 0).padStart(4, '0')}</p>
-                      </div>
+                {eventPicks.filter((p) => p.isRevealed).map((p) => (
+                  <div key={p.prizeIndex} className="relative overflow-hidden bg-gradient-to-r from-emerald-500/10 via-gray-900 to-gray-900 border border-emerald-500/30 rounded-xl px-4 py-3 flex items-center gap-3">
+                    <div className="absolute left-0 top-0 bottom-0 w-1 bg-emerald-500 rounded-l-xl" />
+                    <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center flex-shrink-0">
+                      <Trophy className="w-4 h-4 text-emerald-400" />
                     </div>
-                  ))}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-emerald-400 text-xs font-bold uppercase tracking-wide">{eventPrizes[p.prizeIndex]?.label ?? `Prize ${p.prizeIndex + 1}`}</p>
+                      <p className="text-white font-bold text-sm truncate">{p.winnerName ?? '—'}</p>
+                    </div>
+                    <div className="text-right flex-shrink-0">
+                      <p className="text-gray-500 text-xs">Ticket</p>
+                      <p className="text-indigo-400 font-black font-mono">#{String(p.ticketNumber ?? 0).padStart(4, '0')}</p>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           )}

@@ -307,8 +307,11 @@ export default function LiveDrawPage() {
 
   // Current active prize = first not yet picked
   const activePrizeIdx = state.prizes.findIndex((_, i) => !state.picks.find((p) => p.prizeIndex === i));
-  const activePick     = activePrizeIdx >= 0 ? state.picks.find((p) => p.prizeIndex === activePrizeIdx) : null;
-  const currentPrize   = activePrizeIdx >= 0 ? state.prizes[activePrizeIdx] : null;
+  // Pick awaiting reveal (picked but not yet revealed)
+  const activePick = state.picks.find((p) => !p.isRevealed) ?? null;
+  const currentPrize = activePick
+    ? state.prizes[activePick.prizeIndex]
+    : activePrizeIdx >= 0 ? state.prizes[activePrizeIdx] : null;
 
   // The pick that was just revealed (for the winner card)
   const justRevealedPick = justRevealedIdx !== null
@@ -403,29 +406,30 @@ export default function LiveDrawPage() {
           <div className="w-full max-w-lg text-center space-y-6">
             <p className="text-brand-400 font-bold text-lg uppercase tracking-widest">{currentPrize?.label}</p>
 
-            {/* Animated ticket envelope — zooms in slowly */}
-            <div className="flex flex-col items-center gap-6">
-              <div className="relative animate-pop-in" style={{ animationDuration: '1.2s' }}>
-                {/* Outer glow ring */}
-                <div className="absolute inset-0 rounded-3xl bg-brand-500/20 blur-2xl scale-110" />
-                <div className="relative bg-dark-800 border-2 border-brand-500/50 rounded-3xl px-12 py-10 flex flex-col items-center gap-4 shadow-2xl shadow-brand-500/20">
-                  {/* Ticket icon */}
-                  <div className="w-20 h-20 rounded-2xl bg-brand-500/10 border-2 border-brand-500/40 flex items-center justify-center">
-                    <Ticket className="w-10 h-10 text-brand-400" />
+            {/* Big hand-pick card */}
+            <div className="flex flex-col items-center gap-6 animate-pop-in" style={{ animationDuration: '0.8s' }}>
+              <div className="relative">
+                {/* Outer glow */}
+                <div className="absolute inset-0 rounded-3xl bg-amber-500/20 blur-2xl scale-110" />
+                <div className="relative bg-dark-800 border-2 border-amber-500/60 rounded-3xl px-12 py-10 flex flex-col items-center gap-5 shadow-2xl shadow-amber-500/20">
+                  {/* Giant hand icon */}
+                  <div className="text-8xl select-none animate-bounce" style={{ animationDuration: '1.2s' }}>✋</div>
+                  <div className="space-y-1 text-center">
+                    <p className="text-amber-300 font-black text-2xl uppercase tracking-wide">Ticket Picked!</p>
+                    <p className="text-dark-300 text-sm">A winning ticket has been selected</p>
                   </div>
                   {/* Hidden number */}
-                  <div className="text-6xl font-black font-mono text-dark-600 tracking-widest select-none">
-                    #?????
+                  <div className="bg-dark-700 border-2 border-amber-500/40 rounded-2xl px-8 py-4">
+                    <span className="text-5xl font-black font-mono text-dark-500 tracking-widest select-none">#?????</span>
                   </div>
-                  <p className="text-dark-300 text-sm">Ticket selected — number sealed</p>
                   {/* Pulsing dots */}
                   <div className="flex gap-2">
                     {[0,1,2,3,4].map((i) => (
-                      <div key={i} className="w-2 h-2 rounded-full bg-brand-500 animate-pulse"
+                      <div key={i} className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"
                         style={{ animationDelay: `${i * 0.15}s` }} />
                     ))}
                   </div>
-                  <p className="text-brand-400/60 text-xs uppercase tracking-widest">Waiting for host to reveal…</p>
+                  <p className="text-amber-400/70 text-xs uppercase tracking-widest">Waiting for host to reveal the number…</p>
                 </div>
               </div>
             </div>

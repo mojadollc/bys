@@ -108,8 +108,13 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
     ? Math.max(0, scrambleDurationSec - (now - new Date(scrambleStartedAt).getTime()) / 1000)
     : 0;
 
-  // Active prize: first not-yet-picked, only if all previous are revealed
-  const activePrizeIdx = (() => {
+  // Prize awaiting reveal (picked but not yet revealed) — highest priority
+  const pendingRevealIdx = picks.findIndex((p) => !p.isRevealed);
+  const pendingRevealPick = pendingRevealIdx >= 0 ? picks[pendingRevealIdx] : undefined;
+
+  // Active prize for picking: first not-yet-picked where all previous are revealed
+  const activePickIdx = (() => {
+    if (pendingRevealPick) return -1; // block picking until current reveal is done
     for (let i = 0; i < prizes.length; i++) {
       const pick = picks.find((p) => p.prizeIndex === i);
       if (!pick) {
@@ -118,12 +123,12 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
         );
         return prevOk ? i : -1;
       }
-      if (!pick.isRevealed) return -1; // picked but not revealed — block
     }
     return -1;
   })();
 
-  const activePick = activePrizeIdx >= 0 ? picks.find((p) => p.prizeIndex === activePrizeIdx) : undefined;
+  const activePrizeIdx = pendingRevealPick ? pendingRevealPick.prizeIndex : activePickIdx;
+  const activePick = pendingRevealPick;
 
   async function act(label: string, fn: () => Promise<unknown>) {
     setBusy(label); setErr('');
@@ -146,14 +151,14 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
       </div>
 
       {/* Active prize action box */}
-      {activePrizeIdx >= 0 && (
+      {(activePrizeIdx >= 0 || !!pendingRevealPick) && (
         <div className="bg-gray-800 border border-indigo-500/40 rounded-xl px-4 py-4 space-y-3">
           <p className="text-indigo-300 text-xs font-bold uppercase tracking-widest">
-            Now drawing: <span className="text-white">{prizes[activePrizeIdx]?.label}</span>
+            Now drawing: <span className="text-white">{prizes[activePrizeIdx >= 0 ? activePrizeIdx : pendingRevealPick!.prizeIndex]?.label}</span>
           </p>
 
           {/* Step 1 + 2: Scramble then Pick (only if not yet picked) */}
-          {!activePick && (
+          {!activePick && activePickIdx >= 0 && (
             <>
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-gray-400 text-xs">Duration:</span>
@@ -185,11 +190,11 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
               {/* Pick button — only appears after scramble finishes */}
               {scrambleWasStarted && !scrambleActive && (
                 <button
-                  onClick={() => act(`pick-${activePrizeIdx}`, () => adminApi.pickPrize(event.id, activePrizeIdx))}
+                  onClick={() => act(`pick-${activePickIdx}`, () => adminApi.pickPrize(event.id, activePickIdx))}
                   disabled={!!busy}
                   className="w-full flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-600 text-black font-bold py-3 rounded-xl transition-colors disabled:opacity-40 text-sm"
                 >
-                  {busy === `pick-${activePrizeIdx}`
+                  {busy === `pick-${activePickIdx}`
                     ? <Loader2 className="w-4 h-4 animate-spin" />
                     : <Trophy className="w-4 h-4" />}
                   🎫 Pick a Ticket
@@ -201,11 +206,11 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
           {/* Step 3: Reveal — only after pick, before reveal */}
           {activePick && !activePick.isRevealed && (
             <button
-              onClick={() => act(`reveal-${activePrizeIdx}`, () => adminApi.revealPrize(event.id, activePrizeIdx))}
+              onClick={() => act(`reveal-${activePick.prizeIndex}`, () => adminApi.revealPrize(event.id, activePick.prizeIndex))}
               disabled={!!busy}
               className="w-full flex items-center justify-center gap-2 bg-red-500 hover:bg-red-600 text-white font-bold py-3 rounded-xl transition-colors disabled:opacity-40 text-sm animate-pulse"
             >
-              {busy === `reveal-${activePrizeIdx}`
+              {busy === `reveal-${activePick.prizeIndex}`
                 ? <Loader2 className="w-4 h-4 animate-spin" />
                 : <Eye className="w-4 h-4" />}
               👁️ Reveal Ticket Number!

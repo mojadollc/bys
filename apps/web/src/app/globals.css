@@ -290,3 +290,14 @@ body {
   0%, 100% { box-shadow: 0 0 32px -4px rgba(249,115,22,0.8); }
   50%       { box-shadow: 0 0 52px 4px rgba(249,115,22,1); }
 }
+
+/* Progress bar shimmer */
+.animate-shimmer {
+  animation: shimmer 2s linear infinite;
+  background-size: 200% 100%;
+}
+
+@keyframes shimmer {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
+}

@@ -97,25 +97,20 @@ export function ReservationPanel({
   const [paidSlots, setPaidSlots] = useState<number[]>([]);
 
   const subtotalCents = ticketPrice * 100 * cart.length;
-  const feeCents      = cart.length > 0
-    ? Math.round(subtotalCents * (feePercent / 100)) + feeFixedCents
-    : 0;
-  const grandTotal    = subtotalCents + feeCents;
 
-  // Pending-only totals (what will actually be charged)
+  const activeReservations = reservations.filter((r) => r.state === 'RESERVED');
+  const isExpiring = secondsLeft > 0 && secondsLeft <= 60;
+  // reservations now only contains RESERVED ones (API fix) — confirmed = cart slots not in reservations
+  const reservedSlotSet = new Set(reservations.map((r) => r.slotNumber));
+  const confirmedInCart = cart.filter((s) => !reservedSlotSet.has(s));
+  const pendingInCart   = cart.filter((s) => reservedSlotSet.has(s));
+
+  // Totals for pending (unpaid) slots only — what will actually be charged
   const pendingSubtotal = ticketPrice * 100 * pendingInCart.length;
   const pendingFee      = pendingInCart.length > 0
     ? Math.round(pendingSubtotal * (feePercent / 100)) + feeFixedCents
     : 0;
   const pendingTotal    = pendingSubtotal + pendingFee;
-
-  const activeReservations = reservations.filter((r) => r.state === 'RESERVED');
-  const isExpiring = secondsLeft > 0 && secondsLeft <= 60;
-  // Slots in cart that are already paid (CONFIRMED) — no timer, no remove button
-  // After API fix, reservations only contains RESERVED ones, so confirmed = cart slots not in reservations
-  const reservedSlotSet = new Set(reservations.map((r) => r.slotNumber));
-  const confirmedInCart = cart.filter((s) => !reservedSlotSet.has(s));
-  const pendingInCart   = cart.filter((s) => reservedSlotSet.has(s));
 
   // ── Verification checks ───────────────────────────────────────────────────
   const needsEmailVerification = isAuthenticated && user != null && !user.isEmailVerified;

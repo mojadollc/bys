@@ -89,19 +89,41 @@ function ActivityLog({ eventId }: { eventId: string }) {
 }
 
 // ── Scramble Grid ─────────────────────────────────────────────────────────────
+// Generates a stable random pool of ticket numbers (not sequential 0001..N)
+// and scrambles them visually when running=true.
+
+function makePool(ticketCount: number, display: number): number[] {
+  const max = Math.max(ticketCount, display * 3);
+  const set = new Set<number>();
+  while (set.size < display) set.add(Math.floor(Math.random() * max) + 1);
+  return Array.from(set);
+}
 
 function ScrambleGrid({ ticketCount, running }: { ticketCount: number; running: boolean }) {
-  const display = Math.min(ticketCount, 80);
-  const [nums, setNums]   = useState<number[]>(() => Array.from({ length: display }, (_, i) => i + 1));
+  const display = Math.min(Math.max(ticketCount, 20), 80);
+  const [nums, setNums]   = useState<number[]>(() => makePool(ticketCount, display));
   const [flash, setFlash] = useState<Set<number>>(new Set());
 
+  // When scramble starts, re-seed with a fresh random pool
   useEffect(() => {
-    if (!running) { setFlash(new Set()); return; }
+    if (running) setNums(makePool(ticketCount, display));
+    else setFlash(new Set());
+  }, [running, ticketCount, display]);
+
+  useEffect(() => {
+    if (!running) return;
     const id = setInterval(() => {
       setNums((prev) => {
         const next = [...prev];
         const swapped = new Set<number>();
-        for (let k = 0; k < 6; k++) {
+        // Replace ~4 random slots with brand-new random numbers
+        for (let k = 0; k < 4; k++) {
+          const i = Math.floor(Math.random() * next.length);
+          next[i] = Math.floor(Math.random() * Math.max(ticketCount, display * 3)) + 1;
+          swapped.add(i);
+        }
+        // Also swap 4 pairs
+        for (let k = 0; k < 4; k++) {
           const i = Math.floor(Math.random() * next.length);
           const j = Math.floor(Math.random() * next.length);
           swapped.add(i); swapped.add(j);
@@ -112,7 +134,7 @@ function ScrambleGrid({ ticketCount, running }: { ticketCount: number; running: 
       });
     }, 120);
     return () => clearInterval(id);
-  }, [running]);
+  }, [running, ticketCount, display]);
 
   return (
     <div className="grid grid-cols-8 sm:grid-cols-10 gap-1.5">
@@ -226,20 +248,39 @@ function WinnerCard({ pick }: { pick: LiveDrawState['picks'][0] }) {
 
 // ── Revealed Winners Board ────────────────────────────────────────────────────
 
-function RevealedBoard({ picks }: { picks: LiveDrawState['picks'] }) {
+function RevealedBoard({ picks, raffleTitle, drawnAt }: {
+  picks: LiveDrawState['picks'];
+  raffleTitle?: string;
+  drawnAt?: string;
+}) {
   const revealed = picks.filter((p) => p.isRevealed);
   if (revealed.length === 0) return null;
   return (
-    <div className="w-full max-w-lg space-y-2">
-      <p className="text-dark-400 text-xs uppercase tracking-widest text-center mb-2">✅ Prizes Awarded</p>
+    <div className="w-full max-w-lg space-y-3">
+      <div className="flex items-center gap-2 justify-center">
+        <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+        <p className="text-emerald-400 text-xs font-bold uppercase tracking-widest">Prizes Awarded</p>
+      </div>
+      {(raffleTitle || drawnAt) && (
+        <div className="text-center space-y-0.5">
+          {raffleTitle && <p className="text-white font-semibold text-sm">{raffleTitle}</p>}
+          {drawnAt && <p className="text-dark-400 text-xs">{new Date(drawnAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</p>}
+        </div>
+      )}
       {revealed.map((p) => (
-        <div key={p.prizeIndex} className="flex items-center gap-3 bg-dark-800 border border-green-500/30 rounded-xl px-4 py-3">
-          <CheckCircle2 className="w-4 h-4 text-green-400 shrink-0" />
-          <div className="flex-1 min-w-0">
-            <p className="text-xs text-dark-300 truncate">{p.prizeLabel}</p>
-            <p className="text-white font-bold text-sm truncate">{p.winnerName}</p>
+        <div key={p.prizeIndex} className="relative overflow-hidden bg-gradient-to-r from-emerald-500/10 via-dark-800 to-dark-800 border border-emerald-500/30 rounded-2xl px-5 py-4 flex items-center gap-4">
+          <div className="absolute left-0 top-0 bottom-0 w-1 bg-emerald-500 rounded-l-2xl" />
+          <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center flex-shrink-0">
+            <Trophy className="w-5 h-5 text-emerald-400" />
           </div>
-          <span className="text-brand-400 font-black font-mono text-sm shrink-0">#{pad(p.ticketNumber ?? 0)}</span>
+          <div className="flex-1 min-w-0">
+            <p className="text-emerald-400 text-xs font-bold uppercase tracking-wider">{p.prizeLabel}</p>
+            <p className="text-white font-black text-base truncate">{p.winnerName}</p>
+          </div>
+          <div className="text-right flex-shrink-0">
+            <p className="text-dark-400 text-xs">Ticket</p>
+            <p className="text-brand-400 font-black font-mono text-lg">#{pad(p.ticketNumber ?? 0)}</p>
+          </div>
         </div>
       ))}
     </div>
@@ -385,19 +426,17 @@ export default function LiveDrawPage() {
             </div>
             <ScrambleCountdown startedAt={state.scrambleStartedAt!} durationSec={state.scrambleDurationSec!} />
             <ScrambleGrid ticketCount={totalTickets} running={true} />
-            {allRevealed.length > 0 && <RevealedBoard picks={state.picks} />}
+            {allRevealed.length > 0 && <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} />}
           </div>
         )}
 
         {/* ── LIVE: Scramble done, waiting for admin to pick ── */}
         {state.status === 'LIVE' && !scrambleActive && !activePick && activePrizeIdx >= 0 && (
           <div className="w-full max-w-lg text-center space-y-6">
-            <div className="space-y-2">
-              <p className="text-brand-400 font-bold text-lg uppercase tracking-widest">{currentPrize?.label}</p>
-              <p className="text-dark-200">Tickets shuffled. Waiting for host to pick a winner…</p>
-            </div>
+            <p className="text-brand-400 font-bold text-lg uppercase tracking-widest">{currentPrize?.label}</p>
+            <WaitingForPickCard />
             <ScrambleGrid ticketCount={totalTickets} running={false} />
-            {allRevealed.length > 0 && <RevealedBoard picks={state.picks} />}
+            {allRevealed.length > 0 && <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} />}
           </div>
         )}
 
@@ -434,7 +473,7 @@ export default function LiveDrawPage() {
               </div>
             </div>
 
-            {allRevealed.length > 0 && <RevealedBoard picks={state.picks} />}
+            {allRevealed.length > 0 && <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} />}
           </div>
         )}
 
@@ -443,7 +482,7 @@ export default function LiveDrawPage() {
           <div className="w-full space-y-6">
             <WinnerCard pick={justRevealedPick} />
             {allRevealed.length > 1 && (
-              <RevealedBoard picks={state.picks.filter((p) => p.prizeIndex !== justRevealedPick.prizeIndex)} />
+              <RevealedBoard picks={state.picks.filter((p) => p.prizeIndex !== justRevealedPick.prizeIndex)} raffleTitle={state.raffleTitle} />
             )}
             {/* Next prize hint */}
             {justRevealedPick.prizeIndex + 1 < state.prizes.length && !isAllDone && (
@@ -460,20 +499,7 @@ export default function LiveDrawPage() {
             <div className="text-6xl">🎊</div>
             <h2 className="text-4xl font-black text-white">Draw Complete!</h2>
             <p className="text-dark-200">All prizes have been awarded. Congratulations to all winners!</p>
-            <div className="space-y-2">
-              {allRevealed.map((p) => (
-                <div key={p.prizeIndex} className="flex items-center justify-between bg-dark-800 border border-brand-500/20 rounded-xl px-5 py-4">
-                  <div className="flex items-center gap-3">
-                    <Trophy className="w-5 h-5 text-amber-400" />
-                    <div className="text-left">
-                      <p className="text-xs text-dark-300">{p.prizeLabel}</p>
-                      <p className="text-white font-bold">{p.winnerName}</p>
-                    </div>
-                  </div>
-                  <span className="text-brand-400 font-black font-mono text-lg">#{pad(p.ticketNumber ?? 0)}</span>
-                </div>
-              ))}
-            </div>
+            <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} drawnAt={new Date().toISOString()} />
           </div>
         )}
 

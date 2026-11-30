@@ -98,23 +98,22 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
   const allRevealed = prizes.length > 0 && picks.filter((p) => p.isRevealed).length === prizes.length;
 
   // Scramble state from event fields
-  const scrambleStartedAt  = (event as unknown as { scrambleStartedAt?: string }).scrambleStartedAt ?? null;
+  const scrambleStartedAt   = (event as unknown as { scrambleStartedAt?: string }).scrambleStartedAt ?? null;
   const scrambleDurationSec = (event as unknown as { scrambleDurationSec?: number }).scrambleDurationSec ?? null;
   const scrambleActive = scrambleStartedAt && scrambleDurationSec
     ? (now - new Date(scrambleStartedAt).getTime()) / 1000 < scrambleDurationSec
     : false;
-  const scrambleWasStarted = !!scrambleStartedAt;
-  const scrambleRemaining  = scrambleStartedAt && scrambleDurationSec
+  const scrambleRemaining = scrambleStartedAt && scrambleDurationSec
     ? Math.max(0, scrambleDurationSec - (now - new Date(scrambleStartedAt).getTime()) / 1000)
     : 0;
 
   // Prize awaiting reveal (picked but not yet revealed) — highest priority
-  const pendingRevealIdx = picks.findIndex((p) => !p.isRevealed);
+  const pendingRevealIdx  = picks.findIndex((p) => !p.isRevealed);
   const pendingRevealPick = pendingRevealIdx >= 0 ? picks[pendingRevealIdx] : undefined;
 
   // Active prize for picking: first not-yet-picked where all previous are revealed
   const activePickIdx = (() => {
-    if (pendingRevealPick) return -1; // block picking until current reveal is done
+    if (pendingRevealPick) return -1;
     for (let i = 0; i < prizes.length; i++) {
       const pick = picks.find((p) => p.prizeIndex === i);
       if (!pick) {
@@ -128,7 +127,14 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
   })();
 
   const activePrizeIdx = pendingRevealPick ? pendingRevealPick.prizeIndex : activePickIdx;
-  const activePick = pendingRevealPick;
+  const activePick     = pendingRevealPick;
+
+  // scrambleWasStarted is only true if the scramble belongs to the CURRENT prize being drawn.
+  // We detect this by checking scrambleStartedAt is AFTER the last reveal timestamp.
+  // Since we don’t have per-pick timestamps here, we use a simpler rule:
+  // scramble is valid for the current prize only if no pick exists yet for activePickIdx.
+  const scrambleIsForCurrentPrize = activePickIdx >= 0 && !picks.find((p) => p.prizeIndex === activePickIdx);
+  const scrambleWasStarted = !!scrambleStartedAt && scrambleIsForCurrentPrize;
 
   async function act(label: string, fn: () => Promise<unknown>) {
     setBusy(label); setErr('');
@@ -453,7 +459,47 @@ function EventPanel({ event, onRefresh }: { event: AdminDrawEvent; onRefresh: ()
             )}
           </div>
 
-          {/* ── PHASE 2 & 3: LIVE DRAW CONTROLS ── */}
+          {/* ── COMPLETED: Winners Summary ── */}
+          {event.status === 'COMPLETED' && (() => {
+            const completedPicks = (ev.liveDrawPicks ?? []).filter((p) => p.isRevealed) as Array<{
+              prizeIndex: number; isRevealed: boolean; ticketNumber?: number; winnerName?: string;
+            }>;
+            return completedPicks.length > 0 ? (
+              <div className="pt-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Draw Results</p>
+                  <Link href={`/arena/live/${event.id}`} target="_blank"
+                    className="flex items-center gap-1.5 text-xs text-indigo-400 hover:text-indigo-300 bg-indigo-500/10 border border-indigo-500/30 px-2.5 py-1 rounded-lg transition-colors">
+                    <ExternalLink className="w-3 h-3" /> Public Page
+                  </Link>
+                </div>
+                <div className="bg-gray-800/50 border border-gray-700 rounded-xl p-3 space-y-1 text-xs text-gray-400">
+                  <p><span className="text-white font-semibold">{event.title}</span></p>
+                  <p>{new Date(event.scheduledAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</p>
+                </div>
+                <div className="space-y-2">
+                  {completedPicks.map((p) => (
+                    <div key={p.prizeIndex} className="relative overflow-hidden bg-gradient-to-r from-emerald-500/10 via-gray-900 to-gray-900 border border-emerald-500/30 rounded-xl px-4 py-3 flex items-center gap-3">
+                      <div className="absolute left-0 top-0 bottom-0 w-1 bg-emerald-500 rounded-l-xl" />
+                      <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center flex-shrink-0">
+                        <Trophy className="w-4 h-4 text-emerald-400" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-emerald-400 text-xs font-bold uppercase tracking-wide">{prizes[p.prizeIndex]?.label ?? `Prize ${p.prizeIndex + 1}`}</p>
+                        <p className="text-white font-bold text-sm truncate">{p.winnerName ?? '—'}</p>
+                      </div>
+                      <div className="text-right flex-shrink-0">
+                        <p className="text-gray-500 text-xs">Ticket</p>
+                        <p className="text-indigo-400 font-black font-mono">#{String(p.ticketNumber ?? 0).padStart(4, '0')}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null;
+          })()}
+
+          {/* ── PHASE 2 & 3: LIVE DRAW CONTROLS ── */}}
           {event.status === 'LIVE' && (
             <LiveDrawControls event={event} onRefresh={onRefresh} />
           )}

@@ -493,6 +493,153 @@ export class ArenaService {
     return updated;
   }
 
+  async getActivityLog(drawEventId: string) {
+    const ev = await this.prisma.drawEvent.findUnique({
+      where: { id: drawEventId },
+      include: {
+        raffle: { select: { id: true, title: true, prizes: true } },
+        mechanic: true,
+        witnesses: { orderBy: { approvedAt: 'asc' } },
+        snapshots: { orderBy: { createdAt: 'asc' } },
+        liveDrawPicks: { orderBy: { prizeIndex: 'asc' } },
+      },
+    });
+    if (!ev) throw new NotFoundException('Draw event not found');
+
+    type LogEntry = {
+      seq: number;
+      at: Date;
+      type: string;
+      label: string;
+      detail: string;
+      proof: string | null;
+    };
+
+    const entries: LogEntry[] = [];
+    let seq = 1;
+
+    // Draw event created
+    entries.push({
+      seq: seq++,
+      at: ev.createdAt,
+      type: 'EVENT_CREATED',
+      label: 'Draw event created',
+      detail: `"${ev.title}" scheduled for ${ev.scheduledAt.toISOString()}`,
+      proof: ev.id,
+    });
+
+    // Snapshots
+    for (const s of ev.snapshots) {
+      entries.push({
+        seq: seq++,
+        at: s.createdAt,
+        type: 'SNAPSHOT_TAKEN',
+        label: 'Ticket pool snapshot taken',
+        detail: `${s.ticketCount} tickets · ${s.participantCount} participants`,
+        proof: s.ticketPoolHash,
+      });
+    }
+
+    // Witnesses
+    for (const w of ev.witnesses) {
+      if (w.status === 'APPROVED' && w.approvedAt) {
+        entries.push({
+          seq: seq++,
+          at: w.approvedAt,
+          type: 'WITNESS_APPROVED',
+          label: `Witness approved: ${w.witnessName}`,
+          detail: `Role: ${w.witnessRole}`,
+          proof: w.signatureHash,
+        });
+      } else {
+        entries.push({
+          seq: seq++,
+          at: w.createdAt,
+          type: 'WITNESS_ADDED',
+          label: `Witness added: ${w.witnessName}`,
+          detail: `Role: ${w.witnessRole} · Status: ${w.status}`,
+          proof: w.signatureHash,
+        });
+      }
+    }
+
+    // Legal authorization
+    if (ev.mechanic) {
+      entries.push({
+        seq: seq++,
+        at: ev.mechanic.approvedAt,
+        type: 'LEGAL_AUTH_RECORDED',
+        label: 'Legal authorization recorded',
+        detail: `Ref: ${ev.mechanic.legalAuthRef} · ${ev.mechanic.mechanicDesc}`,
+        proof: ev.mechanic.legalAuthRef,
+      });
+    }
+
+    // Went live
+    if (ev.liveStartedAt) {
+      entries.push({
+        seq: seq++,
+        at: ev.liveStartedAt,
+        type: 'DRAW_STARTED',
+        label: '🔴 Draw went LIVE',
+        detail: 'Admin started the live draw session',
+        proof: null,
+      });
+    }
+
+    // Per-prize picks and reveals
+    const prizes = Array.isArray(ev.raffle.prizes) && (ev.raffle.prizes as unknown[]).length > 0
+      ? ev.raffle.prizes as Array<{ label: string }>
+      : [{ label: 'Grand Prize' }];
+
+    for (const pick of ev.liveDrawPicks) {
+      const prizeLabel = prizes[pick.prizeIndex]?.label ?? pick.prizeLabel;
+      entries.push({
+        seq: seq++,
+        at: pick.pickedAt,
+        type: 'TICKET_PICKED',
+        label: `Ticket picked for ${prizeLabel}`,
+        detail: `Ticket #${pick.ticketNumber} selected from pool — winner identity sealed`,
+        proof: pick.winningTicketId,
+      });
+
+      if (pick.isRevealed && pick.revealedAt) {
+        entries.push({
+          seq: seq++,
+          at: pick.revealedAt,
+          type: 'WINNER_REVEALED',
+          label: `Winner revealed: ${prizeLabel}`,
+          detail: `🏆 ${pick.winnerName} · Ticket #${pick.ticketNumber}`,
+          proof: pick.winningTicketId,
+        });
+      }
+    }
+
+    // Completed
+    if (ev.completedAt) {
+      entries.push({
+        seq: seq++,
+        at: ev.completedAt,
+        type: 'DRAW_COMPLETED',
+        label: '✅ Draw finalized & closed',
+        detail: 'Raffle officially closed. All results are final.',
+        proof: ev.id,
+      });
+    }
+
+    // Sort chronologically
+    entries.sort((a, b) => a.at.getTime() - b.at.getTime());
+    // Re-sequence after sort
+    entries.forEach((e, i) => { e.seq = i + 1; });
+
+    return {
+      drawEventId,
+      raffleTitle: ev.raffle.title,
+      status: ev.status,
+      entries,
+    };
+  }
+
   async getLiveDrawState(drawEventId: string) {
     const ev = await this.prisma.drawEvent.findUnique({
       where: { id: drawEventId },

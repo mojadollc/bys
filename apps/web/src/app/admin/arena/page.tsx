@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import {
   Radio, Camera, UserCheck, ShieldCheck, Play, Globe, CheckCircle2,
   Trophy, Loader2, AlertTriangle, ChevronDown, ChevronUp, Plus, X, Trash2, FlaskConical, ExternalLink, Beaker,
@@ -18,6 +18,58 @@ const EVENT_STATUS_STYLE: Record<string, string> = {
 };
 
 const inputCls = 'w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent';
+
+function AdminActivityLog({ eventId }: { eventId: string }) {
+  const [entries, setEntries] = useState<Array<{ seq: number; at: string; type: string; label: string; detail: string; proof: string | null }>>([]);
+  const prevLen = useRef(0);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  const poll = useCallback(async () => {
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api'}/arena/events/${eventId}/activity-log`);
+      if (!res.ok) return;
+      const log = await res.json() as { entries: typeof entries };
+      if (log.entries.length > prevLen.current) {
+        prevLen.current = log.entries.length;
+        setEntries(log.entries);
+        setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
+      }
+    } catch { /* silent */ }
+  }, [eventId]);
+
+  useEffect(() => { poll(); const id = setInterval(poll, 3000); return () => clearInterval(id); }, [poll]);
+
+  const ICONS: Record<string, string> = {
+    EVENT_CREATED: '📋', SNAPSHOT_TAKEN: '📸', WITNESS_ADDED: '👤',
+    WITNESS_APPROVED: '✅', LEGAL_AUTH_RECORDED: '🛡️', DRAW_STARTED: '🔴',
+    TICKET_PICKED: '🎯', WINNER_REVEALED: '👁️', DRAW_COMPLETED: '🏁',
+  };
+
+  return (
+    <div className="border border-gray-800 rounded-xl overflow-hidden">
+      <div className="flex items-center gap-2 px-3 py-2 bg-gray-800/50 border-b border-gray-800">
+        <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+        <span className="text-xs font-bold text-white">Public Transparency Log</span>
+        <span className="ml-auto text-xs text-gray-500">{entries.length} actions broadcast</span>
+      </div>
+      <div className="max-h-64 overflow-y-auto p-2 space-y-1.5 bg-gray-900">
+        {entries.length === 0 && <p className="text-gray-600 text-xs text-center py-4">No actions yet</p>}
+        {entries.map((e) => (
+          <div key={e.seq} className="rounded-lg border border-gray-800 bg-gray-800/40 px-3 py-2 space-y-0.5">
+            <div className="flex items-center gap-2">
+              <span className="text-xs">{ICONS[e.type] ?? '•'}</span>
+              <span className="text-white text-xs font-medium flex-1">{e.label}</span>
+              <span className="text-gray-600 text-xs font-mono">{new Date(e.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
+            </div>
+            <p className="text-gray-400 text-xs pl-5">{e.detail}</p>
+            {e.proof && <p className="text-gray-600 text-xs font-mono pl-5 truncate">🔐 {e.proof}</p>}
+          </div>
+        ))}
+        <div ref={bottomRef} />
+      </div>
+    </div>
+  );
+}
 
 function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefresh: () => void }) {
   const [busy, setBusy] = useState('');
@@ -119,6 +171,8 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
           </button>
         </div>
       )}
+
+      <AdminActivityLog eventId={event.id} />
 
       {err && <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2">{err}</p>}
     </div>

@@ -34,6 +34,9 @@ export class ArenaController {
   @Get('events/:id/live-draw')
   getLiveDrawState(@Param('id') id: string) { return this.arena.getLiveDrawState(id); }
 
+  @Get('events/:id/activity-log')
+  getActivityLog(@Param('id') id: string) { return this.arena.getActivityLog(id); }
+
   @Get('results/:raffleId')
   getPublicResult(@Param('raffleId') raffleId: string) {
     return this.arena.getPublicResult(raffleId);

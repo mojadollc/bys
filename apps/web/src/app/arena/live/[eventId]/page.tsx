@@ -31,7 +31,7 @@ function ScrambleGrid({ count, highlight }: { count: number; highlight?: number 
         }
         return next;
       });
-    }, 80);
+    }, 350);
     return () => clearInterval(id);
   }, []);
 

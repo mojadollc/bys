@@ -89,7 +89,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Everything else: stale-while-revalidate
+  // Everything else: stale-while-revalidate (skip RSC/Next internals)
+  if (url.pathname.includes('_rsc') || url.search.includes('_rsc')) return;
+
   event.respondWith(
     caches.open(RUNTIME_CACHE).then((cache) =>
       cache.match(request).then((cached) => {

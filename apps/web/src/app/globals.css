@@ -280,3 +280,13 @@ body {
   0%, 100% { opacity: 1;   box-shadow: 0 0 6px 3px var(--bulb-color); }
   50%       { opacity: 0.2; box-shadow: none; }
 }
+
+/* Slow pulse for promo glow border */
+.animate-pulse-slow {
+  animation: pulseSlow 2.5s ease-in-out infinite;
+}
+
+@keyframes pulseSlow {
+  0%, 100% { box-shadow: 0 0 32px -4px rgba(249,115,22,0.8); }
+  50%       { box-shadow: 0 0 52px 4px rgba(249,115,22,1); }
+}

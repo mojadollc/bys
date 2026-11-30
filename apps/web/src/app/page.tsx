@@ -78,24 +78,46 @@ export default async function HomePage() {
               {/* Price + countdown row */}
               <div className="flex flex-wrap items-stretch gap-4 mb-6">
                 {ticketPrice && (
-                  <div className="relative bg-brand-500/15 border border-brand-500/30 rounded-2xl px-5 py-3 backdrop-blur-sm overflow-hidden">
-                    <div className="absolute top-0 left-0 right-0 flex justify-around px-1 pointer-events-none">
-                      {['#ef4444','#22c55e','#facc15','#3b82f6','#f97316','#ec4899','#ef4444','#22c55e'].map((col, i) => (
-                        <span key={i} className="xmas-hero-bulb" style={{ '--bulb-color': col, animationDelay: `${i * 0.18}s` } as React.CSSProperties} />
-                      ))}
-                    </div>
-                    <div className="mt-3">
-                      <p className="text-brand-300 text-[10px] uppercase tracking-[0.2em] mb-0.5 text-center">Slot Price</p>
-                      <div className="flex items-center justify-center gap-2">
-                        <span className="text-3xl select-none" title="Santa">🎅</span>
-                        <p className="text-white text-3xl font-black">₱{ticketPrice.toLocaleString('en-PH')}</p>
+                  <div className="relative flex-shrink-0">
+                    {/* Starburst promo badge */}
+                    <div className="relative bg-gradient-to-br from-red-500 via-brand-500 to-amber-400 rounded-2xl p-[3px] shadow-[0_0_32px_-4px_rgba(249,115,22,0.8)] animate-pulse-slow">
+                      <div className="relative bg-dark-900 rounded-[14px] px-6 py-4 overflow-hidden">
+
+                        {/* Diagonal ribbon top-left */}
+                        <div className="absolute -top-1 -left-1 bg-red-500 text-white text-[9px] font-black uppercase tracking-widest px-6 py-0.5 rotate-[-35deg] translate-x-[-22%] translate-y-[60%] shadow-md">
+                          HOT DEAL
+                        </div>
+
+                        {/* Blinking lights top */}
+                        <div className="absolute top-0 left-0 right-0 flex justify-around px-1 pointer-events-none">
+                          {['#ef4444','#22c55e','#facc15','#3b82f6','#f97316','#ec4899','#ef4444','#22c55e'].map((col, i) => (
+                            <span key={i} className="xmas-hero-bulb" style={{ '--bulb-color': col, animationDelay: `${i * 0.18}s` } as React.CSSProperties} />
+                          ))}
+                        </div>
+
+                        <div className="mt-3 text-center">
+                          <p className="text-[10px] font-black uppercase tracking-[0.25em] bg-gradient-to-r from-amber-300 to-brand-400 bg-clip-text text-transparent mb-0.5">Slot Price</p>
+                          <div className="flex items-center justify-center gap-2">
+                            <span className="text-3xl select-none">🎅</span>
+                            <p className="text-4xl font-black bg-gradient-to-r from-white via-amber-200 to-brand-300 bg-clip-text text-transparent drop-shadow">
+                              ₱{ticketPrice.toLocaleString('en-PH')}
+                            </p>
+                          </div>
+                          <p className="text-[9px] font-bold text-red-400 uppercase tracking-widest mt-1 animate-pulse">⚡ Limited Slots Only!</p>
+                        </div>
+
+                        {/* Blinking lights bottom */}
+                        <div className="absolute bottom-0 left-0 right-0 flex justify-around px-1 pointer-events-none">
+                          {['#22c55e','#facc15','#ef4444','#ec4899','#3b82f6','#f97316','#22c55e','#facc15'].map((col, i) => (
+                            <span key={i} className="xmas-hero-bulb" style={{ '--bulb-color': col, animationDelay: `${i * 0.18 + 0.09}s` } as React.CSSProperties} />
+                          ))}
+                        </div>
                       </div>
                     </div>
-                    <div className="absolute bottom-0 left-0 right-0 flex justify-around px-1 pointer-events-none">
-                      {['#22c55e','#facc15','#ef4444','#ec4899','#3b82f6','#f97316','#22c55e','#facc15'].map((col, i) => (
-                        <span key={i} className="xmas-hero-bulb" style={{ '--bulb-color': col, animationDelay: `${i * 0.18 + 0.09}s` } as React.CSSProperties} />
-                      ))}
-                    </div>
+
+                    {/* Corner star bursts */}
+                    <span className="absolute -top-3 -right-3 text-xl animate-spin" style={{ animationDuration: '6s' }}>⭐</span>
+                    <span className="absolute -bottom-2 -left-2 text-base animate-spin" style={{ animationDuration: '8s', animationDirection: 'reverse' }}>✨</span>
                   </div>
                 )}
                 {heroRaffle && (

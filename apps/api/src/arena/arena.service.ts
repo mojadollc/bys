@@ -23,6 +23,7 @@ export class ArenaService {
         raffle: { select: { id: true, title: true, status: true, soldTickets: true, maxTickets: true, prizes: true } },
         mechanic: { select: { id: true, legalAuthRef: true, mechanicDesc: true, approvedAt: true } },
         witnesses: { select: { id: true, witnessName: true, witnessRole: true, status: true } },
+        liveDrawPicks: { select: { prizeIndex: true, isRevealed: true }, orderBy: { prizeIndex: 'asc' } },
         _count: { select: { snapshots: true } },
       },
     });
@@ -397,6 +398,7 @@ export class ArenaService {
       status: ev.status,
       raffleTitle: ev.raffle.title,
       prizes,
+      raffle: { soldTickets: ev.raffle.soldTickets },
       picks: ev.liveDrawPicks.map((p) => ({
         prizeIndex: p.prizeIndex,
         prizeLabel: p.prizeLabel,

@@ -16,36 +16,40 @@ function pad(n: number) {
 
 // ── Scramble Grid ─────────────────────────────────────────────────────────────
 
-function ScrambleGrid({ count, highlight }: { count: number; highlight?: number }) {
+function ScrambleGrid({ ticketCount }: { ticketCount: number }) {
+  const display = Math.min(ticketCount, 80);
   const [nums, setNums] = useState<number[]>(() =>
-    Array.from({ length: Math.min(count, 60) }, (_, i) => i + 1),
+    Array.from({ length: display }, (_, i) => i + 1),
   );
+  const [flash, setFlash] = useState<Set<number>>(new Set());
 
   useEffect(() => {
+    // Swap 4 random pairs every 500ms — slow enough to watch
     const id = setInterval(() => {
       setNums((prev) => {
         const next = [...prev];
-        for (let i = next.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
+        const swapped = new Set<number>();
+        for (let k = 0; k < 4; k++) {
+          const i = Math.floor(Math.random() * next.length);
+          const j = Math.floor(Math.random() * next.length);
+          swapped.add(i); swapped.add(j);
           [next[i], next[j]] = [next[j], next[i]];
         }
+        setFlash(swapped);
         return next;
       });
-    }, 350);
+    }, 500);
     return () => clearInterval(id);
   }, []);
 
   return (
-    <div className="grid grid-cols-6 sm:grid-cols-10 gap-1.5 max-h-64 overflow-hidden">
+    <div className="grid grid-cols-8 sm:grid-cols-10 gap-1.5">
       {nums.map((n, i) => (
-        <div
-          key={i}
-          className={`rounded-lg text-center py-1.5 text-xs font-mono font-bold transition-all duration-75 ${
-            highlight === n
-              ? 'bg-brand-500 text-white scale-110 shadow-lg shadow-brand-500/50'
-              : 'bg-dark-700 text-dark-200 border border-dark-600'
-          }`}
-        >
+        <div key={i} className={`rounded-lg text-center py-2 text-xs font-mono font-bold transition-all duration-300 ${
+          flash.has(i)
+            ? 'bg-brand-500 text-white scale-110 shadow-lg shadow-brand-500/40'
+            : 'bg-dark-700 text-dark-300 border border-dark-600'
+        }`}>
           {pad(n)}
         </div>
       ))}
@@ -57,23 +61,23 @@ function ScrambleGrid({ count, highlight }: { count: number; highlight?: number 
 
 function SlotTrail({ finalNumber, onDone }: { finalNumber: number; onDone: () => void }) {
   const [displayed, setDisplayed] = useState(randomTicketNum(9999));
-  const [speed, setSpeed] = useState(50);
-  const [done, setDone] = useState(false);
-  const iterations = useRef(0);
-  const maxIter = 60;
+  const [speed, setSpeed]         = useState(120);
+  const [done, setDone]           = useState(false);
+  const iterations                = useRef(0);
+  const maxIter                   = 50;
 
   useEffect(() => {
     if (done) return;
     const id = setTimeout(() => {
       iterations.current += 1;
       const progress = iterations.current / maxIter;
-      const newSpeed = 50 + progress * progress * 800;
+      // starts fast ~120ms, eases out to ~1800ms
+      const newSpeed = 120 + Math.pow(progress, 2) * 1680;
       setSpeed(newSpeed);
-
       if (iterations.current >= maxIter) {
         setDisplayed(finalNumber);
         setDone(true);
-        setTimeout(onDone, 600);
+        setTimeout(onDone, 1200);
       } else {
         setDisplayed(randomTicketNum(9999));
       }
@@ -82,15 +86,20 @@ function SlotTrail({ finalNumber, onDone }: { finalNumber: number; onDone: () =>
   }, [displayed, done, finalNumber, onDone, speed]);
 
   return (
-    <div className="flex items-center justify-center">
-      <div
-        className={`text-7xl sm:text-9xl font-black font-mono tracking-widest transition-all duration-100 ${
-          done ? 'text-brand-400 scale-110' : 'text-white opacity-80'
-        }`}
-        style={{ textShadow: done ? '0 0 40px rgba(var(--brand-500-rgb),0.8)' : undefined }}
-      >
+    <div className="flex flex-col items-center gap-4">
+      <div className={`text-7xl sm:text-9xl font-black font-mono tracking-widest transition-all duration-150 ${
+        done ? 'text-brand-400 scale-110 drop-shadow-[0_0_40px_rgba(249,115,22,0.8)]' : 'text-white'
+      }`}>
         #{pad(displayed)}
       </div>
+      {!done && (
+        <div className="flex gap-1">
+          {[0,1,2,3,4].map((i) => (
+            <div key={i} className="w-1.5 h-1.5 rounded-full bg-brand-500 animate-bounce"
+              style={{ animationDelay: `${i * 0.1}s` }} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -241,7 +250,7 @@ export default function LiveDrawPage() {
     );
   }
 
-  const totalTickets = state.picks.length > 0 ? 9999 : 500;
+  const totalTickets = state.raffle?.soldTickets ?? 500;
   const currentPrize = state.prizes[currentPrizeIdx];
   const allRevealed = state.picks.filter((p) => p.isRevealed);
 
@@ -283,14 +292,14 @@ export default function LiveDrawPage() {
             <p className="text-brand-400 font-bold text-xl animate-pulse">🎲 Shuffling all tickets…</p>
             <p className="text-dark-300 text-sm mt-1">Randomizing the pool</p>
           </div>
-          <ScrambleGrid count={totalTickets} />
+          <ScrambleGrid ticketCount={totalTickets} />
         </div>
       )}
 
       {/* ── PICK POPUP ── */}
       {phase === 'pick-popup' && (
         <div className="z-10 w-full max-w-2xl space-y-6">
-          <ScrambleGrid count={totalTickets} />
+          <ScrambleGrid ticketCount={totalTickets} />
           <div className="fixed inset-0 flex items-center justify-center z-20 bg-black/60 backdrop-blur-sm">
             <div className="bg-dark-800 border-2 border-brand-500/60 rounded-3xl p-10 text-center shadow-2xl shadow-brand-500/20 animate-pop-in max-w-sm mx-4">
               <div className="text-6xl mb-4">🎟️</div>

@@ -23,9 +23,15 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
   const [busy, setBusy] = useState('');
   const [err, setErr]   = useState('');
 
-  // Parse prizes from raffle — AdminDrawEvent doesn't carry raffle.prizes,
-  // so we derive prize count from liveDrawPicks if available, else default to 1.
-  const prizes: Array<{ label: string }> = (event as unknown as { raffle?: { prizes?: Array<{ label: string }> } }).raffle?.prizes ?? [{ label: 'Grand Prize' }];
+  const prizes: Array<{ label: string }> = (event as unknown as { raffle?: { prizes?: Array<{ label: string }> } }).raffle?.prizes?.length
+    ? (event as unknown as { raffle: { prizes: Array<{ label: string }> } }).raffle.prizes
+    : [{ label: 'Grand Prize' }];
+
+  // liveDrawPicks injected via raffle field (we pass it through AdminDrawEvent extension)
+  const picks: Array<{ prizeIndex: number; isRevealed: boolean }> =
+    (event as unknown as { liveDrawPicks?: Array<{ prizeIndex: number; isRevealed: boolean }> }).liveDrawPicks ?? [];
+
+  const allRevealed = prizes.length > 0 && picks.filter((p) => p.isRevealed).length === prizes.length;
 
   async function act(label: string, fn: () => Promise<unknown>) {
     setBusy(label); setErr('');
@@ -35,31 +41,85 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
   }
 
   return (
-    <div className="space-y-3">
-      <h4 className="text-sm font-semibold text-white flex items-center gap-2">
-        <Radio className="w-4 h-4 text-red-400 animate-pulse" /> Live Draw Controls
-      </h4>
-      {prizes.map((prize, idx) => (
-        <div key={idx} className="flex items-center justify-between bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 gap-3">
-          <span className="text-white text-sm font-medium">{prize.label}</span>
-          <div className="flex gap-2">
-            <button
-              onClick={() => act(`pick-${idx}`, () => adminApi.pickPrize(event.id, idx))}
-              disabled={!!busy}
-              className="text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg transition-colors disabled:opacity-40"
-            >
-              {busy === `pick-${idx}` ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Pick'}
-            </button>
-            <button
-              onClick={() => act(`reveal-${idx}`, () => adminApi.revealPrize(event.id, idx))}
-              disabled={!!busy}
-              className="text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg transition-colors disabled:opacity-40"
-            >
-              {busy === `reveal-${idx}` ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Reveal'}
-            </button>
+    <div className="space-y-4 pt-2 border-t border-gray-800">
+      {/* Phase 2 header */}
+      <div className="flex items-center justify-between">
+        <h4 className="text-sm font-bold text-white flex items-center gap-2">
+          <Radio className="w-4 h-4 text-red-400 animate-pulse" />
+          Phase 2 — Live Draw Controls
+        </h4>
+        <Link href={`/arena/live/${event.id}`} target="_blank"
+          className="flex items-center gap-1.5 text-xs font-semibold text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1.5 rounded-lg transition-colors">
+          <ExternalLink className="w-3.5 h-3.5" /> Arena Screen
+        </Link>
+      </div>
+
+      <p className="text-gray-500 text-xs">For each prize: click <strong className="text-white">Pick Winner</strong> first, then <strong className="text-white">Reveal Winner</strong> when ready.</p>
+
+      {prizes.map((prize, idx) => {
+        const pick = picks.find((p) => p.prizeIndex === idx);
+        const isPicked   = !!pick;
+        const isRevealed = pick?.isRevealed ?? false;
+        return (
+          <div key={idx} className={`rounded-xl border px-4 py-3 space-y-2 ${
+            isRevealed ? 'border-emerald-500/30 bg-emerald-500/5' :
+            isPicked   ? 'border-amber-500/30 bg-amber-500/5' :
+                         'border-gray-700 bg-gray-800'
+          }`}>
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-white text-sm font-semibold">{prize.label}</p>
+                <p className="text-xs mt-0.5">
+                  {isRevealed
+                    ? <span className="text-emerald-400">✅ Revealed</span>
+                    : isPicked
+                    ? <span className="text-amber-400">🎯 Winner picked — ready to reveal</span>
+                    : <span className="text-gray-500">Waiting to pick…</span>}
+                </p>
+              </div>
+              <div className="flex gap-2 flex-shrink-0">
+                {!isPicked && (
+                  <button
+                    onClick={() => act(`pick-${idx}`, () => adminApi.pickPrize(event.id, idx))}
+                    disabled={!!busy}
+                    className="text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg transition-colors disabled:opacity-40 flex items-center gap-1.5"
+                  >
+                    {busy === `pick-${idx}` ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
+                    Pick Winner
+                  </button>
+                )}
+                {isPicked && !isRevealed && (
+                  <button
+                    onClick={() => act(`reveal-${idx}`, () => adminApi.revealPrize(event.id, idx))}
+                    disabled={!!busy}
+                    className="text-xs font-bold bg-amber-500 hover:bg-amber-600 text-black px-4 py-2 rounded-lg transition-colors disabled:opacity-40 flex items-center gap-1.5"
+                  >
+                    {busy === `reveal-${idx}` ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trophy className="w-3.5 h-3.5" />}
+                    Reveal Winner
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
+        );
+      })}
+
+      {/* Phase 3 — Finalize (only shown after all prizes revealed) */}
+      {allRevealed && (
+        <div className="pt-3 border-t border-gray-800 space-y-2">
+          <p className="text-xs font-bold text-white">Phase 3 — Finalize Draw</p>
+          <p className="text-gray-500 text-xs">All prizes revealed. Finalize to officially close the raffle, record the result, and notify the winner.</p>
+          <button
+            onClick={() => { if (!confirm('Finalize and close the raffle? This is irreversible.')) return; act('finalize', () => adminApi.executeDraw(event.id)); }}
+            disabled={!!busy}
+            className="w-full flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-bold py-3 rounded-xl transition-colors disabled:opacity-40"
+          >
+            {busy === 'finalize' ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+            Finalize & Close Raffle
+          </button>
         </div>
-      ))}
+      )}
+
       {err && <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2">{err}</p>}
     </div>
   );
@@ -142,143 +202,113 @@ function EventPanel({ event, onRefresh }: { event: AdminDrawEvent; onRefresh: ()
 
       {open && (
         <div className="px-5 pb-5 space-y-5 border-t border-gray-800">
-          <div className="pt-4"><GateStatus event={event} /></div>
 
-          {/* Live Draw Controls (only when LIVE) */}
-          {event.status === 'LIVE' && (
-            <LiveDrawControls event={event} onRefresh={onRefresh} />
-          )}
+          {/* ── PHASE 1: PRE-DRAW ── */}
+          <div className="pt-4 space-y-4">
+            <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Phase 1 — Pre-Draw Compliance</p>
+            <GateStatus event={event} />
 
-          {/* Snapshot */}
-          <div>
-            <h4 className="text-sm font-semibold text-white mb-2 flex items-center gap-2">
-              <Camera className="w-4 h-4 text-indigo-400" /> Ticket Pool Snapshot
-            </h4>
-            {(event.snapshots ?? []).length > 0 ? (
-              <div className="space-y-1.5">
-                {(event.snapshots as AdminDrawSnapshot[]).map((s) => (
-                  <div key={s.id} className="text-xs font-mono bg-gray-800 border border-gray-700 rounded-lg px-3 py-2">
-                    <span className="text-emerald-400 font-semibold">{s.ticketCount} tickets</span>
-                    <span className="text-gray-500"> · {s.participantCount} participants · {s.ticketPoolHash.slice(0, 16)}… · {formatDate(s.createdAt)}</span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-gray-500 text-xs">No snapshot taken yet.</p>
-            )}
+            {/* Snapshot */}
             {event.status !== 'COMPLETED' && (
-              <button
-                onClick={() => act('snapshot', () => adminApi.takeSnapshot(event.id))}
-                disabled={!!busy}
-                className="mt-2 flex items-center gap-1.5 text-xs font-medium text-indigo-400 hover:text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 px-3 py-1.5 rounded-lg transition-colors disabled:opacity-40"
-              >
-                {busy === 'snapshot' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
-                Take Snapshot
-              </button>
-            )}
-          </div>
-
-          {/* Witnesses */}
-          <div>
-            <h4 className="text-sm font-semibold text-white mb-2 flex items-center gap-2">
-              <UserCheck className="w-4 h-4 text-violet-400" /> Witnesses
-            </h4>
-            {(event.witnesses ?? []).length > 0 && (
-              <div className="space-y-1.5 mb-3">
-                {(event.witnesses as AdminWitness[]).map((w) => (
-                  <div key={w.id} className="flex items-center justify-between text-xs bg-gray-800 border border-gray-700 rounded-lg px-3 py-2">
-                    <span className="text-white font-medium">{w.witnessName} <span className="text-gray-400 font-normal">({w.witnessRole})</span></span>
-                    <div className="flex items-center gap-2">
-                      <span className={w.status === 'APPROVED' ? 'text-emerald-400 font-semibold' : 'text-amber-400'}>{w.status}</span>
-                      {w.status === 'PENDING' && event.status !== 'COMPLETED' && (
-                        <button
-                          onClick={() => act(`approve-${w.id}`, () => adminApi.approveWitness(w.id))}
-                          disabled={!!busy}
-                          className="text-indigo-400 hover:text-indigo-300 font-medium underline disabled:opacity-40"
-                        >
-                          Approve
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-            {event.status !== 'COMPLETED' && (
-              <div className="flex gap-2">
-                <input value={wName} onChange={(e) => setWName(e.target.value)} placeholder="Witness name" className={inputCls} />
-                <input value={wRole} onChange={(e) => setWRole(e.target.value)} placeholder="Role" className={inputCls} />
-                <button
-                  onClick={() => act('witness', () => adminApi.addWitness(event.id, { witnessName: wName, witnessRole: wRole }).then(() => { setWName(''); setWRole(''); }))}
-                  disabled={!!busy || !wName || !wRole}
-                  className="flex-shrink-0 text-xs font-medium bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg transition-colors disabled:opacity-40"
-                >
-                  {busy === 'witness' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Add'}
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Mechanic */}
-          <div>
-            <h4 className="text-sm font-semibold text-white mb-2 flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-400" /> Legal Authorization
-            </h4>
-            {event.mechanic ? (
-              <div className="text-xs bg-emerald-500/10 border border-emerald-500/30 rounded-lg px-4 py-3 space-y-1">
-                <p className="text-emerald-400 font-semibold">✅ Recorded</p>
-                <p className="text-gray-300">Ref: <span className="font-medium text-white">{event.mechanic.legalAuthRef}</span></p>
-                <p className="text-gray-300">Method: <span className="font-medium text-white">{event.mechanic.mechanicDesc}</span></p>
-                <p className="text-gray-500">{formatDate(event.mechanic.approvedAt)}</p>
-              </div>
-            ) : event.status !== 'COMPLETED' ? (
               <div className="space-y-2">
-                <input value={authRef} onChange={(e) => setAuthRef(e.target.value)} placeholder="Legal auth reference (e.g. AUTH-2025-001)" className={inputCls} />
-                <input value={mechDesc} onChange={(e) => setMechDesc(e.target.value)} placeholder="Draw mechanic description" className={inputCls} />
-                <button
-                  onClick={() => act('mechanic', () => adminApi.recordMechanic(event.id, { legalAuthRef: authRef, mechanicDesc: mechDesc }))}
-                  disabled={!!busy || !authRef || !mechDesc}
-                  className="flex items-center gap-1.5 text-xs font-medium text-indigo-400 hover:text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 px-3 py-1.5 rounded-lg transition-colors disabled:opacity-40"
-                >
-                  {busy === 'mechanic' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ShieldCheck className="w-3.5 h-3.5" />}
-                  Record Authorization
+                <h4 className="text-xs font-semibold text-white flex items-center gap-2">
+                  <Camera className="w-3.5 h-3.5 text-indigo-400" /> Ticket Pool Snapshot
+                </h4>
+                {(event.snapshots ?? []).length > 0 ? (
+                  <div className="space-y-1">
+                    {(event.snapshots as AdminDrawSnapshot[]).map((s) => (
+                      <div key={s.id} className="text-xs font-mono bg-gray-800 border border-gray-700 rounded-lg px-3 py-2">
+                        <span className="text-emerald-400 font-semibold">{s.ticketCount} tickets</span>
+                        <span className="text-gray-500"> · {s.participantCount} participants · {s.ticketPoolHash.slice(0, 16)}… · {formatDate(s.createdAt)}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : <p className="text-gray-500 text-xs">No snapshot taken yet.</p>}
+                <button onClick={() => act('snapshot', () => adminApi.takeSnapshot(event.id))} disabled={!!busy}
+                  className="flex items-center gap-1.5 text-xs font-medium text-indigo-400 hover:text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 px-3 py-1.5 rounded-lg transition-colors disabled:opacity-40">
+                  {busy === 'snapshot' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
+                  Take Snapshot
                 </button>
               </div>
-            ) : (
-              <p className="text-gray-500 text-xs">No authorization recorded.</p>
             )}
-          </div>
 
-          {/* Execute */}
-          {event.status !== 'COMPLETED' && event.status !== 'CANCELLED' && (
-            <div className="pt-2 border-t border-gray-800 space-y-2">
-              <button
-                onClick={() => { if (!confirm('Execute the draw now? This action is irreversible.')) return; act('execute', () => adminApi.executeDraw(event.id)); }}
-                disabled={!!busy}
-                className="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-lg transition-colors disabled:opacity-40"
-              >
-                {busy === 'execute' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
-                Execute Draw
-              </button>
+            {/* Witnesses */}
+            {event.status !== 'COMPLETED' && (
+              <div className="space-y-2">
+                <h4 className="text-xs font-semibold text-white flex items-center gap-2">
+                  <UserCheck className="w-3.5 h-3.5 text-violet-400" /> Witnesses
+                </h4>
+                {(event.witnesses ?? []).length > 0 && (
+                  <div className="space-y-1">
+                    {(event.witnesses as AdminWitness[]).map((w) => (
+                      <div key={w.id} className="flex items-center justify-between text-xs bg-gray-800 border border-gray-700 rounded-lg px-3 py-2">
+                        <span className="text-white font-medium">{w.witnessName} <span className="text-gray-400">({w.witnessRole})</span></span>
+                        <div className="flex items-center gap-2">
+                          <span className={w.status === 'APPROVED' ? 'text-emerald-400 font-semibold' : 'text-amber-400'}>{w.status}</span>
+                          {w.status === 'PENDING' && (
+                            <button onClick={() => act(`approve-${w.id}`, () => adminApi.approveWitness(w.id))} disabled={!!busy}
+                              className="text-indigo-400 hover:text-indigo-300 font-medium underline disabled:opacity-40">Approve</button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="flex gap-2">
+                  <input value={wName} onChange={(e) => setWName(e.target.value)} placeholder="Witness name" className={inputCls} />
+                  <input value={wRole} onChange={(e) => setWRole(e.target.value)} placeholder="Role" className={inputCls} />
+                  <button onClick={() => act('witness', () => adminApi.addWitness(event.id, { witnessName: wName, witnessRole: wRole }).then(() => { setWName(''); setWRole(''); }))}
+                    disabled={!!busy || !wName || !wRole}
+                    className="flex-shrink-0 text-xs font-medium bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg transition-colors disabled:opacity-40">
+                    {busy === 'witness' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Add'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Legal Authorization */}
+            {event.status !== 'COMPLETED' && (
+              <div className="space-y-2">
+                <h4 className="text-xs font-semibold text-white flex items-center gap-2">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> Legal Authorization
+                </h4>
+                {event.mechanic ? (
+                  <div className="text-xs bg-emerald-500/10 border border-emerald-500/30 rounded-lg px-4 py-3 space-y-1">
+                    <p className="text-emerald-400 font-semibold">✅ Recorded</p>
+                    <p className="text-gray-300">Ref: <span className="font-medium text-white">{event.mechanic.legalAuthRef}</span></p>
+                    <p className="text-gray-300">Method: <span className="font-medium text-white">{event.mechanic.mechanicDesc}</span></p>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <input value={authRef} onChange={(e) => setAuthRef(e.target.value)} placeholder="Legal auth ref (e.g. AUTH-2025-001)" className={inputCls} />
+                    <input value={mechDesc} onChange={(e) => setMechDesc(e.target.value)} placeholder="Draw mechanic description" className={inputCls} />
+                    <button onClick={() => act('mechanic', () => adminApi.recordMechanic(event.id, { legalAuthRef: authRef, mechanicDesc: mechDesc }))}
+                      disabled={!!busy || !authRef || !mechDesc}
+                      className="flex items-center gap-1.5 text-xs font-medium text-indigo-400 hover:text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 px-3 py-1.5 rounded-lg transition-colors disabled:opacity-40">
+                      {busy === 'mechanic' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ShieldCheck className="w-3.5 h-3.5" />}
+                      Record Authorization
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Go Live button — only when SCHEDULED and all gates green */}
+            {event.status === 'SCHEDULED' && (
               <button
                 onClick={() => act('live', () => adminApi.startLiveDraw(event.id))}
                 disabled={!!busy}
-                className="w-full flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white font-semibold py-2.5 rounded-lg transition-colors disabled:opacity-40"
+                className="w-full flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-xl transition-colors disabled:opacity-40"
               >
                 {busy === 'live' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Radio className="w-4 h-4" />}
-                Start Live Draw
+                Go Live — Start Draw
               </button>
-              {event.status === 'LIVE' && (
-                <Link
-                  href={`/arena/live/${event.id}`}
-                  target="_blank"
-                  className="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-lg transition-colors"
-                >
-                  <ExternalLink className="w-4 h-4" /> Open Live Draw Screen
-                </Link>
-              )}
-              <p className="text-gray-600 text-xs text-center">Requires all three gates to be satisfied.</p>
-            </div>
+            )}
+          </div>
+
+          {/* ── PHASE 2 & 3: LIVE DRAW CONTROLS ── */}
+          {event.status === 'LIVE' && (
+            <LiveDrawControls event={event} onRefresh={onRefresh} />
           )}
 
           {err && <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2">{err}</p>}

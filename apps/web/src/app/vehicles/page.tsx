@@ -32,12 +32,12 @@ export default async function VehiclesPage({
         <div className="container-bys py-16">
           <p className="text-brand-500 font-semibold text-xs uppercase tracking-[0.2em] mb-3">Prize Vehicles</p>
           <h1 className="text-5xl font-black text-white mb-4">
-            Bawat Sasakyan. <span className="gradient-text">Isang Slot Lang.</span>
+            Every Vehicle. <span className="gradient-text">One Slot Away.</span>
           </h1>
           <p className="text-dark-100 text-xl max-w-xl">
             {vehicles.length > 0
-              ? `${vehicles.length} piling sasakyan bilang raffle prizes.`
-              : 'Mga piling sasakyan bilang raffle prizes.'}
+              ? `${vehicles.length} prize vehicle${vehicles.length !== 1 ? 's' : ''} available to win.`
+              : 'Handpicked vehicles available as raffle prizes.'}
           </p>
         </div>
       </div>
@@ -47,7 +47,7 @@ export default async function VehiclesPage({
         {filtered.length === 0 ? (
           <div className="text-center py-24">
             <Car className="w-12 h-12 text-dark-600 mx-auto mb-4" />
-            <p className="text-dark-200 text-lg">Walang sasakyan na tumutugma sa iyong filter.</p>
+            <p className="text-dark-200 text-lg">No vehicles match your current filter.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">

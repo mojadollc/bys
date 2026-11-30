@@ -36,10 +36,10 @@ export default function ContactPage() {
         <div className="container-bys py-16">
           <p className="text-brand-500 font-semibold text-xs uppercase tracking-[0.2em] mb-3">Contact</p>
           <h1 className="text-5xl font-black text-white mb-4">
-            Makipag-<span className="gradient-text">Ugnayan</span>
+            Get in <span className="gradient-text">Touch</span>
           </h1>
           <p className="text-dark-100 text-xl max-w-xl">
-            Nandito ang aming team para tumulong. Maging tanong man ito tungkol sa raffle, slot, o partnership.
+            Our team is here to help — whether it's about a raffle, a slot, or a partnership.
           </p>
         </div>
       </div>
@@ -76,22 +76,22 @@ export default function ContactPage() {
             {submitted ? (
               <div className="bg-dark-800 border border-dark-500 rounded-2xl p-10 text-center">
                 <CheckCircle2 className="w-16 h-16 text-emerald-500 mx-auto mb-4" />
-                <h3 className="text-2xl font-bold text-white mb-2">Natanggap ang Mensahe!</h3>
-                <p className="text-dark-200 mb-6">Salamat sa pakikipag-ugnayan. Babalik kami sa loob ng 24 na oras.</p>
-                <Button variant="secondary" onClick={() => setSubmitted(false)}>Magpadala ng Isa Pa</Button>
+                <h3 className="text-2xl font-bold text-white mb-2">Message Received!</h3>
+                <p className="text-dark-200 mb-6">Thanks for reaching out. We'll get back to you within 24 hours.</p>
+                <Button variant="secondary" onClick={() => setSubmitted(false)}>Send Another Message</Button>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="bg-dark-800 border border-dark-500 rounded-2xl p-8 space-y-5">
-                <h2 className="text-xl font-bold text-white">Magpadala ng Mensahe</h2>
+                <h2 className="text-xl font-bold text-white">Send a Message</h2>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div>
-                    <label className="block text-dark-200 text-sm mb-1.5">Buong Pangalan *</label>
-                    <input name="name" required value={form.name} onChange={handleChange} placeholder="Iyong pangalan" className="input" />
+                    <label className="block text-dark-200 text-sm mb-1.5">Full Name *</label>
+                    <input name="name" required value={form.name} onChange={handleChange} placeholder="Your name" className="input" />
                   </div>
                   <div>
                     <label className="block text-dark-200 text-sm mb-1.5">Email Address *</label>
-                    <input name="email" type="email" required value={form.email} onChange={handleChange} placeholder="ikaw@example.com" className="input" />
+                    <input name="email" type="email" required value={form.email} onChange={handleChange} placeholder="you@example.com" className="input" />
                   </div>
                 </div>
 
@@ -109,21 +109,21 @@ export default function ContactPage() {
                 </div>
 
                 <div>
-                  <label className="block text-dark-200 text-sm mb-1.5">Mensahe *</label>
+                  <label className="block text-dark-200 text-sm mb-1.5">Message *</label>
                   <textarea
                     name="message" required rows={5}
                     value={form.message} onChange={handleChange}
-                    placeholder="Paano namin matutulungan kayo?"
+                    placeholder="How can we help you?"
                     className="input resize-none"
                   />
                 </div>
 
                 <Button type="submit" loading={loading} className="w-full py-4">
-                  Ipadala ang Mensahe <Send className="w-4 h-4" />
+                  Send Message <Send className="w-4 h-4" />
                 </Button>
 
                 <p className="text-dark-400 text-xs text-center">
-                  Sa pag-submit ng form na ito, sumasang-ayon ka sa aming{' '}
+                  By submitting this form you agree to our{' '}
                   <a href="/privacy" className="text-brand-400 hover:underline">Privacy Policy</a>.
                 </p>
               </form>

@@ -89,64 +89,85 @@ function ActivityLog({ eventId }: { eventId: string }) {
 }
 
 // ── Scramble Grid ─────────────────────────────────────────────────────────────
-// Generates a stable random pool of ticket numbers (not sequential 0001..N)
-// and scrambles them visually when running=true.
+// Always shows 4 rows × 10 cols = 40 cells of random ticket numbers.
+// Numbers are drawn from the real pool range (up to 15,000+).
+// During scramble: each tick replaces ~6 slots with new randoms + swaps 4 pairs.
 
-function makePool(ticketCount: number, display: number): number[] {
-  const max = Math.max(ticketCount, display * 3);
+const GRID_COLS = 10;
+const GRID_ROWS = 4;
+const DISPLAY   = GRID_COLS * GRID_ROWS; // 40
+
+function padTicket(n: number, max: number) {
+  const digits = max >= 10000 ? 5 : 4;
+  return String(n).padStart(digits, '0');
+}
+
+function makePool(max: number): number[] {
   const set = new Set<number>();
-  while (set.size < display) set.add(Math.floor(Math.random() * max) + 1);
+  while (set.size < DISPLAY) set.add(Math.floor(Math.random() * max) + 1);
   return Array.from(set);
 }
 
 function ScrambleGrid({ ticketCount, running }: { ticketCount: number; running: boolean }) {
-  const display = Math.min(Math.max(ticketCount, 20), 80);
-  const [nums, setNums]   = useState<number[]>(() => makePool(ticketCount, display));
+  const max = Math.max(ticketCount, DISPLAY + 1);
+  const [nums, setNums]   = useState<number[]>(() => makePool(max));
   const [flash, setFlash] = useState<Set<number>>(new Set());
 
-  // When scramble starts, re-seed with a fresh random pool
   useEffect(() => {
-    if (running) setNums(makePool(ticketCount, display));
+    if (running) { setNums(makePool(max)); setFlash(new Set()); }
     else setFlash(new Set());
-  }, [running, ticketCount, display]);
+  }, [running, max]);
 
   useEffect(() => {
     if (!running) return;
     const id = setInterval(() => {
       setNums((prev) => {
         const next = [...prev];
-        const swapped = new Set<number>();
-        // Replace ~4 random slots with brand-new random numbers
-        for (let k = 0; k < 4; k++) {
-          const i = Math.floor(Math.random() * next.length);
-          next[i] = Math.floor(Math.random() * Math.max(ticketCount, display * 3)) + 1;
-          swapped.add(i);
+        const lit  = new Set<number>();
+        // Replace 6 random slots with brand-new numbers from the full range
+        for (let k = 0; k < 6; k++) {
+          const i = Math.floor(Math.random() * DISPLAY);
+          next[i] = Math.floor(Math.random() * max) + 1;
+          lit.add(i);
         }
-        // Also swap 4 pairs
+        // Swap 4 random pairs
         for (let k = 0; k < 4; k++) {
-          const i = Math.floor(Math.random() * next.length);
-          const j = Math.floor(Math.random() * next.length);
-          swapped.add(i); swapped.add(j);
+          const i = Math.floor(Math.random() * DISPLAY);
+          const j = Math.floor(Math.random() * DISPLAY);
+          lit.add(i); lit.add(j);
           [next[i], next[j]] = [next[j], next[i]];
         }
-        setFlash(swapped);
+        setFlash(lit);
         return next;
       });
-    }, 120);
+    }, 110);
     return () => clearInterval(id);
-  }, [running, ticketCount, display]);
+  }, [running, max]);
 
   return (
-    <div className="grid grid-cols-8 sm:grid-cols-10 gap-1.5">
-      {nums.map((n, i) => (
-        <div key={i} className={`rounded-lg text-center py-2 text-xs font-mono font-bold transition-all duration-100 ${
-          running && flash.has(i)
-            ? 'bg-brand-500 text-white scale-110 shadow-lg shadow-brand-500/40'
-            : 'bg-dark-700 text-dark-300 border border-dark-600'
-        }`}>
-          {pad(n)}
-        </div>
-      ))}
+    <div className="space-y-2 w-full">
+      {/* Pool size label */}
+      <div className="flex items-center justify-between px-1">
+        <p className="text-dark-400 text-xs font-mono">
+          Pool: <span className="text-dark-200 font-bold">{ticketCount.toLocaleString()}</span> tickets
+        </p>
+        <p className="text-dark-500 text-xs">{DISPLAY} shown</p>
+      </div>
+      {/* 4 rows × 10 cols grid */}
+      <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${GRID_COLS}, minmax(0, 1fr))` }}>
+        {nums.map((n, i) => (
+          <div
+            key={i}
+            className={`rounded-lg text-center py-2 font-mono font-bold transition-all duration-100 ${
+              running && flash.has(i)
+                ? 'bg-brand-500 text-white scale-110 shadow-lg shadow-brand-500/40 text-xs'
+                : 'bg-dark-700 text-dark-300 border border-dark-600 text-xs'
+            }`}
+          >
+            {padTicket(n, max)}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

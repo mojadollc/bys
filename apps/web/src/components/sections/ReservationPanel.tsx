@@ -102,8 +102,20 @@ export function ReservationPanel({
     : 0;
   const grandTotal    = subtotalCents + feeCents;
 
+  // Pending-only totals (what will actually be charged)
+  const pendingSubtotal = ticketPrice * 100 * pendingInCart.length;
+  const pendingFee      = pendingInCart.length > 0
+    ? Math.round(pendingSubtotal * (feePercent / 100)) + feeFixedCents
+    : 0;
+  const pendingTotal    = pendingSubtotal + pendingFee;
+
   const activeReservations = reservations.filter((r) => r.state === 'RESERVED');
   const isExpiring = secondsLeft > 0 && secondsLeft <= 60;
+  // Slots in cart that are already paid (CONFIRMED) — no timer, no remove button
+  // After API fix, reservations only contains RESERVED ones, so confirmed = cart slots not in reservations
+  const reservedSlotSet = new Set(reservations.map((r) => r.slotNumber));
+  const confirmedInCart = cart.filter((s) => !reservedSlotSet.has(s));
+  const pendingInCart   = cart.filter((s) => reservedSlotSet.has(s));
 
   // ── Verification checks ───────────────────────────────────────────────────
   const needsEmailVerification = isAuthenticated && user != null && !user.isEmailVerified;
@@ -111,13 +123,12 @@ export function ReservationPanel({
   const isProfileIncomplete    = needsEmailVerification || needsPhone;
 
   async function handlePayAll() {
-    if (!cart.length || isProfileIncomplete) return;
+    if (!pendingInCart.length || isProfileIncomplete) return;
     setError('');
     setPaying(true);
     try {
-      const idempotencyKey = `${raffleId}-cart-${cart.sort().join('-')}-${Date.now()}`;
-      const result = await authApi.createOrder(raffleId, cart, idempotencyKey);
-      // HitPay: redirect user to payment page
+      const idempotencyKey = `${raffleId}-cart-${pendingInCart.slice().sort().join('-')}-${Date.now()}`;
+      const result = await authApi.createOrder(raffleId, pendingInCart, idempotencyKey);
       if (result.paymentUrl) {
         window.location.href = result.paymentUrl;
         return;
@@ -243,44 +254,56 @@ export function ReservationPanel({
 
       {/* Slot list */}
       <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-        {cart.map((slot) => (
-          <div key={slot} className="flex items-center justify-between bg-dark-700 rounded-lg px-3 py-2">
-            <div className="flex items-center gap-2">
-              <Ticket className="w-3.5 h-3.5 text-brand-400" />
-              <span className="text-white text-sm font-mono font-bold">#{slot}</span>
+        {cart.map((slot) => {
+          const isPaid = confirmedInCart.includes(slot);
+          return (
+            <div key={slot} className="flex items-center justify-between bg-dark-700 rounded-lg px-3 py-2">
+              <div className="flex items-center gap-2">
+                <Ticket className={cn('w-3.5 h-3.5', isPaid ? 'text-emerald-400' : 'text-brand-400')} />
+                <span className="text-white text-sm font-mono font-bold">#{slot}</span>
+                {isPaid && <span className="text-emerald-400 text-[9px] font-bold uppercase tracking-wide">Paid</span>}
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="text-dark-200 text-xs">{fmt(ticketPrice * 100)}</span>
+                {!isPaid && (
+                  <button onClick={() => onRemove(slot)} className="text-dark-400 hover:text-red-400 transition-colors">
+                    <XCircle className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
-            <div className="flex items-center gap-3">
-              <span className="text-dark-200 text-xs">{fmt(ticketPrice * 100)}</span>
-              <button onClick={() => onRemove(slot)} className="text-dark-400 hover:text-red-400 transition-colors">
-                <XCircle className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Price breakdown */}
       <div className="bg-dark-700 border border-dark-500 rounded-xl p-4 space-y-2 text-sm">
         <div className="flex justify-between text-dark-100">
-          <span>{cart.length} ticket{cart.length > 1 ? 's' : ''}</span>
+          <span>{cart.length} ticket{cart.length > 1 ? 's' : ''} total</span>
           <span className="text-white">{fmt(subtotalCents)}</span>
         </div>
-        {feeCents > 0 && (
+        {confirmedInCart.length > 0 && (
+          <div className="flex justify-between text-dark-100 text-xs">
+            <span className="text-emerald-400">{confirmedInCart.length} already paid</span>
+            <span className="text-emerald-400">−{fmt(confirmedInCart.length * ticketPrice * 100)}</span>
+          </div>
+        )}
+        {pendingFee > 0 && (
           <div className="flex justify-between text-dark-100 text-xs">
             <span className="flex items-center gap-1">
               <Info className="w-3 h-3" />
               HitPay fee ({feePercent}% + {fmt(feeFixedCents)})
             </span>
-            <span className="text-amber-400">+{fmt(feeCents)}</span>
+            <span className="text-amber-400">+{fmt(pendingFee)}</span>
           </div>
         )}
         <div className="flex justify-between border-t border-dark-500 pt-2 font-bold">
-          <span className="text-white">Total</span>
-          <span className="text-brand-400 text-base">{fmt(grandTotal)}</span>
+          <span className="text-white">Due now</span>
+          <span className="text-brand-400 text-base">{fmt(pendingTotal)}</span>
         </div>
       </div>
 
-      {cart.length > activeReservations.length && (
+      {pendingInCart.length > activeReservations.length && (
         <div className="flex items-start gap-2 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs">
           <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
           Some slots are still being reserved. Please wait a moment.
@@ -296,7 +319,7 @@ export function ReservationPanel({
       <Button
         onClick={handlePayAll}
         loading={paying}
-        disabled={isProfileIncomplete || (secondsLeft === 0 && activeReservations.length > 0)}
+        disabled={isProfileIncomplete || !pendingInCart.length || (secondsLeft === 0 && activeReservations.length > 0)}
         className="w-full py-3"
       >
         <ShoppingCart className="w-4 h-4" />
@@ -304,7 +327,9 @@ export function ReservationPanel({
           ? 'Complete Profile to Pay'
           : paying
           ? 'Redirecting to HitPay…'
-          : `Pay ${fmt(grandTotal)} · ${cart.length} slot${cart.length > 1 ? 's' : ''}`}
+          : !pendingInCart.length
+          ? 'All slots paid ✓'
+          : `Pay ${fmt(pendingTotal)} · ${pendingInCart.length} slot${pendingInCart.length > 1 ? 's' : ''}`}
       </Button>
 
       {isProfileIncomplete ? (

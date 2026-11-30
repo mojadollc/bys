@@ -37,9 +37,11 @@ function formatPrice(n: number) {
 export function SlotCellButton({ cell, inCart, onClick, disabled, ticketPrice }: SlotCellProps) {
   const [hover, setHover] = useState(false);
 
-  const isClickable = !disabled || cell.state === 'MINE' || inCart;
+  // CONFIRMED slots (including own paid ones) are never clickable
+  const isPaid      = cell.state === 'CONFIRMED';
   const isAvailable = cell.state === 'AVAILABLE';
-  const isMine      = cell.state === 'MINE' || inCart;
+  const isMine      = (cell.state === 'MINE' || inCart) && !isPaid;
+  const isClickable = !disabled && !isPaid;
 
   function handleClick() {
     if (isAvailable || isMine) onClick(cell.slotNumber);
@@ -48,8 +50,8 @@ export function SlotCellButton({ cell, inCart, onClick, disabled, ticketPrice }:
   const tooltipText =
     isAvailable ? `#${cell.slotNumber} — Click to add` :
     isMine      ? `#${cell.slotNumber} — Click to remove` :
-    cell.state === 'RESERVED'  ? `#${cell.slotNumber} — Taken` :
-    cell.state === 'CONFIRMED' ? `#${cell.slotNumber} — Sold` :
+    cell.state === 'RESERVED'  ? `#${cell.slotNumber} — Reserved` :
+    cell.state === 'CONFIRMED' ? `#${cell.slotNumber} — ${cell.isOwn ? 'Yours ✓' : 'Sold'}` :
                                  `#${cell.slotNumber}`;
 
   return (
@@ -65,8 +67,12 @@ export function SlotCellButton({ cell, inCart, onClick, disabled, ticketPrice }:
         style={{ clipPath: (isAvailable || isMine) ? TICKET_CLIP : undefined }}
         className={cn(
           'w-full aspect-[3/4] border text-xs font-bold transition-all duration-150 flex flex-col items-center justify-center gap-0.5',
-          isMine ? STATE_STYLES.MINE : (STATE_STYLES[cell.state] ?? STATE_STYLES.AVAILABLE),
-          inCart && 'ring-2 ring-brand-400',
+          isMine
+            ? STATE_STYLES.MINE
+            : isPaid && cell.isOwn
+            ? 'bg-brand-500/10 border-brand-500/30 cursor-not-allowed'
+            : (STATE_STYLES[cell.state] ?? STATE_STYLES.AVAILABLE),
+          inCart && !isPaid && 'ring-2 ring-brand-400',
         )}
       >
         <span className={cn(
@@ -75,7 +81,12 @@ export function SlotCellButton({ cell, inCart, onClick, disabled, ticketPrice }:
         )}>
           {cell.slotNumber}
         </span>
-        <span className={cn('w-1.5 h-1.5 rounded-full', isMine ? STATE_DOT.MINE : STATE_DOT[cell.state])} />
+        <span className={cn(
+          'w-1.5 h-1.5 rounded-full',
+          isMine ? STATE_DOT.MINE
+            : isPaid && cell.isOwn ? 'bg-brand-400'
+            : STATE_DOT[cell.state]
+        )} />
       </button>
 
       {/* Hover tooltip — rendered above, pointer-events-none so clicks pass through to button */}

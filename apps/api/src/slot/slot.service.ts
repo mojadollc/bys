@@ -54,7 +54,8 @@ export class SlotService {
       if (db?.state === 'CONFIRMED') {
         cells.push({
           slotNumber: n,
-          state: db.userId === requestingUserId ? 'MINE' : 'CONFIRMED',
+          // CONFIRMED own slots stay CONFIRMED — not MINE — so frontend won't show remove button
+          state: 'CONFIRMED',
           buyerInitial: db.buyerInitial,
           expiresAt: null,
           isOwn: db.userId === requestingUserId,
@@ -183,7 +184,7 @@ export class SlotService {
 
   getMyReservations(raffleId: string, userId: string) {
     return this.prisma.slotReservation.findMany({
-      where: { raffleId, userId, state: { in: ['RESERVED', 'CONFIRMED'] } },
+      where: { raffleId, userId, state: 'RESERVED' },
     });
   }
 

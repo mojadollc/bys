@@ -47,129 +47,118 @@ export default async function HomePage() {
         {/* Floating accent lines */}
         <div className="absolute top-0 left-0 w-px h-full bg-gradient-to-b from-transparent via-brand-500/20 to-transparent" />
 
+        {/* Promo girl — absolute right side */}
+        <div className="absolute bottom-0 right-0 lg:right-[6%] h-full flex items-end pointer-events-none z-[1]" aria-hidden="true">
+          <Image
+            src="/imggirlpromo.png"
+            alt=""
+            width={360}
+            height={520}
+            className="object-contain object-bottom opacity-95 drop-shadow-2xl select-none"
+            priority
+            unoptimized
+          />
+        </div>
+
         <div className="relative z-10 container-bys w-full pb-10 pt-[calc(var(--nav-height)+2rem)]">
-          <div className="flex flex-col lg:flex-row items-end justify-between gap-0">
+          <div className="max-w-2xl mx-auto text-center">
+            {/* Live pill */}
+            <div className="inline-flex items-center gap-2 bg-dark-800/80 backdrop-blur-sm border border-dark-500 rounded-full px-4 py-1.5 mb-6">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="text-emerald-400 text-xs font-bold uppercase tracking-widest">Live Raffle</span>
+              {heroRaffle && (
+                <span className="text-dark-300 text-xs border-l border-dark-500 pl-2 ml-1">
+                  {heroRaffle.soldTickets.toLocaleString()} / {heroRaffle.maxTickets.toLocaleString()} slots taken
+                </span>
+              )}
+            </div>
 
-            {/* ── LEFT: text + raffle info ── */}
-            <div className="flex-1 max-w-xl text-left pb-8 lg:pb-16">
-              {/* Live pill */}
-              <div className="inline-flex items-center gap-2 bg-dark-800/80 backdrop-blur-sm border border-dark-500 rounded-full px-4 py-1.5 mb-6">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span className="text-emerald-400 text-xs font-bold uppercase tracking-widest">Live Raffle</span>
-                {heroRaffle && (
-                  <span className="text-dark-300 text-xs border-l border-dark-500 pl-2 ml-1">
-                    {heroRaffle.soldTickets.toLocaleString()} / {heroRaffle.maxTickets.toLocaleString()} slots taken
-                  </span>
-                )}
-              </div>
+            <h1 className="text-6xl sm:text-7xl font-black text-white leading-[0.95] mb-4 tracking-tight">
+              {heroVehicle ? (
+                <>
+                  {heroVehicle.year}{' '}
+                  {heroVehicle.make}{' '}
+                  <span className="gradient-text">{heroVehicle.model}</span>
+                </>
+              ) : (
+                <>Win Your <span className="gradient-text">Dream Car</span></>
+              )}
+            </h1>
 
-              <h1 className="text-6xl sm:text-7xl font-black text-white leading-[0.95] mb-4 tracking-tight">
-                {heroVehicle ? (
-                  <>
-                    {heroVehicle.year}{' '}
-                    {heroVehicle.make}{' '}
-                    <span className="gradient-text">{heroVehicle.model}</span>
-                  </>
-                ) : (
-                  <>Win Your <span className="gradient-text">Dream Car</span></>
-                )}
-              </h1>
-
-              {/* Price + countdown row */}
-              <div className="flex flex-wrap items-stretch gap-4 mb-6">
-                {ticketPrice && (
-                  <div className="relative flex-shrink-0">
-                    {/* Starburst promo badge */}
-                    <div className="relative bg-gradient-to-br from-red-500 via-brand-500 to-amber-400 rounded-2xl p-[3px] shadow-[0_0_32px_-4px_rgba(249,115,22,0.8)] animate-pulse-slow">
-                      <div className="relative bg-dark-900 rounded-[14px] px-6 py-4 overflow-hidden">
-
-                        {/* Diagonal ribbon top-left */}
-                        <div className="absolute -top-1 -left-1 bg-red-500 text-white text-[9px] font-black uppercase tracking-widest px-6 py-0.5 rotate-[-35deg] translate-x-[-22%] translate-y-[60%] shadow-md">
-                          HOT DEAL
+            {/* Price + countdown row — centered */}
+            <div className="flex flex-wrap items-stretch justify-center gap-4 mb-6">
+              {ticketPrice && (
+                <div className="relative flex-shrink-0">
+                  {/* Starburst promo badge */}
+                  <div className="relative bg-gradient-to-br from-red-500 via-brand-500 to-amber-400 rounded-2xl p-[3px] shadow-[0_0_32px_-4px_rgba(249,115,22,0.8)] animate-pulse-slow">
+                    <div className="relative bg-dark-900 rounded-[14px] px-6 py-4 overflow-hidden">
+                      {/* Diagonal ribbon top-left */}
+                      <div className="absolute -top-1 -left-1 bg-red-500 text-white text-[9px] font-black uppercase tracking-widest px-6 py-0.5 rotate-[-35deg] translate-x-[-22%] translate-y-[60%] shadow-md">
+                        HOT DEAL
+                      </div>
+                      {/* Blinking lights top */}
+                      <div className="absolute top-0 left-0 right-0 flex justify-around px-1 pointer-events-none">
+                        {['#ef4444','#22c55e','#facc15','#3b82f6','#f97316','#ec4899','#ef4444','#22c55e'].map((col, i) => (
+                          <span key={i} className="xmas-hero-bulb" style={{ '--bulb-color': col, animationDelay: `${i * 0.18}s` } as React.CSSProperties} />
+                        ))}
+                      </div>
+                      <div className="mt-3 text-center">
+                        <p className="text-[10px] font-black uppercase tracking-[0.25em] bg-gradient-to-r from-amber-300 to-brand-400 bg-clip-text text-transparent mb-0.5">Slot Price</p>
+                        <div className="flex items-center justify-center gap-2">
+                          <span className="text-3xl select-none">🎅</span>
+                          <p className="text-4xl font-black bg-gradient-to-r from-white via-amber-200 to-brand-300 bg-clip-text text-transparent drop-shadow">
+                            ₱{ticketPrice.toLocaleString('en-PH')}
+                          </p>
                         </div>
-
-                        {/* Blinking lights top */}
-                        <div className="absolute top-0 left-0 right-0 flex justify-around px-1 pointer-events-none">
-                          {['#ef4444','#22c55e','#facc15','#3b82f6','#f97316','#ec4899','#ef4444','#22c55e'].map((col, i) => (
-                            <span key={i} className="xmas-hero-bulb" style={{ '--bulb-color': col, animationDelay: `${i * 0.18}s` } as React.CSSProperties} />
-                          ))}
-                        </div>
-
-                        <div className="mt-3 text-center">
-                          <p className="text-[10px] font-black uppercase tracking-[0.25em] bg-gradient-to-r from-amber-300 to-brand-400 bg-clip-text text-transparent mb-0.5">Slot Price</p>
-                          <div className="flex items-center justify-center gap-2">
-                            <span className="text-3xl select-none">🎅</span>
-                            <p className="text-4xl font-black bg-gradient-to-r from-white via-amber-200 to-brand-300 bg-clip-text text-transparent drop-shadow">
-                              ₱{ticketPrice.toLocaleString('en-PH')}
-                            </p>
-                          </div>
-                          <p className="text-[9px] font-bold text-red-400 uppercase tracking-widest mt-1 animate-pulse">⚡ Limited Slots Only!</p>
-                        </div>
-
-                        {/* Blinking lights bottom */}
-                        <div className="absolute bottom-0 left-0 right-0 flex justify-around px-1 pointer-events-none">
-                          {['#22c55e','#facc15','#ef4444','#ec4899','#3b82f6','#f97316','#22c55e','#facc15'].map((col, i) => (
-                            <span key={i} className="xmas-hero-bulb" style={{ '--bulb-color': col, animationDelay: `${i * 0.18 + 0.09}s` } as React.CSSProperties} />
-                          ))}
-                        </div>
+                        <p className="text-[9px] font-bold text-red-400 uppercase tracking-widest mt-1 animate-pulse">⚡ Limited Slots Only!</p>
+                      </div>
+                      {/* Blinking lights bottom */}
+                      <div className="absolute bottom-0 left-0 right-0 flex justify-around px-1 pointer-events-none">
+                        {['#22c55e','#facc15','#ef4444','#ec4899','#3b82f6','#f97316','#22c55e','#facc15'].map((col, i) => (
+                          <span key={i} className="xmas-hero-bulb" style={{ '--bulb-color': col, animationDelay: `${i * 0.18 + 0.09}s` } as React.CSSProperties} />
+                        ))}
                       </div>
                     </div>
-
-                    {/* Corner star bursts */}
-                    <span className="absolute -top-3 -right-3 text-xl animate-spin" style={{ animationDuration: '6s' }}>⭐</span>
-                    <span className="absolute -bottom-2 -left-2 text-base animate-spin" style={{ animationDuration: '8s', animationDirection: 'reverse' }}>✨</span>
                   </div>
-                )}
-                {heroRaffle && (
-                  <div className="bg-dark-800/60 border border-dark-500 rounded-2xl px-5 py-3 backdrop-blur-sm">
-                    <p className="text-dark-300 text-[10px] uppercase tracking-[0.2em] mb-1 text-center">Draw closes in</p>
-                    <Countdown target={heroRaffle.drawDate} />
-                  </div>
-                )}
-              </div>
-
-              {heroRaffle && (
-                <div className="mb-6 max-w-sm">
-                  <ProgressBar sold={heroRaffle.soldTickets} max={heroRaffle.maxTickets} />
+                  {/* Corner star bursts */}
+                  <span className="absolute -top-3 -right-3 text-xl animate-spin" style={{ animationDuration: '6s' }}>⭐</span>
+                  <span className="absolute -bottom-2 -left-2 text-base animate-spin" style={{ animationDuration: '8s', animationDirection: 'reverse' }}>✨</span>
                 </div>
               )}
-
-              <div className="flex flex-wrap gap-3 mb-6">
-                <Link href={raffleHref} className="btn-primary text-base px-8 py-4 shadow-[0_0_40px_-8px_rgba(249,115,22,0.6)]">
-                  <Zap className="w-5 h-5" />
-                  {ticketPrice ? `Pick a Slot — ₱${ticketPrice.toLocaleString('en-PH')}` : 'Pick a Slot'}
-                </Link>
-                <Link href="/vehicles" className="btn-secondary text-base px-8 py-4">
-                  View All Prizes <ArrowRight className="w-4 h-4" />
-                </Link>
-              </div>
-
-              <div className="flex flex-wrap gap-5 text-sm text-dark-200">
-                {[
-                  { icon: Trophy, text: 'Live Verified Draws' },
-                  { icon: Users,  text: '180,000+ Members' },
-                ].map(({ icon: Icon, text }) => (
-                  <span key={text} className="flex items-center gap-1.5">
-                    <Icon className="w-4 h-4 text-brand-500" /> {text}
-                  </span>
-                ))}
-              </div>
+              {heroRaffle && (
+                <div className="bg-dark-800/60 border border-dark-500 rounded-2xl px-5 py-3 backdrop-blur-sm">
+                  <p className="text-dark-300 text-[10px] uppercase tracking-[0.2em] mb-1 text-center">Draw closes in</p>
+                  <Countdown target={heroRaffle.drawDate} />
+                </div>
+              )}
             </div>
 
-            {/* ── RIGHT: girl overlapping the raffle info ── */}
-            <div className="hidden lg:flex items-end self-end flex-shrink-0 -mb-0 pointer-events-none select-none" aria-hidden="true"
-              style={{ marginLeft: '-4rem' }}>
-              <Image
-                src="/imggirlpromo.png"
-                alt=""
-                width={380}
-                height={540}
-                className="object-contain object-bottom drop-shadow-2xl opacity-95"
-                priority
-                unoptimized
-              />
+            {heroRaffle && (
+              <div className="mb-6 max-w-sm mx-auto">
+                <ProgressBar sold={heroRaffle.soldTickets} max={heroRaffle.maxTickets} />
+              </div>
+            )}
+
+            <div className="flex flex-wrap justify-center gap-3 mb-6">
+              <Link href={raffleHref} className="btn-primary text-base px-8 py-4 shadow-[0_0_40px_-8px_rgba(249,115,22,0.6)]">
+                <Zap className="w-5 h-5" />
+                {ticketPrice ? `Pick a Slot — ₱${ticketPrice.toLocaleString('en-PH')}` : 'Pick a Slot'}
+              </Link>
+              <Link href="/vehicles" className="btn-secondary text-base px-8 py-4">
+                View All Prizes <ArrowRight className="w-4 h-4" />
+              </Link>
             </div>
 
+            <div className="flex flex-wrap justify-center gap-5 text-sm text-dark-200">
+              {[
+                { icon: Trophy, text: 'Live Verified Draws' },
+                { icon: Users,  text: '180,000+ Members' },
+              ].map(({ icon: Icon, text }) => (
+                <span key={text} className="flex items-center gap-1.5">
+                  <Icon className="w-4 h-4 text-brand-500" /> {text}
+                </span>
+              ))}
+            </div>
           </div>
         </div>
 

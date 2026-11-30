@@ -163,6 +163,11 @@ export class ArenaAdminController {
     return this.arena.startLiveDraw(id, auditCtx(req));
   }
 
+  @Post('sandbox/seed')
+  seedSandbox(@Req() req: Request) {
+    return this.arena.seedSandbox(auditCtx(req));
+  }
+
   @Post('events/:id/live-draw/pick/:prizeIndex')
   pickPrize(@Req() req: Request, @Param('id') id: string, @Param('prizeIndex') prizeIndex: string) {
     return this.arena.pickPrize(id, parseInt(prizeIndex, 10), auditCtx(req));

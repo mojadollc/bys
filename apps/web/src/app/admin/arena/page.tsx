@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import {
   Radio, Camera, UserCheck, ShieldCheck, Play, Globe, CheckCircle2,
-  Trophy, Loader2, AlertTriangle, ChevronDown, ChevronUp, Plus, X, Trash2, FlaskConical, ExternalLink,
+  Trophy, Loader2, AlertTriangle, ChevronDown, ChevronUp, Plus, X, Trash2, FlaskConical, ExternalLink, Beaker,
 } from 'lucide-react';
 import Link from 'next/link';
 import { adminApi, type AdminDrawEvent, type AdminDrawSnapshot, type AdminWitness, type AdminWinnerClaim } from '@/lib/auth/admin-api';
@@ -388,6 +388,8 @@ export default function AdminArenaPage() {
   const [createForm, setCreateForm] = useState(EMPTY_FORM);
   const [demoMode, setDemoMode]     = useState(false);
   const [demoToggling, setDemoToggling] = useState(false);
+  const [seeding, setSeeding]       = useState(false);
+  const [seedMsg, setSeedMsg]       = useState('');
 
   async function loadEvents() {
     setLoading(true);
@@ -410,6 +412,18 @@ export default function AdminArenaPage() {
       const res = await adminApi.setDemoMode(!demoMode);
       setDemoMode(res.enabled);
     } finally { setDemoToggling(false); }
+  }
+
+  async function handleSeedSandbox() {
+    if (!confirm('This will DELETE any existing sandbox raffle and create a fresh one with 20 demo tickets. Continue?')) return;
+    setSeeding(true); setSeedMsg('');
+    try {
+      const res = await adminApi.seedSandbox();
+      setSeedMsg(`✅ ${res.message}`);
+      await loadEvents();
+    } catch (e: unknown) {
+      setSeedMsg(`❌ ${e instanceof Error ? e.message : 'Failed'}`);
+    } finally { setSeeding(false); }
   }
 
   async function handleCreate(e: React.FormEvent) {
@@ -443,6 +457,15 @@ export default function AdminArenaPage() {
           <p className="text-sm text-gray-500">Manage live draw events and winner claims</p>
         </div>
         <div className="flex items-center gap-3">
+          {/* Sandbox Seed */}
+          <button
+            onClick={handleSeedSandbox}
+            disabled={seeding}
+            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold border bg-violet-500/10 border-violet-500/30 text-violet-300 hover:bg-violet-500/20 transition-all"
+          >
+            {seeding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Beaker className="w-4 h-4" />}
+            Seed Sandbox Demo
+          </button>
           {/* Demo Mode Toggle */}
           <button
             onClick={toggleDemo}
@@ -478,6 +501,18 @@ export default function AdminArenaPage() {
           </div>
         </div>
       </div>
+
+      {/* Seed message */}
+      {seedMsg && (
+        <div className={`flex items-start gap-3 rounded-xl px-4 py-3 border text-sm ${
+          seedMsg.startsWith('✅')
+            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+            : 'bg-red-500/10 border-red-500/30 text-red-300'
+        }`}>
+          <span>{seedMsg}</span>
+          <button onClick={() => setSeedMsg('')} className="ml-auto text-xs opacity-60 hover:opacity-100">×</button>
+        </div>
+      )}
 
       {/* Demo mode info banner */}
       {demoMode && (

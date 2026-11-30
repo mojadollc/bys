@@ -161,6 +161,9 @@ export const adminApi = {
   reviewClaim: (claimId: string, status: 'APPROVED' | 'REJECTED', reviewNote: string) =>
     adminFetch(`/admin/arena/claims/${claimId}/review`, { method: 'PATCH', body: JSON.stringify({ status, reviewNote }) }),
 
+  seedSandbox: () =>
+    adminFetch<{ message: string; raffleId: string; drawEventId: string; ticketCount: number; prizes: number }>('/admin/arena/sandbox/seed', { method: 'POST' }),
+
   startLiveDraw: (drawEventId: string) =>
     adminFetch<{ drawEventId: string; status: string; ticketCount: number; prizes: Array<{ label: string }> }>(`/admin/arena/events/${drawEventId}/live-draw/start`, { method: 'POST' }),
 

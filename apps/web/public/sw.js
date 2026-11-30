@@ -7,7 +7,7 @@
  *   - Push notifications: show notification with action buttons
  */
 
-const CACHE_VERSION = 'bys-v1';
+const CACHE_VERSION = 'bys-v3';
 const STATIC_CACHE  = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
@@ -49,60 +49,55 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Skip non-GET and cross-origin (except same-origin API)
+  // Only handle GET from same origin
   if (request.method !== 'GET') return;
-  if (url.origin !== self.location.origin && !url.pathname.startsWith('/api')) return;
+  if (url.origin !== self.location.origin) return;
+
+  // Never intercept RSC, Next internals, or font files (let browser handle)
+  if (url.search.includes('_rsc')) return;
+  if (url.pathname.includes('_rsc')) return;
+  if (url.pathname.startsWith('/_next/data')) return;
+  if (url.pathname.match(/\.(woff|woff2|ttf|otf)$/)) return;
 
   // API: network-first, no cache
   if (url.pathname.startsWith('/api')) {
-    event.respondWith(fetch(request).catch(() => new Response(
-      JSON.stringify({ message: 'Offline — please check your connection' }),
-      { status: 503, headers: { 'Content-Type': 'application/json' } }
-    )));
+    event.respondWith(
+      fetch(request).catch(() => new Response(
+        JSON.stringify({ message: 'Offline — please check your connection' }),
+        { status: 503, headers: { 'Content-Type': 'application/json' } },
+      )),
+    );
     return;
   }
 
-  // Static assets (_next/static): cache-first
+  // Static assets: cache-first
   if (url.pathname.startsWith('/_next/static') || url.pathname.startsWith('/icons')) {
     event.respondWith(
       caches.match(request).then((cached) => {
         if (cached) return cached;
         return fetch(request).then((response) => {
           if (response.ok) {
-            const clone = response.clone();
-            caches.open(STATIC_CACHE).then((c) => c.put(request, clone));
+            caches.open(STATIC_CACHE).then((c) => c.put(request, response.clone()));
           }
           return response;
         });
-      })
+      }),
     );
     return;
   }
 
-  // Navigation: network-first, offline fallback
+  // Navigation: network-first, offline fallback only
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request).catch(() =>
-        caches.match('/offline').then((r) => r ?? new Response('Offline', { status: 503 }))
-      )
+        caches.match('/offline').then((r) => r ?? new Response('Offline', { status: 503 })),
+      ),
     );
     return;
   }
 
-  // Everything else: stale-while-revalidate (skip RSC/Next internals)
-  if (url.pathname.includes('_rsc') || url.search.includes('_rsc')) return;
-
-  event.respondWith(
-    caches.open(RUNTIME_CACHE).then((cache) =>
-      cache.match(request).then((cached) => {
-        const networkFetch = fetch(request).then((response) => {
-          if (response.ok) cache.put(request, response.clone());
-          return response;
-        });
-        return cached ?? networkFetch;
-      })
-    )
-  );
+  // Everything else: network only (no stale cache for unknown pages)
+  event.respondWith(fetch(request));
 });
 
 // ── Push Notifications ────────────────────────────────────────────────────────

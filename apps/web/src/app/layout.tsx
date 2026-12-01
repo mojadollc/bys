@@ -53,8 +53,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AuthProvider>
           <PWAProvider />
           <ChristmasOverlay />
-          <RootShell>{children}</RootShell>
-          <PWAInstallBanner />
+          {/* PWAInstallBanner wraps everything so MobileNav can access the install context */}
+          <PWAInstallBanner>
+            <RootShell>{children}</RootShell>
+          </PWAInstallBanner>
         </AuthProvider>
       </body>
     </html>

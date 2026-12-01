@@ -461,6 +461,12 @@ body {
   to   { transform: translateY(0);    opacity: 1; }
 }
 
+/* ── Mobile nav menu slide down ──────────────────────────────────── */
+@keyframes mobileMenuDown {
+  from { transform: translateY(-8px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+
 /* ── Slide up — PWA install modal ──────────────────────────────────────── */
 @keyframes slide-up {
   0%   { transform: translateY(100%); opacity: 0; }

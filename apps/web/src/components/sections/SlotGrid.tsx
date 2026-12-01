@@ -1,41 +1,27 @@
 'use client';
 import { useMemo, useState } from 'react';
-import { Loader2, Search, X } from 'lucide-react';
+import { Loader2, Maximize2, ShoppingCart, Zap } from 'lucide-react';
 import type { SlotCell } from '@bys/types';
 import { SlotCellButton } from './SlotCellButton';
+import { SlotPickerModal } from './SlotPickerModal';
 
 interface SlotGridProps {
   cells: SlotCell[];
   loading: boolean;
   onToggleSlot: (n: number) => void;
+  onRefresh: () => void;
   cart: number[];
   ticketPrice: number;
 }
 
-const LEGEND = [
-  { color: 'bg-dark-500 border border-dark-400',   label: 'Available' },
-  { color: 'bg-brand-500',                          label: 'Your cart' },
-  { color: 'bg-amber-500/40 border border-amber-500/30', label: 'Reserved' },
-  { color: 'bg-dark-800 border border-dark-600',   label: 'Sold' },
-];
+/** How many sticker chips to show in the preview */
+const PREVIEW_COUNT = 30;
 
-/**
- * Column counts — mobile-first.
- * On a 390px phone with 16px padding each side = 358px usable.
- * 5 cols → each cell ≈ 68px  (very readable, good for ≤50 slots)
- * 7 cols → each cell ≈ 48px  (readable, good for ≤200 slots)
- * 10 cols → each cell ≈ 33px (acceptable for large raffles)
- *
- * CSS grid-template-columns uses a responsive string so desktop gets more cols.
- */
-function gridStyle(total: number): string {
-  if (total <= 50)  return 'repeat(auto-fill, minmax(60px, 1fr))';
-  if (total <= 200) return 'repeat(auto-fill, minmax(48px, 1fr))';
-  return 'repeat(auto-fill, minmax(40px, 1fr))';
-}
-
-export function SlotGrid({ cells, loading, onToggleSlot, cart, ticketPrice }: SlotGridProps) {
-  const [search, setSearch] = useState('');
+export function SlotGrid({
+  cells, loading, onToggleSlot, onRefresh, cart, ticketPrice,
+}: SlotGridProps) {
+  const [modalOpen, setModalOpen] = useState(false);
+  const cartSet = new Set(cart);
 
   const counts = useMemo(() => ({
     available: cells.filter((c) => c.state === 'AVAILABLE').length,
@@ -43,12 +29,13 @@ export function SlotGrid({ cells, loading, onToggleSlot, cart, ticketPrice }: Sl
     confirmed: cells.filter((c) => c.state === 'CONFIRMED').length,
   }), [cells]);
 
-  const cartSet = new Set(cart);
-
-  const filtered = useMemo(() => {
-    if (!search.trim()) return cells;
-    return cells.filter((c) => String(c.slotNumber).startsWith(search.trim()));
-  }, [cells, search]);
+  // Preview: show cart items first, then fill with available slots
+  const preview = useMemo(() => {
+    if (!cells.length) return [];
+    const inCart   = cells.filter((c) => cartSet.has(c.slotNumber));
+    const rest     = cells.filter((c) => !cartSet.has(c.slotNumber));
+    return [...inCart, ...rest].slice(0, PREVIEW_COUNT);
+  }, [cells, cart]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loading) {
     return (
@@ -56,9 +43,9 @@ export function SlotGrid({ cells, loading, onToggleSlot, cart, ticketPrice }: Sl
         <div className="flex items-center gap-2 text-dark-200 text-sm">
           <Loader2 className="w-4 h-4 animate-spin text-brand-500" /> Loading slots…
         </div>
-        <div className="grid gap-1.5" style={{ gridTemplateColumns: gridStyle(50) }}>
-          {Array.from({ length: 30 }).map((_, i) => (
-            <div key={i} className="aspect-square min-h-[44px] rounded-lg bg-dark-700 animate-pulse" />
+        <div className="flex flex-wrap gap-2">
+          {Array.from({ length: 20 }).map((_, i) => (
+            <div key={i} className="w-14 h-10 rounded-xl bg-dark-700 animate-pulse" />
           ))}
         </div>
       </div>
@@ -66,90 +53,102 @@ export function SlotGrid({ cells, loading, onToggleSlot, cart, ticketPrice }: Sl
   }
 
   return (
-    <div className="space-y-3">
+    <>
+      <div className="space-y-4">
 
-      {/* ── Stats chips ── */}
-      <div className="flex flex-wrap gap-2">
-        <span className="px-2.5 py-1 rounded-full bg-dark-700 text-white text-xs font-bold">
-          {cells.length.toLocaleString()} total
-        </span>
-        <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-xs font-semibold">
-          {counts.available.toLocaleString()} free
-        </span>
-        {cart.length > 0 && (
-          <span className="px-2.5 py-1 rounded-full bg-brand-500/20 text-brand-300 text-xs font-bold">
-            {cart.length} in cart
+        {/* ── Stats row ── */}
+        <div className="flex flex-wrap gap-2">
+          <span className="px-3 py-1 rounded-full bg-dark-700 text-white text-xs font-bold">
+            {cells.length.toLocaleString()} total slots
           </span>
-        )}
-        {counts.reserved > 0 && (
-          <span className="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-400 text-xs font-semibold">
-            {counts.reserved} reserved
+          <span className="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-xs font-semibold">
+            {counts.available.toLocaleString()} available
           </span>
-        )}
-        <span className="px-2.5 py-1 rounded-full bg-dark-700 text-dark-300 text-xs">
-          {counts.confirmed.toLocaleString()} sold
-        </span>
-      </div>
+          {cart.length > 0 && (
+            <span className="px-3 py-1 rounded-full bg-brand-500/20 text-brand-300 text-xs font-bold">
+              {cart.length} in your cart
+            </span>
+          )}
+          {counts.reserved > 0 && (
+            <span className="px-3 py-1 rounded-full bg-amber-500/15 text-amber-400 text-xs">
+              {counts.reserved} reserved
+            </span>
+          )}
+        </div>
 
-      {/* ── Search ── */}
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-dark-300 pointer-events-none" />
-        <input
-          type="number"
-          inputMode="numeric"
-          placeholder="Jump to slot number…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full pl-10 pr-10 py-3 rounded-xl bg-dark-700 border border-dark-500 text-white
-                     text-base placeholder-dark-300 focus:outline-none focus:border-brand-500
-                     focus:ring-1 focus:ring-brand-500/40 transition-colors"
-        />
-        {search && (
-          <button
-            onClick={() => setSearch('')}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-dark-300 hover:text-white p-1"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        )}
-      </div>
+        {/* ── Sticker chip preview ── */}
+        <div className="flex flex-wrap gap-2">
+          {preview.map((cell) => (
+            <SlotCellButton
+              key={cell.slotNumber}
+              cell={cell}
+              inCart={cartSet.has(cell.slotNumber)}
+              onClick={onToggleSlot}
+              disabled={cell.state !== 'AVAILABLE' && !cartSet.has(cell.slotNumber)}
+              ticketPrice={ticketPrice}
+              mode="preview"
+            />
+          ))}
+          {cells.length > PREVIEW_COUNT && (
+            <button
+              onClick={() => setModalOpen(true)}
+              className="inline-flex items-center justify-center rounded-xl border border-dashed border-dark-400
+                         text-dark-300 text-xs font-semibold px-3 py-2 min-w-[52px]
+                         hover:border-brand-500 hover:text-brand-400 transition-colors"
+            >
+              +{(cells.length - PREVIEW_COUNT).toLocaleString()} more
+            </button>
+          )}
+        </div>
 
-      {search && (
-        <p className="text-xs text-dark-300 px-1">
-          {filtered.length === 0
-            ? '⚠️ No slots match — try a different number'
-            : `${filtered.length} slot${filtered.length !== 1 ? 's' : ''} found`}
-        </p>
-      )}
-
-      {/* ── Grid — auto-fill so cells are always big enough to read ── */}
-      <div
-        className="grid gap-1.5 slot-grid-area"
-        style={{ gridTemplateColumns: gridStyle(cells.length) }}
-        role="grid"
-        aria-label="Raffle slot grid"
-      >
-        {filtered.map((cell) => (
-          <SlotCellButton
-            key={cell.slotNumber}
-            cell={cell}
-            inCart={cartSet.has(cell.slotNumber)}
-            onClick={onToggleSlot}
-            disabled={cell.state !== 'AVAILABLE' && !cartSet.has(cell.slotNumber)}
-            ticketPrice={ticketPrice}
-          />
-        ))}
-      </div>
-
-      {/* ── Legend ── */}
-      <div className="flex flex-wrap gap-x-4 gap-y-2 pt-3 border-t border-dark-600">
-        {LEGEND.map(({ color, label }) => (
-          <div key={label} className="flex items-center gap-2 text-xs text-dark-300">
-            <span className={`w-4 h-4 rounded flex-shrink-0 ${color}`} />
-            {label}
+        {/* ── Open full picker CTA ── */}
+        <button
+          onClick={() => setModalOpen(true)}
+          className="w-full flex items-center justify-between gap-3
+                     bg-dark-800 hover:bg-dark-700 border border-dark-500 hover:border-brand-500/50
+                     rounded-2xl px-5 py-4 transition-all duration-200 group"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-brand-500/10 border border-brand-500/20
+                            flex items-center justify-center flex-shrink-0
+                            group-hover:bg-brand-500/20 transition-colors">
+              <Maximize2 className="w-5 h-5 text-brand-500" />
+            </div>
+            <div className="text-left">
+              <p className="text-white font-bold text-sm">Browse All {cells.length.toLocaleString()} Slots</p>
+              <p className="text-dark-300 text-xs">
+                {counts.available.toLocaleString()} available · tap to open full picker
+              </p>
+            </div>
           </div>
-        ))}
+          <div className="flex items-center gap-2 flex-shrink-0">
+            {cart.length > 0 && (
+              <span className="flex items-center gap-1 bg-brand-500/20 text-brand-300 text-xs font-bold px-2.5 py-1 rounded-full">
+                <ShoppingCart className="w-3 h-3" /> {cart.length}
+              </span>
+            )}
+            <div className="flex items-center gap-1.5 bg-brand-500 text-white text-xs font-bold
+                            px-4 py-2 rounded-xl shadow-[0_0_16px_rgba(249,115,22,0.3)]
+                            group-hover:shadow-[0_0_24px_rgba(249,115,22,0.5)] transition-all">
+              <Zap className="w-3.5 h-3.5" />
+              Pick Slots
+            </div>
+          </div>
+        </button>
       </div>
-    </div>
+
+      {/* ── Full-screen modal ── */}
+      {modalOpen && (
+        <SlotPickerModal
+          cells={cells}
+          loading={loading}
+          cart={cart}
+          ticketPrice={ticketPrice}
+          onToggleSlot={onToggleSlot}
+          onRefresh={onRefresh}
+          onClose={() => setModalOpen(false)}
+        />
+      )}
+    </>
   );
 }

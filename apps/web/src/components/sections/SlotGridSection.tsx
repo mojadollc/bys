@@ -63,6 +63,7 @@ export function SlotGridSection({ raffleId, ticketPrice, mechanics }: SlotGridSe
             cells={cells}
             loading={loading}
             onToggleSlot={handleToggle}
+            onRefresh={refresh}
             cart={cart}
             ticketPrice={ticketPrice}
           />

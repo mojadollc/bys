@@ -454,3 +454,26 @@ body {
 .animate-pop-in {
   animation: pop-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
+
+/* ── Slide up — PWA install modal ──────────────────────────────────────── */
+@keyframes slide-up {
+  0%   { transform: translateY(100%); opacity: 0; }
+  100% { transform: translateY(0);    opacity: 1; }
+}
+
+.animate-slide-up {
+  animation: slide-up 0.35s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+
+/* ── Slot grid: enforce readable min cell size on all screens ───────────── */
+.slot-grid-area {
+  /* Prevent cells from shrinking below 40px on any device */
+  container-type: inline-size;
+}
+
+.slot-grid-area button {
+  touch-action: manipulation;
+  /* Guarantee minimum tap target */
+  min-height: 44px;
+  min-width: 40px;
+}

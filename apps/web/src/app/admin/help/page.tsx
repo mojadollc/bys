@@ -3,7 +3,11 @@ import { useState } from 'react';
 import {
   BookOpen, Tag, Car, Megaphone, Radio, Users, ShoppingBag,
   AlertTriangle, ScrollText, Settings, ChevronDown, ChevronUp, Cloud, CreditCard,
+  PlayCircle,
 } from 'lucide-react';
+import { resetTour, TourEngine } from '@/components/tour/TourEngine';
+import { ADMIN_TOUR_KEY } from '@/components/tour/AdminTour';
+import { AdminTour } from '@/components/tour/AdminTour';
 
 interface Topic {
   icon: React.ElementType;
@@ -142,16 +146,31 @@ function TopicCard({ topic }: { topic: Topic }) {
 }
 
 export default function AdminHelpPage() {
+  const [showTour, setShowTour] = useState(false);
+
+  function restartTour() {
+    resetTour(ADMIN_TOUR_KEY);
+    setShowTour(true);
+  }
+
   return (
     <div className="space-y-6 max-w-3xl">
-      <div className="flex items-center gap-3">
-        <div className="w-9 h-9 rounded-lg bg-indigo-50 flex items-center justify-center">
-          <BookOpen className="w-5 h-5 text-indigo-600" />
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-lg bg-indigo-50 flex items-center justify-center">
+            <BookOpen className="w-5 h-5 text-indigo-600" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900">Knowledge Base</h1>
+            <p className="text-sm text-slate-500">How to use every section of the BYS Admin Console</p>
+          </div>
         </div>
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Knowledge Base</h1>
-          <p className="text-sm text-slate-500">How to use every section of the BYS Admin Console</p>
-        </div>
+        <button
+          onClick={restartTour}
+          className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition-colors"
+        >
+          <PlayCircle className="w-4 h-4" /> Restart Tour
+        </button>
       </div>
 
       <div className="bg-indigo-50 border border-indigo-200 rounded-xl px-5 py-4 text-sm text-indigo-800">
@@ -161,6 +180,8 @@ export default function AdminHelpPage() {
       <div className="space-y-3">
         {TOPICS.map((t) => <TopicCard key={t.title} topic={t} />)}
       </div>
+
+      {showTour && <AdminTour />}
     </div>
   );
 }

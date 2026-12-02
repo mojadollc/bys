@@ -5,6 +5,7 @@ import {
   CheckSquare, Square, Save, X, ChevronDown, ChevronUp,
 } from 'lucide-react';
 import { adminApi, type AdminUser, type SubAdminRecord } from '@/lib/auth/admin-api';
+import { Tooltip } from '@/components/tour/Tooltip';
 
 // ── Permission definitions ────────────────────────────────────────────────────
 
@@ -183,7 +184,9 @@ function AddModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => vo
 
             {/* User search */}
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1.5">Search User</label>
+              <label className="block text-xs font-semibold text-slate-600 mb-1.5">Search User
+              <Tooltip content="The user must already have a registered account on the platform. Search by their name or email address." placement="right" />
+            </label>
               <div className="flex gap-2">
                 <input
                   className="flex-1 px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-900 bg-white placeholder-slate-400"
@@ -242,6 +245,7 @@ function AddModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => vo
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1.5">
                 Permissions <span className="text-slate-400 font-normal">({perms.length} selected)</span>
+                <Tooltip content="Check the sections this sub-admin can access. They will only see these pages in their sidebar. Unchecked sections are completely hidden and blocked." placement="right" />
               </label>
               <PermissionPanel selected={perms} onChange={setPerms} />
             </div>
@@ -381,7 +385,14 @@ export default function SubAdminsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Sub-Admins</h1>
-          <p className="text-sm text-slate-500 mt-0.5">Grant limited admin access with specific permissions</p>
+          <p className="text-sm text-slate-500 mt-0.5 flex items-center gap-1.5">
+            Grant limited admin access with specific permissions
+            <Tooltip
+              title="What is a Sub-Admin?"
+              content="A sub-admin is a regular user you promote to have access to specific admin sections only. They cannot access sections you haven't enabled. You can change or revoke their permissions at any time."
+              placement="bottom"
+            />
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <button

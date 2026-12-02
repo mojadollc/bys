@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { Loader2 } from 'lucide-react';
 import { adminApi } from '@/lib/auth/admin-api';
+import { AdminTour } from '@/components/tour/AdminTour';
 
 // Permission key → nav href mapping (used to filter sub-admin nav)
 const PERM_HREF: Record<string, string> = {
@@ -248,6 +249,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
         </main>
       </div>
+      <AdminTour />
     </div>
   );
 }

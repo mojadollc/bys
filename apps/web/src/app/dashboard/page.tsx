@@ -1,15 +1,18 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Ticket, Gift, Bell, Users, ArrowRight, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Ticket, Gift, Bell, Users, ArrowRight, CheckCircle2, AlertCircle, PlayCircle } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { authApi, type DashboardSummary } from '@/lib/auth/api';
 import { formatDate } from '@/lib/utils';
+import { resetTour } from '@/components/tour/TourEngine';
+import { USER_TOUR_KEY, UserTour } from '@/components/tour/UserTour';
 
 export default function DashboardPage() {
   const { user } = useAuth();
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [loading, setLoading] = useState(true);
+  const [showTour, setShowTour] = useState(false);
 
   useEffect(() => {
     authApi.getDashboard()
@@ -30,11 +33,19 @@ export default function DashboardPage() {
   return (
     <div className="space-y-8">
       {/* Welcome */}
-      <div>
-        <h1 className="text-3xl font-black text-white mb-1">
-          Welcome back, {user?.name?.split(' ')[0]} 👋
-        </h1>
-        <p className="text-dark-100">Here's what's happening with your BYS account.</p>
+      <div className="flex items-start justify-between">
+        <div>
+          <h1 className="text-3xl font-black text-white mb-1">
+            Welcome back, {user?.name?.split(' ')[0]} 👋
+          </h1>
+          <p className="text-dark-100">Here's what's happening with your BYS account.</p>
+        </div>
+        <button
+          onClick={() => { resetTour(USER_TOUR_KEY); setShowTour(true); }}
+          className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium bg-brand-500/10 hover:bg-brand-500/20 text-brand-400 border border-brand-500/20 rounded-lg transition-colors"
+        >
+          <PlayCircle className="w-3.5 h-3.5" /> Take the Tour
+        </button>
       </div>
 
       {/* Email verification banner */}
@@ -114,6 +125,8 @@ export default function DashboardPage() {
           ))}
         </div>
       </div>
+
+      {showTour && <UserTour />}
     </div>
   );
 }

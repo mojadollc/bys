@@ -12,6 +12,8 @@ import { FraudService } from '../admin/fraud.service';
 import { CreateOrderDto, RefundOrderDto } from './order.dto';
 import { ConfigService } from '@nestjs/config';
 
+import { DiscountService } from './discount.service';
+
 const IDEMPOTENCY_TTL = 86400;
 
 // HitPay PH default: 3.4% + ₱15 fixed per transaction
@@ -33,6 +35,7 @@ export class OrderService {
     private email: EmailService,
     private fraud: FraudService,
     private config: ConfigService,
+    private discounts: DiscountService,
     @Inject(PAYMENT_PROVIDER) private payment: PaymentProvider,
   ) {
     // Fee values are read at call time via getFeeValues() — not frozen at boot
@@ -106,15 +109,22 @@ export class OrderService {
     }
 
     const { feePercent, feeFixedCents } = this.getFeeValues();
-    const subtotalCents = ticketPriceCents * newSlots.length;
-    const feeCents      = calcFee(subtotalCents, feePercent, newSlots.length > 0 ? feeFixedCents : 0);
-    const grandTotal    = subtotalCents + feeCents;
+    const subtotalCents  = ticketPriceCents * newSlots.length;
+    const discountCents  = await this.discounts.calcDiscount(dto.raffleId, newSlots.length, subtotalCents);
+    const discountedSub  = subtotalCents - discountCents;
+    const feeCents       = calcFee(discountedSub, feePercent, newSlots.length > 0 ? feeFixedCents : 0);
+    const grandTotal     = discountedSub + feeCents;
 
     // Create one order per slot in a transaction (each slot = one ticket)
     const orders = await this.prisma.$transaction(async (tx) => {
       const created = [];
       for (let i = 0; i < newSlots.length; i++) {
         const slot = newSlots[i];
+        // Distribute discount proportionally across slots
+        const slotDiscount = i === newSlots.length - 1
+          ? discountCents - Math.round((discountCents / newSlots.length) * i)
+          : Math.round(discountCents / newSlots.length);
+        const slotAmount = ticketPriceCents - slotDiscount;
         // Distribute fee proportionally across slots (last slot gets remainder)
         const slotFee = i === newSlots.length - 1
           ? feeCents - Math.round((feeCents / newSlots.length) * i)
@@ -125,7 +135,7 @@ export class OrderService {
             userId,
             raffleId: dto.raffleId,
             slotNumber: slot,
-            amountCents: ticketPriceCents,
+            amountCents: slotAmount,
             feePercent,
             feeCents: slotFee,
             idempotencyKey: `${dto.idempotencyKey}-${slot}`,
@@ -133,7 +143,7 @@ export class OrderService {
           },
         });
         await tx.paymentAttempt.create({
-          data: { orderId: o.id, amountCents: ticketPriceCents + slotFee, status: 'PENDING' },
+          data: { orderId: o.id, amountCents: slotAmount + slotFee, status: 'PENDING' },
         });
         created.push(o);
       }
@@ -194,19 +204,21 @@ export class OrderService {
       include: { paymentAttempts: true },
     });
 
-    return { ...this.buildResponse(finalOrders, subtotalCents, feeCents, grandTotal), paymentUrl: redirectUrl };
+    return { ...this.buildResponse(finalOrders, subtotalCents, discountCents, feeCents, grandTotal), paymentUrl: redirectUrl };
   }
 
   private buildResponse(
     orders: Array<{ amountCents: number; feeCents: number | null; slotNumber: number; id: string; [key: string]: unknown }>,
     subtotalCents?: number,
+    discountCents?: number,
     feeCents?: number,
     grandTotalCents?: number,
   ) {
-    const sub   = subtotalCents   ?? orders.reduce((s, o) => s + o.amountCents, 0);
-    const fee   = feeCents        ?? orders.reduce((s, o) => s + (o.feeCents ?? 0), 0);
-    const grand = grandTotalCents ?? sub + fee;
-    return { orders, subtotalCents: sub, feeCents: fee, grandTotalCents: grand, paymentUrl: null as string | null };
+    const sub      = subtotalCents   ?? orders.reduce((s, o) => s + o.amountCents, 0);
+    const discount = discountCents   ?? 0;
+    const fee      = feeCents        ?? orders.reduce((s, o) => s + (o.feeCents ?? 0), 0);
+    const grand    = grandTotalCents ?? sub - discount + fee;
+    return { orders, subtotalCents: sub, discountCents: discount, feeCents: fee, grandTotalCents: grand, paymentUrl: null as string | null };
   }
 
   // ── Webhook handler ──────────────────────────────────────────────────────────

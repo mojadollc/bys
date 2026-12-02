@@ -108,6 +108,12 @@ export const adminApi = {
 
   listReferralLinks: () => adminFetch<ReferralLinkAdmin[]>('/admin/referral-links'),
 
+  // ── Multi-ticket discounts ────────────────────────────────────────────────────────────────
+  listDiscounts:   () => adminFetch<DiscountRule[]>('/orders/discounts'),
+  createDiscount:  (data: Omit<DiscountRule, 'id' | 'createdAt' | 'updatedAt' | 'raffle'>) => adminFetch<DiscountRule>('/orders/discounts', { method: 'POST', body: JSON.stringify(data) }),
+  updateDiscount:  (id: string, data: Partial<DiscountRule>) => adminFetch<DiscountRule>(`/orders/discounts/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  deleteDiscount:  (id: string) => adminFetch(`/orders/discounts/${id}`, { method: 'DELETE' }),
+
   // ── Sub-admins ────────────────────────────────────────────────────────────────
   listSubAdmins:   () => adminFetch<SubAdminRecord[]>('/admin/sub-admins'),
   setSubAdmin:     (userId: string, permissions: string[]) => adminFetch<SubAdminRecord>('/admin/sub-admins', { method: 'POST', body: JSON.stringify({ userId, permissions }) }),
@@ -365,6 +371,19 @@ export interface LiveDrawState {
     winnerName: string | null;
     revealedAt: string | null;
   }>;
+}
+
+export interface DiscountRule {
+  id: string;
+  raffleId: string | null;
+  minTickets: number;
+  discountType: 'FIXED' | 'PERCENT';
+  discountValue: number;
+  label: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  raffle?: { id: string; title: string } | null;
 }
 
 export interface SubAdminRecord {

@@ -3,6 +3,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { OrderService } from './order.service';
 import { OrderController } from './order.controller';
+import { DiscountService } from './discount.service';
 import { PrismaModule } from '../common/prisma.module';
 import { RedisModule } from '../common/redis.module';
 import { NotificationModule } from '../notification/notification.module';
@@ -17,14 +18,13 @@ import { EmailService } from '../common/email.service';
   controllers: [OrderController],
   providers: [
     OrderService,
+    DiscountService,
     EmailService,
     MockPaymentProvider,
     HitPayProvider,
     {
       provide: PAYMENT_PROVIDER,
       useFactory: (mock: MockPaymentProvider, hitpay: HitPayProvider) => {
-        // Resolve at CALL TIME by wrapping in a proxy — so saveEnv changes take effect
-        // without a container restart.
         return new Proxy({} as PaymentProvider, {
           get(_target, prop) {
             const provider = process.env['PAYMENT_PROVIDER'] ?? 'mock';
@@ -36,6 +36,6 @@ import { EmailService } from '../common/email.service';
       inject: [MockPaymentProvider, HitPayProvider],
     },
   ],
-  exports: [OrderService],
+  exports: [OrderService, DiscountService],
 })
 export class OrderModule {}

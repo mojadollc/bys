@@ -107,6 +107,11 @@ enum ClaimStatus {
   REJECTED
 }
 
+enum DiscountType {
+  FIXED    // fixed ₱ amount off the subtotal
+  PERCENT  // percentage off the subtotal
+}
+
 enum VehicleCondition {
   NEW
   USED
@@ -230,6 +235,7 @@ model Raffle {
   vehicles         Vehicle[]
   draw             Draw?
   drawEvent        DrawEvent?
+  discounts        MultiTicketDiscount[]
   createdAt        DateTime     @default(now())
   updatedAt        DateTime     @updatedAt
 
@@ -543,6 +549,25 @@ model AuditLog {
   @@index([targetType, targetId])
   @@index([createdAt])
   @@map("audit_logs")
+}
+
+// ─── Multi-Ticket Discount ───────────────────────────────────────────────────
+
+model MultiTicketDiscount {
+  id            String       @id @default(uuid())
+  raffleId      String?      // null = applies to all raffles
+  minTickets    Int          // minimum tickets in cart to trigger
+  discountType  DiscountType
+  discountValue Decimal      @db.Decimal(10, 2) // ₱ amount or % value
+  label         String       @default("")       // e.g. "Buy 3 Save ₱50"
+  isActive      Boolean      @default(true)
+  raffle        Raffle?      @relation(fields: [raffleId], references: [id], onDelete: SetNull)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([isActive])
+  @@index([raffleId])
+  @@map("multi_ticket_discounts")
 }
 
 // ─── Vehicle ─────────────────────────────────────────────────────────────────

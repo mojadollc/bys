@@ -7,7 +7,7 @@ import {
   LayoutDashboard, Users, ShoppingBag, Car, Megaphone,
   AlertTriangle, ScrollText, LogOut, Shield, Radio,
   Settings, Tag, BookOpen, Menu, X, ChevronRight, CalendarDays, Trophy,
-  UserCog,
+  UserCog, Percent,
 } from 'lucide-react';
 import { Loader2 } from 'lucide-react';
 import { adminApi } from '@/lib/auth/admin-api';
@@ -16,6 +16,7 @@ import { adminApi } from '@/lib/auth/admin-api';
 const PERM_HREF: Record<string, string> = {
   users:         '/admin/users',
   orders:        '/admin/orders',
+  discounts:     '/admin/discounts',
   raffles:       '/admin/raffles',
   vehicles:      '/admin/vehicles',
   campaigns:     '/admin/campaigns',
@@ -37,6 +38,7 @@ const NAV_GROUPS = [
       { href: '/admin',              icon: LayoutDashboard, label: 'Overview' },
       { href: '/admin/users',        icon: Users,           label: 'Users' },
       { href: '/admin/orders',       icon: ShoppingBag,     label: 'Orders' },
+      { href: '/admin/discounts',     icon: Percent,         label: 'Discounts' },
       { href: '/admin/sub-admins',   icon: UserCog,         label: 'Sub-Admins' },
     ],
   },

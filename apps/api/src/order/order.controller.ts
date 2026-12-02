@@ -1,12 +1,14 @@
 import {
-  Controller, Post, Get, Body, Param, UseGuards,
-  RawBodyRequest, Req, Headers, HttpCode, Logger,
+  Controller, Post, Get, Patch, Delete, Body, Param, UseGuards,
+  RawBodyRequest, Req, Headers, HttpCode, Logger, Query,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { OrderService } from './order.service';
+import { DiscountService, CreateDiscountDto, UpdateDiscountDto } from './discount.service';
 import { CreateOrderDto, RefundOrderDto } from './order.dto';
 import { JwtAuthGuard, CurrentUser } from '../auth/jwt-auth.guard';
+import { AdminGuard } from '../auth/roles.guard';
 import { PAYMENT_PROVIDER, type PaymentProvider } from '../payment/payment-provider.interface';
 import { Inject } from '@nestjs/common';
 
@@ -17,6 +19,7 @@ export class OrderController {
 
   constructor(
     private readonly orderService: OrderService,
+    private readonly discountService: DiscountService,
     @Inject(PAYMENT_PROVIDER) private readonly payment: PaymentProvider,
   ) {}
 
@@ -24,6 +27,36 @@ export class OrderController {
   @Get('fees')
   getFees() {
     return this.orderService.getFeeInfo();
+  }
+
+  /** Active discount rules — public, used by frontend to show discount preview */
+  @Get('discounts')
+  getDiscounts() {
+    return this.discountService.findAll();
+  }
+
+  // ── Admin discount CRUD ─────────────────────────────────────────────────────────────────
+
+  @Post('discounts')
+  @UseGuards(AdminGuard)
+  @ApiBearerAuth()
+  createDiscount(@Body() dto: CreateDiscountDto) {
+    return this.discountService.create(dto);
+  }
+
+  @Patch('discounts/:id')
+  @UseGuards(AdminGuard)
+  @ApiBearerAuth()
+  updateDiscount(@Param('id') id: string, @Body() dto: UpdateDiscountDto) {
+    return this.discountService.update(id, dto);
+  }
+
+  @Delete('discounts/:id')
+  @UseGuards(AdminGuard)
+  @ApiBearerAuth()
+  @HttpCode(200)
+  removeDiscount(@Param('id') id: string) {
+    return this.discountService.remove(id);
   }
 
   /** Create an order from slot reservations and charge via payment provider */

@@ -1,6 +1,7 @@
 'use client';
 import { useMemo, useState, useEffect } from 'react';
 import { X, Search, ShoppingCart, RefreshCw, Loader2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import type { SlotCell } from '@bys/types';
 import { SlotCellButton } from './SlotCellButton';
 
@@ -15,10 +16,10 @@ interface SlotPickerModalProps {
 }
 
 const LEGEND = [
-  { color: 'bg-dark-600 border border-dark-400',        label: 'Available' },
-  { color: 'bg-brand-500',                               label: 'Your cart' },
-  { color: 'bg-amber-500/30 border border-amber-500/40', label: 'Reserved' },
-  { color: 'bg-dark-800 border border-dark-600',         label: 'Sold' },
+  { bg: 'bg-white',        border: 'border border-[#ddd]',        text: 'text-[#111]', label: 'Available',  desc: 'Tap to grab it' },
+  { bg: 'bg-[#f97316]',   border: 'border border-[#ea6c0a]',     text: 'text-white',  label: 'Your Cart',  desc: 'Selected by you' },
+  { bg: 'bg-[#fef3c7]',   border: 'border border-[#fcd34d]',     text: 'text-[#92400e]', label: 'Reserved', desc: 'Held by someone' },
+  { bg: 'bg-[#141414]',   border: 'border border-[#222]',        text: 'text-[#444]', label: 'Sold',       desc: 'No longer available' },
 ];
 
 /** Auto-fill column width — comfortable on every screen */
@@ -127,11 +128,14 @@ export function SlotPickerModal({
         </div>
 
         {/* Legend */}
-        <div className="max-w-5xl mx-auto mt-2.5 flex flex-wrap gap-x-4 gap-y-1">
-          {LEGEND.map(({ color, label }) => (
-            <div key={label} className="flex items-center gap-1.5 text-xs text-dark-300">
-              <span className={`w-3.5 h-3.5 rounded flex-shrink-0 ${color}`} />
+        <div className="max-w-5xl mx-auto mt-3 flex flex-wrap gap-2">
+          {LEGEND.map(({ bg, border, text, label, desc }) => (
+            <div key={label} className={cn(
+              'flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-semibold',
+              bg, border, text,
+            )}>
               {label}
+              <span className="opacity-60 font-normal hidden sm:inline">— {desc}</span>
             </div>
           ))}
         </div>

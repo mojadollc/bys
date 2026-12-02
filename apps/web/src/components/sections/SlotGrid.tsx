@@ -61,19 +61,22 @@ export function SlotGrid({
           <span className="px-3 py-1 rounded-full bg-dark-700 text-white text-xs font-bold">
             {cells.length.toLocaleString()} total slots
           </span>
-          <span className="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-xs font-semibold">
+          <span className="px-3 py-1 rounded-full bg-white/10 text-white text-xs font-semibold border border-white/20">
             {counts.available.toLocaleString()} available
           </span>
           {cart.length > 0 && (
-            <span className="px-3 py-1 rounded-full bg-brand-500/20 text-brand-300 text-xs font-bold">
+            <span className="px-3 py-1 rounded-full bg-[#f97316] text-white text-xs font-bold border border-[#ea6c0a]">
               {cart.length} in your cart
             </span>
           )}
           {counts.reserved > 0 && (
-            <span className="px-3 py-1 rounded-full bg-amber-500/15 text-amber-400 text-xs">
+            <span className="px-3 py-1 rounded-full bg-[#fef3c7] text-[#92400e] text-xs font-semibold border border-[#fcd34d]">
               {counts.reserved} reserved
             </span>
           )}
+          <span className="px-3 py-1 rounded-full bg-[#141414] text-[#555] text-xs border border-[#222]">
+            {counts.confirmed.toLocaleString()} sold
+          </span>
         </div>
 
         {/* ── Sticker chip preview ── */}

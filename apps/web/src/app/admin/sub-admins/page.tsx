@@ -186,7 +186,7 @@ function AddModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => vo
               <label className="block text-xs font-semibold text-slate-600 mb-1.5">Search User</label>
               <div className="flex gap-2">
                 <input
-                  className="flex-1 px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="flex-1 px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-900 bg-white placeholder-slate-400"
                   placeholder="Name or email…"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}

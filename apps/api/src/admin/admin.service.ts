@@ -243,11 +243,35 @@ export class AdminService {
     if (!user) throw new NotFoundException('User not found');
     if (user.id === ctx.adminId) throw new ForbiddenException('Cannot modify your own permissions');
 
-    const record = await this.prisma.subAdminPermission.upsert({
-      where: { userId },
-      create: { userId, permissions, grantedById: ctx.adminId },
-      update: { permissions, grantedById: ctx.adminId },
-    });
+    let record: any;
+    try {
+      record = await (this.prisma as any).subAdminPermission.upsert({
+        where: { userId },
+        create: { userId, permissions, grantedById: ctx.adminId },
+        update: { permissions, grantedById: ctx.adminId },
+      });
+    } catch {
+      // Raw SQL fallback — works before prisma generate
+      const existing = await this.prisma.$queryRaw<any[]>`
+        SELECT id FROM sub_admin_permissions WHERE "userId" = ${userId}
+      `;
+      const now = new Date().toISOString();
+      const permsJson = JSON.stringify(permissions);
+      if (existing.length > 0) {
+        await this.prisma.$executeRaw`
+          UPDATE sub_admin_permissions
+          SET permissions = ${permsJson}::text[], "grantedById" = ${ctx.adminId}, "updatedAt" = ${now}::timestamp
+          WHERE "userId" = ${userId}
+        `;
+      } else {
+        const id = require('crypto').randomUUID();
+        await this.prisma.$executeRaw`
+          INSERT INTO sub_admin_permissions (id, "userId", permissions, "grantedById", "createdAt", "updatedAt")
+          VALUES (${id}, ${userId}, ${permsJson}::text[], ${ctx.adminId}, ${now}::timestamp, ${now}::timestamp)
+        `;
+      }
+      record = { userId, permissions };
+    }
 
     // Promote to SUB_ADMIN if they have permissions, demote to USER if empty
     const newRole = permissions.length > 0 ? 'SUB_ADMIN' : 'USER';
@@ -262,9 +286,13 @@ export class AdminService {
   async removeSubAdmin(userId: string, ctx: AuditContext) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundException('User not found');
-    await this.prisma.subAdminPermission.deleteMany({ where: { userId } });
-    if (user.role === 'SUB_ADMIN' as never) {
-      await this.prisma.user.update({ where: { id: userId }, data: { role: 'USER' } });
+    try {
+      await (this.prisma as any).subAdminPermission.deleteMany({ where: { userId } });
+    } catch {
+      await this.prisma.$executeRaw`DELETE FROM sub_admin_permissions WHERE "userId" = ${userId}`;
+    }
+    if ((user.role as string) === 'SUB_ADMIN') {
+      await this.prisma.user.update({ where: { id: userId }, data: { role: 'USER' as never } });
     }
     await this.audit.log(ctx, 'USER_ROLE_CHANGED', 'User', userId, { role: user.role }, { role: 'USER' });
     return { message: 'Sub-admin access removed' };

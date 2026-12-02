@@ -71,11 +71,27 @@ export class AdminController {
 
   // ── Sub-admin management (ADMIN only) ────────────────────────────────────────
   @Get('sub-admins')
-  listSubAdmins() {
-    return this.admin.prisma.subAdminPermission.findMany({
-      include: { user: { select: { id: true, name: true, email: true, role: true } } },
-      orderBy: { createdAt: 'desc' },
-    });
+  async listSubAdmins() {
+    try {
+      return await (this.admin.prisma as any).subAdminPermission.findMany({
+        include: { user: { select: { id: true, name: true, email: true, role: true } } },
+        orderBy: { createdAt: 'desc' },
+      });
+    } catch {
+      // Fallback: raw SQL if Prisma client not yet regenerated
+      const rows = await this.admin.prisma.$queryRaw<any[]>`
+        SELECT s.id, s."userId", s.permissions, s."grantedById", s."createdAt", s."updatedAt",
+               u.id as u_id, u.name as u_name, u.email as u_email, u.role as u_role
+        FROM sub_admin_permissions s
+        JOIN users u ON u.id = s."userId"
+        ORDER BY s."createdAt" DESC
+      `;
+      return rows.map((r) => ({
+        id: r.id, userId: r.userId, permissions: r.permissions,
+        grantedById: r.grantedById, createdAt: r.createdAt, updatedAt: r.updatedAt,
+        user: { id: r.u_id, name: r.u_name, email: r.u_email, role: r.u_role },
+      }));
+    }
   }
 
   @Post('sub-admins') @HttpCode(200)

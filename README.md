@@ -212,6 +212,104 @@ GitHub Actions runs on every push/PR to `main` and `develop`:
 
 ---
 
+## Testing
+
+### Run all tests
+```bash
+npm test
+```
+
+### Run API tests only
+```bash
+cd apps/api && npx jest --verbose
+```
+
+### Run web tests only
+```bash
+cd apps/web && npx jest --verbose
+```
+
+### Run the full E2E flow test (buy ticket → draw → winner)
+```bash
+cd apps/api && npx jest e2e-flow --verbose
+```
+
+This runs **48 tests** covering the complete journey:
+
+| Step | Tests | What's covered |
+|------|-------|----------------|
+| 1 — Auth | 6 | Password strength, email validation, JWT expiry |
+| 2 — Reserve Slot | 8 | Grid load, 404, reserve slot, non-ACTIVE blocked, out-of-range, **concurrency race**, RESERVED/MINE visibility |
+| 3 — Payment | 5 | Confirm after payment, expired/wrong-user/double-confirm blocked, sweep expired |
+| 4 — Draw Gates | 9 | Create event, snapshot SHA-256 hash, tamper detection, witness add/approve, legal auth |
+| 5 — Execute Draw | 8 | Each gate blocks individually, all-gates-pass executes + notifies, orphan winner impossible |
+| 6 — Publish & Claim | 9 | Publish result, double-publish blocked, public view, winner claim, non-winner blocked, admin approve |
+| 7 — Smoke | 3 | State machine order, three-gate logic, hash determinism |
+
+### Run a specific test file
+```bash
+# API unit tests
+cd apps/api && npx jest slot.service --verbose
+cd apps/api && npx jest arena.service --verbose
+cd apps/api && npx jest order.service --verbose
+
+# Web unit tests
+cd apps/web && npx jest slot-grid --verbose
+cd apps/web && npx jest arena --verbose
+cd apps/web && npx jest order --verbose
+cd apps/web && npx jest auth --verbose
+cd apps/web && npx jest phase8 --verbose
+```
+
+### Run with coverage
+```bash
+cd apps/api && npx jest --coverage
+```
+
+---
+
+## ⚠️ Payment Provider — CRITICAL Production Setting
+
+The API defaults to `PAYMENT_PROVIDER=mock` when the variable is not set.
+**Mock mode auto-confirms ALL orders without real payment.**
+
+To enable real HitPay payments on the server, add to `/opt/bys/.env`:
+
+```bash
+PAYMENT_PROVIDER=hitpay
+HITPAY_API_KEY=your-hitpay-api-key
+HITPAY_WEBHOOK_SALT=your-hitpay-webhook-salt
+HITPAY_SANDBOX=false
+HITPAY_REDIRECT_URL=https://bys.beegoo.app/dashboard/tickets?payment=success
+HITPAY_WEBHOOK_URL=https://bys.beegoo.app/api/orders/webhook
+```
+
+Then redeploy the API:
+```bash
+cd /opt/bys && docker compose -f docker-compose.prod.yml build --no-cache api && docker compose -f docker-compose.prod.yml up -d --no-deps api
+```
+
+### How the payment flow works
+
+```
+User selects slots → clicks Pay
+  → API creates PENDING orders
+  → HitPay payment request created → user redirected to HitPay checkout
+  → User pays on HitPay
+  → HitPay fires webhook to /api/orders/webhook
+  → API verifies HMAC signature
+  → Orders marked PAID, tickets created, slots confirmed
+  → User redirected to /dashboard/tickets?payment=success
+
+If user abandons payment:
+  → Orders stay PENDING
+  → After 10 minutes, reconciliation cron marks them FAILED
+  → Slot reservation expires and is released back to the pool
+  → Other buyers can now take those slots
+```
+
+---
+
 ## Phase Roadmap
 
 - **Phase 1** ✅ — Monorepo, Next.js, NestJS, PostgreSQL, Prisma, Redis, Docker, CI

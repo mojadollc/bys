@@ -2,6 +2,7 @@ import {
   Injectable, NotFoundException, BadRequestException, ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../common/prisma.service';
+import { Prisma } from '@prisma/client';
 import { AuditService, AuditContext } from './audit.service';
 import { NotificationService } from '../notification/notification.service';
 
@@ -243,57 +244,58 @@ export class AdminService {
     if (!user) throw new NotFoundException('User not found');
     if (user.id === ctx.adminId) throw new ForbiddenException('Cannot modify your own permissions');
 
-    // Always use raw SQL — Prisma generated client may not have subAdminPermission yet
+    const { randomUUID } = await import('crypto');
+    const now = new Date();
+
+    // Build a proper PostgreSQL text[] literal: ARRAY['a','b','c']
+    // Prisma.join builds: 'users','orders','raffles' — wrapped in ARRAY[...]
+    const permsArray = permissions.length > 0
+      ? Prisma.sql`ARRAY[${Prisma.join(permissions.map((p) => Prisma.sql`${p}`))}]::text[]`
+      : Prisma.sql`ARRAY[]::text[]`;
+
     const existing = await this.prisma.$queryRaw<{ id: string }[]>`
       SELECT id FROM sub_admin_permissions WHERE "userId" = ${userId}
     `;
-    const now = new Date();
+
     if (existing.length > 0) {
       await this.prisma.$executeRaw`
         UPDATE sub_admin_permissions
-        SET permissions = ARRAY[${permissions.join(',')}]::text[],
-            "grantedById" = ${ctx.adminId},
-            "updatedAt"   = ${now}
-        WHERE "userId" = ${userId}
+        SET    permissions  = ${permsArray},
+               "grantedById" = ${ctx.adminId},
+               "updatedAt"   = ${now}
+        WHERE  "userId" = ${userId}
       `;
     } else {
-      const { randomUUID } = await import('crypto');
       const id = randomUUID();
       await this.prisma.$executeRaw`
-        INSERT INTO sub_admin_permissions (id, "userId", permissions, "grantedById", "createdAt", "updatedAt")
-        VALUES (
-          ${id},
-          ${userId},
-          ARRAY[${permissions.join(',')}]::text[],
-          ${ctx.adminId},
-          ${now},
-          ${now}
-        )
+        INSERT INTO sub_admin_permissions
+          (id, "userId", permissions, "grantedById", "createdAt", "updatedAt")
+        VALUES
+          (${id}, ${userId}, ${permsArray}, ${ctx.adminId}, ${now}, ${now})
       `;
     }
 
-    // Promote to SUB_ADMIN if they have permissions, demote to USER if empty
+    // Promote / demote role
     const newRole = permissions.length > 0 ? 'SUB_ADMIN' : 'USER';
     if (user.role !== newRole && user.role !== 'ADMIN') {
-      await this.prisma.$executeRaw`
-        UPDATE users SET role = ${newRole}::"UserRole" WHERE id = ${userId}
-      `;
+      await this.prisma.$executeRaw(
+        Prisma.sql`UPDATE users SET role = ${newRole}::"UserRole" WHERE id = ${userId}`
+      );
     }
 
-    await this.audit.log(ctx, 'USER_ROLE_CHANGED', 'User', userId, { role: user.role }, { role: newRole, permissions });
+    await this.audit.log(ctx, 'USER_ROLE_CHANGED', 'User', userId,
+      { role: user.role }, { role: newRole, permissions });
     return { userId, permissions, message: 'Sub-admin permissions saved' };
   }
 
   async removeSubAdmin(userId: string, ctx: AuditContext) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundException('User not found');
-    try {
-      await (this.prisma as any).subAdminPermission.deleteMany({ where: { userId } });
-    } catch {
-      await this.prisma.$executeRaw`DELETE FROM sub_admin_permissions WHERE "userId" = ${userId}`;
-    }
+    await this.prisma.$executeRaw`DELETE FROM sub_admin_permissions WHERE "userId" = ${userId}`;
     if ((user.role as string) === 'SUB_ADMIN') {
-      await this.prisma.user.update({ where: { id: userId }, data: { role: 'USER' as never } });
+      await this.prisma.$executeRaw(
+        Prisma.sql`UPDATE users SET role = 'USER'::"UserRole" WHERE id = ${userId}`
+      );
     }
     await this.audit.log(ctx, 'USER_ROLE_CHANGED', 'User', userId, { role: user.role }, { role: 'USER' });
     return { message: 'Sub-admin access removed' };

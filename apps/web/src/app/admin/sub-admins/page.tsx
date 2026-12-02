@@ -135,8 +135,57 @@ function PermissionPanel({
   );
 }
 
-// ── Add Sub-Admin Modal ───────────────────────────────────────────────────────
+// ── Modal Shell ──────────────────────────────────────────────────────────────
+// Renders a centered modal that sits above the admin top bar (z-[9999])
+// and locks body scroll while open.
 
+function ModalShell({ title, onClose, footer, children }: {
+  title: React.ReactNode;
+  onClose: () => void;
+  footer: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  useEffect(() => {
+    document.body.style.overflow = 'hidden';
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', esc);
+    return () => {
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', esc);
+    };
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.55)' }}>
+      {/* Backdrop */}
+      <div className="absolute inset-0" onClick={onClose} />
+      {/* Panel */}
+      <div
+        className="relative bg-white rounded-2xl shadow-2xl w-full max-w-lg flex flex-col"
+        style={{ maxHeight: 'min(90vh, 700px)' }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 flex-shrink-0">
+          <h2 className="text-base font-bold text-slate-900">{title}</h2>
+          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 transition-colors">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+        {/* Scrollable body */}
+        <div className="flex-1 overflow-y-auto px-6 py-5 min-h-0">
+          {children}
+        </div>
+        {/* Footer — always visible */}
+        <div className="flex-shrink-0 border-t border-slate-200 bg-slate-50 rounded-b-2xl px-6 py-4">
+          {footer}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Add Sub-Admin Modal ───────────────────────────────────────────────────────
 function AddModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
   const [search, setSearch]       = useState('');
   const [users, setUsers]         = useState<AdminUser[]>([]);
@@ -167,125 +216,114 @@ function AddModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => vo
   }
 
   return (
-    <>
-      <div className="fixed inset-0 bg-black/40 z-40" onClick={onClose} />
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ paddingTop: '72px' }}>
-        <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg flex flex-col overflow-hidden" style={{ maxHeight: 'calc(100vh - 88px)' }}>
-          {/* Header */}
-          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
-            <h2 className="text-base font-bold text-slate-900">Add Sub-Admin</h2>
-            <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
-              <X className="w-5 h-5" />
-            </button>
-          </div>
+    <ModalShell
+      title="Add Sub-Admin"
+      onClose={onClose}
+      footer={
+        <div className="flex items-center justify-end gap-3">
+          <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors">
+            Cancel
+          </button>
+          <button
+            onClick={save}
+            disabled={!selected || perms.length === 0 || saving}
+            className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition-colors disabled:opacity-40"
+          >
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            Save
+          </button>
+        </div>
+      }
+    >
+      <div className="space-y-5">
+        {error && <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</p>}
 
-          <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
-            {error && <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</p>}
-
-            {/* User search */}
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1.5">Search User
-              <Tooltip content="The user must already have a registered account on the platform. Search by their name or email address." placement="right" />
-            </label>
-              <div className="flex gap-2">
-                <input
-                  className="flex-1 px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-900 bg-white placeholder-slate-400"
-                  placeholder="Name or email…"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && doSearch()}
-                />
-                <button
-                  onClick={doSearch}
-                  disabled={searching}
-                  className="px-3 py-2 bg-slate-100 hover:bg-slate-200 rounded-lg text-sm font-medium text-slate-700 transition-colors disabled:opacity-50"
-                >
-                  {searching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-                </button>
-              </div>
-
-              {users.length > 0 && (
-                <div className="mt-2 border border-slate-200 rounded-lg divide-y divide-slate-100 max-h-40 overflow-y-auto">
-                  {users.filter((u) => u.role !== 'ADMIN').map((u) => (
-                    <button
-                      key={u.id}
-                      type="button"
-                      onClick={() => { setSelected(u); setUsers([]); }}
-                      className={`w-full flex items-center gap-3 px-3 py-2.5 text-left hover:bg-indigo-50 transition-colors ${selected?.id === u.id ? 'bg-indigo-50' : ''}`}
-                    >
-                      <div className="w-7 h-7 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 text-xs font-bold flex-shrink-0">
-                        {u.name.charAt(0).toUpperCase()}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-slate-800 truncate">{u.name}</p>
-                        <p className="text-xs text-slate-400 truncate">{u.email}</p>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {selected && (
-                <div className="mt-2 flex items-center gap-3 bg-indigo-50 border border-indigo-200 rounded-lg px-3 py-2.5">
-                  <div className="w-7 h-7 rounded-full bg-indigo-200 flex items-center justify-center text-indigo-800 text-xs font-bold flex-shrink-0">
-                    {selected.name.charAt(0).toUpperCase()}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-indigo-900 truncate">{selected.name}</p>
-                    <p className="text-xs text-indigo-600 truncate">{selected.email}</p>
-                  </div>
-                  <button onClick={() => setSelected(null)} className="text-indigo-400 hover:text-indigo-700">
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Permissions */}
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                Permissions <span className="text-slate-400 font-normal">({perms.length} selected)</span>
-                <Tooltip content="Check the sections this sub-admin can access. They will only see these pages in their sidebar. Unchecked sections are completely hidden and blocked." placement="right" />
-              </label>
-              <PermissionPanel selected={perms} onChange={setPerms} />
-            </div>
-          </div>
-
-          {/* Footer */}
-          <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-200 bg-slate-50">
-            <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors">
-              Cancel
-            </button>
+        {/* User search */}
+        <div>
+          <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+            Search User
+            <Tooltip content="The user must already have a registered account on the platform. Search by their name or email address." placement="right" />
+          </label>
+          <div className="flex gap-2">
+            <input
+              className="flex-1 px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-900 bg-white placeholder-slate-400"
+              placeholder="Name or email…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && doSearch()}
+            />
             <button
-              onClick={save}
-              disabled={!selected || perms.length === 0 || saving}
-              className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition-colors disabled:opacity-40"
+              onClick={doSearch}
+              disabled={searching}
+              className="px-3 py-2 bg-slate-100 hover:bg-slate-200 rounded-lg text-sm font-medium text-slate-700 transition-colors disabled:opacity-50"
             >
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              Save
+              {searching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
             </button>
           </div>
+
+          {users.length > 0 && (
+            <div className="mt-2 border border-slate-200 rounded-lg divide-y divide-slate-100 max-h-40 overflow-y-auto">
+              {users.filter((u) => u.role !== 'ADMIN').map((u) => (
+                <button
+                  key={u.id}
+                  type="button"
+                  onClick={() => { setSelected(u); setUsers([]); }}
+                  className="w-full flex items-center gap-3 px-3 py-2.5 text-left hover:bg-indigo-50 transition-colors"
+                >
+                  <div className="w-7 h-7 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 text-xs font-bold flex-shrink-0">
+                    {u.name.charAt(0).toUpperCase()}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-slate-800 truncate">{u.name}</p>
+                    <p className="text-xs text-slate-400 truncate">{u.email}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {selected && (
+            <div className="mt-2 flex items-center gap-3 bg-indigo-50 border border-indigo-200 rounded-lg px-3 py-2.5">
+              <div className="w-7 h-7 rounded-full bg-indigo-200 flex items-center justify-center text-indigo-800 text-xs font-bold flex-shrink-0">
+                {selected.name.charAt(0).toUpperCase()}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-indigo-900 truncate">{selected.name}</p>
+                <p className="text-xs text-indigo-600 truncate">{selected.email}</p>
+              </div>
+              <button onClick={() => setSelected(null)} className="text-indigo-400 hover:text-indigo-700">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Permissions */}
+        <div>
+          <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+            Permissions <span className="text-slate-400 font-normal">({perms.length} selected)</span>
+            <Tooltip content="Check the sections this sub-admin can access. They will only see these pages in their sidebar. Unchecked sections are completely hidden and blocked." placement="right" />
+          </label>
+          <PermissionPanel selected={perms} onChange={setPerms} />
         </div>
       </div>
-    </>
+    </ModalShell>
   );
 }
 
 // ── Edit Drawer ───────────────────────────────────────────────────────────────
 
 function EditDrawer({
-  record,
-  onClose,
-  onSaved,
+  record, onClose, onSaved,
 }: {
   record: SubAdminRecord;
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const [perms, setPerms]   = useState<string[]>(record.permissions);
-  const [saving, setSaving] = useState(false);
+  const [perms, setPerms]       = useState<string[]>(record.permissions);
+  const [saving, setSaving]     = useState(false);
   const [removing, setRemoving] = useState(false);
-  const [error, setError]   = useState('');
+  const [error, setError]       = useState('');
 
   async function save() {
     setSaving(true);
@@ -311,30 +349,16 @@ function EditDrawer({
   }
 
   return (
-    <>
-      <div className="fixed inset-0 bg-black/40 z-40" onClick={onClose} />
-      <div className="fixed right-0 top-0 h-full w-full max-w-md bg-white shadow-2xl z-50 flex flex-col">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 flex-shrink-0">
-          <div>
-            <h2 className="text-base font-bold text-slate-900">{record.user?.name ?? 'Sub-Admin'}</h2>
-            <p className="text-xs text-slate-400">{record.user?.email}</p>
-          </div>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
-            <X className="w-5 h-5" />
-          </button>
+    <ModalShell
+      title={
+        <div>
+          <p className="text-base font-bold text-slate-900">{record.user?.name ?? 'Sub-Admin'}</p>
+          <p className="text-xs text-slate-400 font-normal">{record.user?.email}</p>
         </div>
-
-        <div className="flex-1 overflow-y-auto px-6 py-5">
-          {error && <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2 mb-4">{error}</p>}
-          <p className="text-xs font-semibold text-slate-600 mb-3">
-            Permissions <span className="text-slate-400 font-normal">({perms.length} selected)</span>
-          </p>
-          <PermissionPanel selected={perms} onChange={setPerms} />
-        </div>
-
-        {/* Footer */}
-        <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-slate-200 bg-slate-50 flex-shrink-0">
+      }
+      onClose={onClose}
+      footer={
+        <div className="flex items-center justify-between gap-3">
           <button
             onClick={remove}
             disabled={removing}
@@ -352,8 +376,16 @@ function EditDrawer({
             Save Changes
           </button>
         </div>
+      }
+    >
+      <div className="space-y-4">
+        {error && <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</p>}
+        <p className="text-xs font-semibold text-slate-600">
+          Permissions <span className="text-slate-400 font-normal">({perms.length} selected)</span>
+        </p>
+        <PermissionPanel selected={perms} onChange={setPerms} />
       </div>
-    </>
+    </ModalShell>
   );
 }
 

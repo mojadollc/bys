@@ -214,7 +214,7 @@ export interface AuthUser {
   id: string;
   email: string;
   name: string;
-  role: 'USER' | 'ADMIN';
+  role: 'USER' | 'SUB_ADMIN' | 'ADMIN';
   phone: string | null;
   avatarUrl: string | null;
   isEmailVerified: boolean;

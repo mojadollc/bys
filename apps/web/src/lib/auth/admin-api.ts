@@ -192,7 +192,7 @@ export interface AdminStats {
 }
 
 export interface AdminUser {
-  id: string; email: string; name: string; role: string;
+  id: string; email: string; name: string; role: 'USER' | 'SUB_ADMIN' | 'ADMIN';
   phone: string | null; isEmailVerified: boolean;
   referralCode: string; rewardPoints: number;
   createdAt: string; updatedAt: string;

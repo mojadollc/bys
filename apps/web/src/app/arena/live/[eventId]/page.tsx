@@ -108,10 +108,11 @@ function makePool(max: number): number[] {
   return Array.from(set);
 }
 
-function ScrambleGrid({ ticketCount, running }: { ticketCount: number; running: boolean }) {
+function ScrambleGrid({ ticketCount, running, slowdown }: { ticketCount: number; running: boolean; slowdown: number }) {
   const max = Math.max(ticketCount, DISPLAY + 1);
   const [nums, setNums]   = useState<number[]>(() => makePool(max));
   const [flash, setFlash] = useState<Set<number>>(new Set());
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
     if (running) { setNums(makePool(max)); setFlash(new Set()); }
@@ -119,19 +120,27 @@ function ScrambleGrid({ ticketCount, running }: { ticketCount: number; running: 
   }, [running, max]);
 
   useEffect(() => {
-    if (!running) return;
-    const id = setInterval(() => {
+    if (!running) {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+      return;
+    }
+    // slowdown: 0 = full speed, 1 = fully stopped
+    // interval: 110ms → 900ms, changes per tick: 6 → 1
+    const interval = Math.round(110 + slowdown * 790);
+    const changes  = Math.max(1, Math.round(6 - slowdown * 5));
+    const swaps    = slowdown > 0.5 ? 0 : Math.max(0, Math.round(4 - slowdown * 8));
+
+    if (intervalRef.current) clearInterval(intervalRef.current);
+    intervalRef.current = setInterval(() => {
       setNums((prev) => {
         const next = [...prev];
         const lit  = new Set<number>();
-        // Replace 6 random slots with brand-new numbers from the full range
-        for (let k = 0; k < 6; k++) {
+        for (let k = 0; k < changes; k++) {
           const i = Math.floor(Math.random() * DISPLAY);
           next[i] = Math.floor(Math.random() * max) + 1;
           lit.add(i);
         }
-        // Swap 4 random pairs
-        for (let k = 0; k < 4; k++) {
+        for (let k = 0; k < swaps; k++) {
           const i = Math.floor(Math.random() * DISPLAY);
           const j = Math.floor(Math.random() * DISPLAY);
           lit.add(i); lit.add(j);
@@ -140,29 +149,35 @@ function ScrambleGrid({ ticketCount, running }: { ticketCount: number; running: 
         setFlash(lit);
         return next;
       });
-    }, 110);
-    return () => clearInterval(id);
-  }, [running, max]);
+    }, interval);
+    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
+  }, [running, max, slowdown]);
+
+  // Color shifts from brand-orange → amber → red as slowdown increases
+  const cellActive = slowdown > 0.7
+    ? 'bg-red-500 text-white scale-125 shadow-xl shadow-red-500/50 text-xs'
+    : slowdown > 0.3
+    ? 'bg-amber-500 text-white scale-115 shadow-lg shadow-amber-500/40 text-xs'
+    : 'bg-brand-500 text-white scale-110 shadow-lg shadow-brand-500/40 text-xs';
 
   return (
     <div className="space-y-2 w-full">
-      {/* Pool size label */}
       <div className="flex items-center justify-between px-1">
         <p className="text-dark-400 text-xs font-mono">
           Pool: <span className="text-dark-200 font-bold">{ticketCount.toLocaleString()}</span> tickets
         </p>
         <p className="text-dark-500 text-xs">{DISPLAY} shown</p>
       </div>
-      {/* 4 rows × 10 cols grid */}
       <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${GRID_COLS}, minmax(0, 1fr))` }}>
         {nums.map((n, i) => (
           <div
             key={i}
-            className={`rounded-lg text-center py-2 font-mono font-bold transition-all duration-100 ${
+            className={`rounded-lg text-center py-2 font-mono font-bold transition-all ${
               running && flash.has(i)
-                ? 'bg-brand-500 text-white scale-110 shadow-lg shadow-brand-500/40 text-xs'
+                ? cellActive
                 : 'bg-dark-700 text-dark-300 border border-dark-600 text-xs'
             }`}
+            style={{ transitionDuration: running && flash.has(i) ? '80ms' : `${Math.round(80 + slowdown * 400)}ms` }}
           >
             {padTicket(n, max)}
           </div>
@@ -174,30 +189,53 @@ function ScrambleGrid({ ticketCount, running }: { ticketCount: number; running: 
 
 // ── Scramble Countdown ────────────────────────────────────────────────────────
 
-function ScrambleCountdown({ startedAt, durationSec }: { startedAt: string; durationSec: number }) {
+function ScrambleCountdown({ startedAt, durationSec, onSlowdown }: {
+  startedAt: string;
+  durationSec: number;
+  onSlowdown: (v: number) => void;
+}) {
   const [remaining, setRemaining] = useState(0);
 
   useEffect(() => {
     function calc() {
       const elapsed = (Date.now() - new Date(startedAt).getTime()) / 1000;
-      setRemaining(Math.max(0, durationSec - elapsed));
+      const rem = Math.max(0, durationSec - elapsed);
+      setRemaining(rem);
+      // slowdown ramps from 0 → 1 over the last 5 seconds
+      const slowdown = rem <= 5 ? Math.max(0, Math.min(1, (5 - rem) / 5)) : 0;
+      onSlowdown(slowdown);
     }
     calc();
     const id = setInterval(calc, 100);
     return () => clearInterval(id);
-  }, [startedAt, durationSec]);
+  }, [startedAt, durationSec, onSlowdown]);
 
   const pct = Math.max(0, (remaining / durationSec) * 100);
+  const isSlow = remaining <= 5 && remaining > 0;
+  const isVeryClose = remaining <= 2 && remaining > 0;
 
   return (
     <div className="space-y-2 text-center">
-      <p className="text-brand-400 font-black text-5xl font-mono">{remaining.toFixed(1)}s</p>
+      <p className={`font-black text-5xl font-mono transition-colors duration-300 ${
+        isVeryClose ? 'text-red-400 animate-pulse' : isSlow ? 'text-amber-400' : 'text-brand-400'
+      }`}>
+        {remaining.toFixed(1)}s
+      </p>
       <div className="w-full bg-dark-700 rounded-full h-2 overflow-hidden">
         <div
-          className="h-2 rounded-full bg-brand-500 transition-all duration-100"
+          className={`h-2 rounded-full transition-all duration-100 ${
+            isVeryClose ? 'bg-red-500' : isSlow ? 'bg-amber-500' : 'bg-brand-500'
+          }`}
           style={{ width: `${pct}%` }}
         />
       </div>
+      {isSlow && (
+        <p className={`text-xs font-bold uppercase tracking-widest animate-pulse ${
+          isVeryClose ? 'text-red-400' : 'text-amber-400'
+        }`}>
+          {isVeryClose ? '🔥 Almost there…' : '⏳ Slowing down…'}
+        </p>
+      )}
     </div>
   );
 }
@@ -353,6 +391,7 @@ export default function LiveDrawPage() {
   // Derived display state — all driven by server data
   const [showConfetti, setShowConfetti]   = useState(false);
   const [justRevealedIdx, setJustRevealedIdx] = useState<number | null>(null);
+  const [scrambleSlowdown, setScrambleSlowdown] = useState(0);
   const prevRevealedCount = useRef(0);
   const confettiTimer     = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -481,8 +520,12 @@ export default function LiveDrawPage() {
               <p className="text-brand-400 font-bold text-xl animate-pulse">🎲 Shuffling all tickets…</p>
               {currentPrize && <p className="text-white font-semibold">Drawing for: {currentPrize.label}</p>}
             </div>
-            <ScrambleCountdown startedAt={state.scrambleStartedAt!} durationSec={state.scrambleDurationSec!} />
-            <ScrambleGrid ticketCount={totalTickets} running={true} />
+            <ScrambleCountdown
+              startedAt={state.scrambleStartedAt!}
+              durationSec={state.scrambleDurationSec!}
+              onSlowdown={setScrambleSlowdown}
+            />
+            <ScrambleGrid ticketCount={totalTickets} running={true} slowdown={scrambleSlowdown} />
             {allRevealed.length > 0 && <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} />}
           </div>
         )}
@@ -492,7 +535,7 @@ export default function LiveDrawPage() {
           <div className="w-full max-w-lg text-center space-y-6">
             <p className="text-brand-400 font-bold text-lg uppercase tracking-widest">{currentPrize?.label}</p>
             <WaitingForPickCard />
-            <ScrambleGrid ticketCount={totalTickets} running={false} />
+            <ScrambleGrid ticketCount={totalTickets} running={false} slowdown={0} />
             {allRevealed.length > 0 && <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} />}
           </div>
         )}

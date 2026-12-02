@@ -243,43 +243,45 @@ export class AdminService {
     if (!user) throw new NotFoundException('User not found');
     if (user.id === ctx.adminId) throw new ForbiddenException('Cannot modify your own permissions');
 
-    let record: any;
-    try {
-      record = await (this.prisma as any).subAdminPermission.upsert({
-        where: { userId },
-        create: { userId, permissions, grantedById: ctx.adminId },
-        update: { permissions, grantedById: ctx.adminId },
-      });
-    } catch {
-      // Raw SQL fallback — works before prisma generate
-      const existing = await this.prisma.$queryRaw<any[]>`
-        SELECT id FROM sub_admin_permissions WHERE "userId" = ${userId}
+    // Always use raw SQL — Prisma generated client may not have subAdminPermission yet
+    const existing = await this.prisma.$queryRaw<{ id: string }[]>`
+      SELECT id FROM sub_admin_permissions WHERE "userId" = ${userId}
+    `;
+    const now = new Date();
+    if (existing.length > 0) {
+      await this.prisma.$executeRaw`
+        UPDATE sub_admin_permissions
+        SET permissions = ARRAY[${permissions.join(',')}]::text[],
+            "grantedById" = ${ctx.adminId},
+            "updatedAt"   = ${now}
+        WHERE "userId" = ${userId}
       `;
-      const now = new Date();
-      if (existing.length > 0) {
-        await this.prisma.$executeRaw`
-          UPDATE sub_admin_permissions
-          SET permissions = ${permissions}::text[], "grantedById" = ${ctx.adminId}, "updatedAt" = ${now}
-          WHERE "userId" = ${userId}
-        `;
-      } else {
-        const id = require('crypto').randomUUID() as string;
-        await this.prisma.$executeRaw`
-          INSERT INTO sub_admin_permissions (id, "userId", permissions, "grantedById", "createdAt", "updatedAt")
-          VALUES (${id}, ${userId}, ${permissions}::text[], ${ctx.adminId}, ${now}, ${now})
-        `;
-      }
-      record = { userId, permissions };
+    } else {
+      const { randomUUID } = await import('crypto');
+      const id = randomUUID();
+      await this.prisma.$executeRaw`
+        INSERT INTO sub_admin_permissions (id, "userId", permissions, "grantedById", "createdAt", "updatedAt")
+        VALUES (
+          ${id},
+          ${userId},
+          ARRAY[${permissions.join(',')}]::text[],
+          ${ctx.adminId},
+          ${now},
+          ${now}
+        )
+      `;
     }
 
     // Promote to SUB_ADMIN if they have permissions, demote to USER if empty
     const newRole = permissions.length > 0 ? 'SUB_ADMIN' : 'USER';
     if (user.role !== newRole && user.role !== 'ADMIN') {
-      await this.prisma.user.update({ where: { id: userId }, data: { role: newRole as never } });
+      await this.prisma.$executeRaw`
+        UPDATE users SET role = ${newRole}::"UserRole" WHERE id = ${userId}
+      `;
     }
 
     await this.audit.log(ctx, 'USER_ROLE_CHANGED', 'User', userId, { role: user.role }, { role: newRole, permissions });
-    return record;
+    return { userId, permissions, message: 'Sub-admin permissions saved' };
   }
 
   async removeSubAdmin(userId: string, ctx: AuditContext) {

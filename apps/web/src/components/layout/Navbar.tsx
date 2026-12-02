@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import {
   Menu, X, Ticket, LayoutDashboard, LogOut, User, ChevronDown,
-  Home, Car, Trophy, Tv2, Megaphone, CalendarDays, ShieldCheck,
+  Home, Car, Trophy, Tv2, Megaphone, CalendarDays, ShieldCheck, Settings,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 
@@ -118,6 +118,11 @@ export function Navbar() {
                     <Link href="/dashboard/profile" className="flex items-center gap-2.5 px-4 py-2.5 text-dark-100 hover:text-white hover:bg-dark-700 text-sm transition-colors">
                       <User className="w-4 h-4" /> Profile
                     </Link>
+                    {(user.role === 'ADMIN' || user.role === 'SUB_ADMIN') && (
+                      <Link href="/admin" className="flex items-center gap-2.5 px-4 py-2.5 text-indigo-400 hover:text-indigo-300 hover:bg-indigo-500/10 text-sm transition-colors">
+                        <Settings className="w-4 h-4" /> Admin Console
+                      </Link>
+                    )}
                     <div className="border-t border-dark-500">
                       <button onClick={logout} className="w-full flex items-center gap-2.5 px-4 py-2.5 text-dark-100 hover:text-red-400 hover:bg-red-500/10 text-sm transition-colors">
                         <LogOut className="w-4 h-4" /> Sign Out
@@ -230,6 +235,14 @@ export function Navbar() {
                     >
                       <User className="w-4 h-4 text-[#888]" /> My Profile
                     </Link>
+                    {(user.role === 'ADMIN' || user.role === 'SUB_ADMIN') && (
+                      <Link
+                        href="/admin"
+                        className="flex items-center gap-3 w-full px-4 py-3.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 font-semibold text-sm"
+                      >
+                        <Settings className="w-4 h-4" /> Admin Console
+                      </Link>
+                    )}
                     <button
                       onClick={() => { logout(); setOpen(false); }}
                       className="flex items-center gap-3 w-full px-4 py-3.5 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-400 font-semibold text-sm"

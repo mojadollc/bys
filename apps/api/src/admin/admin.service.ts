@@ -255,19 +255,18 @@ export class AdminService {
       const existing = await this.prisma.$queryRaw<any[]>`
         SELECT id FROM sub_admin_permissions WHERE "userId" = ${userId}
       `;
-      const now = new Date().toISOString();
-      const permsJson = JSON.stringify(permissions);
+      const now = new Date();
       if (existing.length > 0) {
         await this.prisma.$executeRaw`
           UPDATE sub_admin_permissions
-          SET permissions = ${permsJson}::text[], "grantedById" = ${ctx.adminId}, "updatedAt" = ${now}::timestamp
+          SET permissions = ${permissions}::text[], "grantedById" = ${ctx.adminId}, "updatedAt" = ${now}
           WHERE "userId" = ${userId}
         `;
       } else {
-        const id = require('crypto').randomUUID();
+        const id = require('crypto').randomUUID() as string;
         await this.prisma.$executeRaw`
           INSERT INTO sub_admin_permissions (id, "userId", permissions, "grantedById", "createdAt", "updatedAt")
-          VALUES (${id}, ${userId}, ${permsJson}::text[], ${ctx.adminId}, ${now}::timestamp, ${now}::timestamp)
+          VALUES (${id}, ${userId}, ${permissions}::text[], ${ctx.adminId}, ${now}, ${now})
         `;
       }
       record = { userId, permissions };

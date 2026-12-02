@@ -18,15 +18,13 @@ import type { PaymentProvider, ChargeResult, RefundResult, WebhookVerifyResult }
 @Injectable()
 export class HitPayProvider implements PaymentProvider {
   private readonly logger = new Logger(HitPayProvider.name);
-  private readonly apiKey: string;
-  private readonly salt: string;
-  private readonly sandbox: boolean;
 
-  constructor(private config: ConfigService) {
-    this.apiKey  = this.config.get<string>('HITPAY_API_KEY', '');
-    this.salt    = this.config.get<string>('HITPAY_WEBHOOK_SALT', '');
-    this.sandbox = this.config.get<string>('HITPAY_SANDBOX', 'false') === 'true';
-  }
+  // Read live from process.env at call time so saveEnv changes take effect without restart
+  private get apiKey()  { return process.env['HITPAY_API_KEY'] ?? ''; }
+  private get salt()    { return process.env['HITPAY_WEBHOOK_SALT'] ?? ''; }
+  private get sandbox() { return process.env['HITPAY_SANDBOX'] === 'true'; }
+
+  constructor(private config: ConfigService) {}
 
   private get baseUrl() {
     return this.sandbox
@@ -48,8 +46,8 @@ export class HitPayProvider implements PaymentProvider {
       currency,
       email,
       name: customerName,
-      redirect_url: this.config.get<string>('HITPAY_REDIRECT_URL', ''),
-      webhook:      this.config.get<string>('HITPAY_WEBHOOK_URL', ''),
+      redirect_url: process.env['HITPAY_REDIRECT_URL'] ?? '',
+      webhook:      process.env['HITPAY_WEBHOOK_URL'] ?? '',
       reference_number: orderId,
     });
 

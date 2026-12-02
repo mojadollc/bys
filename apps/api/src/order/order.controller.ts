@@ -1,6 +1,6 @@
 import {
   Controller, Post, Get, Body, Param, UseGuards,
-  RawBodyRequest, Req, Headers, HttpCode,
+  RawBodyRequest, Req, Headers, HttpCode, Logger,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
@@ -13,6 +13,8 @@ import { Inject } from '@nestjs/common';
 @ApiTags('orders')
 @Controller('orders')
 export class OrderController {
+  private readonly logger = new Logger(OrderController.name);
+
   constructor(
     private readonly orderService: OrderService,
     @Inject(PAYMENT_PROVIDER) private readonly payment: PaymentProvider,
@@ -97,9 +99,22 @@ export class OrderController {
   }
 
   private async handleWebhook(req: RawBodyRequest<Request>, signature: string) {
-    const rawBody = (req.rawBody ?? Buffer.from(JSON.stringify(req.body))).toString('utf8');
+    // rawBody is the exact bytes from the request — required for HMAC verification.
+    // With rawBody:true in main.ts this is always populated.
+    // Fallback: if body is form-encoded, reconstruct from req.body object.
+    let rawBody: string;
+    if (req.rawBody) {
+      rawBody = req.rawBody.toString('utf8');
+    } else {
+      // Fallback for form-encoded: reconstruct from parsed body
+      rawBody = new URLSearchParams(req.body as Record<string, string>).toString();
+    }
+    this.logger.debug(`Webhook rawBody: ${rawBody.slice(0, 200)}`);
     const result = this.payment.verifyWebhook(rawBody, signature);
-    if (!result.valid) return { received: false, reason: 'Invalid signature' };
+    if (!result.valid) {
+      this.logger.warn(`Webhook HMAC invalid. sig=${signature} body=${rawBody.slice(0, 200)}`);
+      return { received: false, reason: 'Invalid signature' };
+    }
     await this.orderService.handleWebhook(
       result.orderId, result.status, result.providerRef, result.amountCents,
     );

@@ -11,6 +11,7 @@ import { Request } from 'express';
 import { writeFileSync, readFileSync, existsSync } from 'fs';
 import { join } from 'path';
 import { AdminGuard } from '../auth/roles.guard';
+import { AdminOrSubAdminGuard, RequirePermission } from '../auth/roles.guard';
 import { CurrentUser } from '../auth/jwt-auth.guard';
 import { AdminService } from './admin.service';
 import { AuditService } from './audit.service';
@@ -25,6 +26,10 @@ import type { AuditContext } from './audit.service';
 
 class ChangeRoleDto {
   @ApiProperty({ enum: ['USER', 'ADMIN'] }) @IsIn(['USER', 'ADMIN']) role!: 'USER' | 'ADMIN';
+}
+class SetSubAdminDto {
+  @ApiProperty() @IsString() userId!: string;
+  @ApiProperty({ type: [String] }) permissions!: string[];
 }
 class AdminRefundDto {
   @ApiProperty() @IsString() reason!: string;
@@ -63,6 +68,25 @@ export class AdminController {
     private winnerStories: WinnerStoryService,
     private firebase: FirebaseService,
   ) {}
+
+  // ── Sub-admin management (ADMIN only) ────────────────────────────────────────
+  @Get('sub-admins')
+  listSubAdmins() {
+    return this.admin.prisma.subAdminPermission.findMany({
+      include: { user: { select: { id: true, name: true, email: true, role: true } } },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  @Post('sub-admins') @HttpCode(200)
+  async setSubAdmin(@Body() dto: SetSubAdminDto, @CurrentUser() u: { id: string }, @Req() req: Request) {
+    return this.admin.setSubAdmin(dto.userId, dto.permissions, auditCtx(u, req));
+  }
+
+  @Delete('sub-admins/:userId') @HttpCode(200)
+  async removeSubAdmin(@Param('userId') userId: string, @CurrentUser() u: { id: string }, @Req() req: Request) {
+    return this.admin.removeSubAdmin(userId, auditCtx(u, req));
+  }
 
   // ── Env vars ──────────────────────────────────────────────────────────────────
   @Get('env')

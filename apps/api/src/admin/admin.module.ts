@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
+import { Reflector } from '@nestjs/core';
 import { PrismaModule } from '../common/prisma.module';
 import { NotificationModule } from '../notification/notification.module';
 import { AdminService } from './admin.service';
@@ -14,11 +15,12 @@ import { VehicleController, CampaignController, WinnerStoryController } from './
 import { ReferralLinkController } from './referral-link.controller';
 import { R2Service } from '../common/r2.service';
 import { FirebaseService } from '../common/firebase.service';
+import { AdminOrSubAdminGuard } from '../auth/roles.guard';
 
 @Module({
   imports: [ScheduleModule.forRoot(), PrismaModule, NotificationModule],
   controllers: [AdminController, VehicleController, CampaignController, WinnerStoryController, ReferralLinkController],
-  providers: [AdminService, AuditService, VehicleService, CampaignService, WinnerStoryService, FraudService, ReferralLinkService, R2Service, FirebaseService],
-  exports: [AuditService, FraudService, ReferralLinkService, R2Service],
+  providers: [AdminService, AuditService, VehicleService, CampaignService, WinnerStoryService, FraudService, ReferralLinkService, R2Service, FirebaseService, AdminOrSubAdminGuard, Reflector],
+  exports: [AuditService, FraudService, ReferralLinkService, R2Service, AdminOrSubAdminGuard],
 })
 export class AdminModule {}

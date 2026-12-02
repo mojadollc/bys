@@ -20,7 +20,7 @@ const SAFE_USER = {
 @Injectable()
 export class AdminService {
   constructor(
-    private prisma: PrismaService,
+    public prisma: PrismaService,
     private audit: AuditService,
     private notifications: NotificationService,
   ) {}
@@ -234,5 +234,39 @@ export class AdminService {
       return;
     }
     // Implementation placeholder — activate only after legal/provider approval.
+  }
+
+  // ── Sub-admin management ──────────────────────────────────────────────────────
+
+  async setSubAdmin(userId: string, permissions: string[], ctx: AuditContext) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new NotFoundException('User not found');
+    if (user.id === ctx.adminId) throw new ForbiddenException('Cannot modify your own permissions');
+
+    const record = await this.prisma.subAdminPermission.upsert({
+      where: { userId },
+      create: { userId, permissions, grantedById: ctx.adminId },
+      update: { permissions, grantedById: ctx.adminId },
+    });
+
+    // Promote to SUB_ADMIN if they have permissions, demote to USER if empty
+    const newRole = permissions.length > 0 ? 'SUB_ADMIN' : 'USER';
+    if (user.role !== newRole && user.role !== 'ADMIN') {
+      await this.prisma.user.update({ where: { id: userId }, data: { role: newRole as never } });
+    }
+
+    await this.audit.log(ctx, 'USER_ROLE_CHANGED', 'User', userId, { role: user.role }, { role: newRole, permissions });
+    return record;
+  }
+
+  async removeSubAdmin(userId: string, ctx: AuditContext) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new NotFoundException('User not found');
+    await this.prisma.subAdminPermission.deleteMany({ where: { userId } });
+    if (user.role === 'SUB_ADMIN' as never) {
+      await this.prisma.user.update({ where: { id: userId }, data: { role: 'USER' } });
+    }
+    await this.audit.log(ctx, 'USER_ROLE_CHANGED', 'User', userId, { role: user.role }, { role: 'USER' });
+    return { message: 'Sub-admin access removed' };
   }
 }

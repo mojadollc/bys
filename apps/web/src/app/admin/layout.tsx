@@ -7,16 +7,37 @@ import {
   LayoutDashboard, Users, ShoppingBag, Car, Megaphone,
   AlertTriangle, ScrollText, LogOut, Shield, Radio,
   Settings, Tag, BookOpen, Menu, X, ChevronRight, CalendarDays, Trophy,
+  UserCog,
 } from 'lucide-react';
 import { Loader2 } from 'lucide-react';
+import { adminApi } from '@/lib/auth/admin-api';
+
+// Permission key → nav href mapping (used to filter sub-admin nav)
+const PERM_HREF: Record<string, string> = {
+  users:         '/admin/users',
+  orders:        '/admin/orders',
+  raffles:       '/admin/raffles',
+  vehicles:      '/admin/vehicles',
+  campaigns:     '/admin/campaigns',
+  events:        '/admin/events',
+  winner_stories:'/admin/winner-stories',
+  arena:         '/admin/arena',
+  fraud:         '/admin/fraud',
+  audit:         '/admin/audit',
+  settings:      '/admin/settings',
+};
+
+// Always-visible hrefs (no permission needed)
+const ALWAYS_VISIBLE = new Set(['/admin', '/admin/help']);
 
 const NAV_GROUPS = [
   {
     label: 'Core',
     items: [
-      { href: '/admin',           icon: LayoutDashboard, label: 'Overview' },
-      { href: '/admin/users',     icon: Users,           label: 'Users' },
-      { href: '/admin/orders',    icon: ShoppingBag,     label: 'Orders' },
+      { href: '/admin',              icon: LayoutDashboard, label: 'Overview' },
+      { href: '/admin/users',        icon: Users,           label: 'Users' },
+      { href: '/admin/orders',       icon: ShoppingBag,     label: 'Orders' },
+      { href: '/admin/sub-admins',   icon: UserCog,         label: 'Sub-Admins' },
     ],
   },
   {
@@ -52,12 +73,24 @@ function isActive(href: string, pathname: string) {
   return href === '/admin' ? pathname === '/admin' : pathname.startsWith(href);
 }
 
-function Sidebar({ pathname, user, logout, onClose }: {
+function Sidebar({ pathname, user, logout, subAdminPerms, onClose }: {
   pathname: string;
-  user: { name: string; email: string };
+  user: { name: string; email: string; role: string };
   logout: () => void;
+  subAdminPerms: string[] | null;
   onClose?: () => void;
 }) {
+  // Filter nav for sub-admins
+  const visibleGroups = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter(({ href }) => {
+      if (user.role === 'ADMIN') return true;
+      if (ALWAYS_VISIBLE.has(href)) return true;
+      // Sub-admins: show only hrefs they have permission for
+      const permKey = Object.entries(PERM_HREF).find(([, h]) => h === href)?.[0];
+      return permKey ? subAdminPerms?.includes(permKey) : false;
+    }),
+  })).filter((g) => g.items.length > 0);
   return (
     <div className="flex flex-col h-full bg-gray-950 border-r border-gray-800">
       {/* Brand */}
@@ -80,7 +113,7 @@ function Sidebar({ pathname, user, logout, onClose }: {
 
       {/* Nav */}
       <nav className="flex-1 px-3 py-4 overflow-y-auto space-y-5">
-        {NAV_GROUPS.map((group) => (
+        {visibleGroups.map((group) => (
           <div key={group.label}>
             <p className="text-xs font-semibold text-gray-600 uppercase tracking-wider px-3 mb-1.5">{group.label}</p>
             <div className="space-y-0.5">
@@ -135,15 +168,30 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const router = useRouter();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [subAdminPerms, setSubAdminPerms] = useState<string[] | null>(null);
 
   useEffect(() => {
-    if (!loading && (!user || user.role !== 'ADMIN')) router.replace('/dashboard');
+    if (!loading && (!user || (user.role !== 'ADMIN' && user.role !== 'SUB_ADMIN'))) {
+      router.replace('/dashboard');
+    }
   }, [user, loading, router]);
+
+  // Load sub-admin permissions if needed
+  useEffect(() => {
+    if (user?.role === 'SUB_ADMIN') {
+      adminApi.listSubAdmins()
+        .then((records) => {
+          const mine = records.find((r) => r.userId === user.id);
+          setSubAdminPerms(mine?.permissions ?? []);
+        })
+        .catch(() => setSubAdminPerms([]));
+    }
+  }, [user]);
 
   // Close mobile nav on route change
   useEffect(() => { setMobileOpen(false); }, [pathname]);
 
-  if (loading || !user || user.role !== 'ADMIN') {
+  if (loading || !user || (user.role !== 'ADMIN' && user.role !== 'SUB_ADMIN')) {
     return (
       <div className="min-h-screen bg-gray-950 flex items-center justify-center">
         <Loader2 className="w-7 h-7 text-indigo-500 animate-spin" />
@@ -157,7 +205,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     <div className="min-h-screen bg-gray-900 flex">
       {/* Desktop sidebar */}
       <aside className="hidden lg:flex w-60 flex-shrink-0 flex-col fixed inset-y-0 left-0 z-30">
-        <Sidebar pathname={pathname} user={user} logout={logout} />
+        <Sidebar pathname={pathname} user={user} logout={logout} subAdminPerms={subAdminPerms} />
       </aside>
 
       {/* Mobile overlay */}
@@ -165,7 +213,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <div className="fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
           <aside className="absolute left-0 top-0 bottom-0 w-64 z-50">
-            <Sidebar pathname={pathname} user={user} logout={logout} onClose={() => setMobileOpen(false)} />
+            <Sidebar pathname={pathname} user={user} logout={logout} subAdminPerms={subAdminPerms} onClose={() => setMobileOpen(false)} />
           </aside>
         </div>
       )}

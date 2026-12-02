@@ -26,6 +26,7 @@ enum TicketStatus {
 
 enum UserRole {
   USER
+  SUB_ADMIN
   ADMIN
 }
 
@@ -151,10 +152,27 @@ model User {
   pushSubscriptions PushSubscription[]
   auditLogs        AuditLog[]     @relation("AdminAuditLogs")
   refreshTokens    RefreshToken[]
+  subAdminPermission SubAdminPermission? @relation("SubAdminUser")
+  grantedPermissions SubAdminPermission[] @relation("SubAdminGranter")
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
   @@map("users")
+}
+
+// ─── Sub-Admin Permissions ───────────────────────────────────────────────────
+
+model SubAdminPermission {
+  id          String   @id @default(uuid())
+  userId      String   @unique
+  permissions String[] @default([])
+  grantedById String
+  user        User     @relation("SubAdminUser",    fields: [userId],      references: [id], onDelete: Cascade)
+  grantedBy   User     @relation("SubAdminGranter", fields: [grantedById], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("sub_admin_permissions")
 }
 
 // ─── Auth ─────────────────────────────────────────────────────────────────────

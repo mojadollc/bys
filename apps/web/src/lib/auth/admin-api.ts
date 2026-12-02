@@ -108,6 +108,11 @@ export const adminApi = {
 
   listReferralLinks: () => adminFetch<ReferralLinkAdmin[]>('/admin/referral-links'),
 
+  // ── Sub-admins ────────────────────────────────────────────────────────────────
+  listSubAdmins:   () => adminFetch<SubAdminRecord[]>('/admin/sub-admins'),
+  setSubAdmin:     (userId: string, permissions: string[]) => adminFetch<SubAdminRecord>('/admin/sub-admins', { method: 'POST', body: JSON.stringify({ userId, permissions }) }),
+  removeSubAdmin:  (userId: string) => adminFetch(`/admin/sub-admins/${userId}`, { method: 'DELETE' }),
+
   // ── Winner Stories ───────────────────────────────────────────────────────────────────────────────
   listWinnerStories:  () => adminFetch<WinnerStory[]>('/admin/winner-stories'),
   createWinnerStory:  (data: Partial<WinnerStory>) => adminFetch<WinnerStory>('/admin/winner-stories', { method: 'POST', body: JSON.stringify(data) }),
@@ -360,6 +365,16 @@ export interface LiveDrawState {
     winnerName: string | null;
     revealedAt: string | null;
   }>;
+}
+
+export interface SubAdminRecord {
+  id: string;
+  userId: string;
+  permissions: string[];
+  grantedById: string;
+  createdAt: string;
+  updatedAt: string;
+  user?: { id: string; name: string; email: string; role: string };
 }
 
 export interface WinnerStory {

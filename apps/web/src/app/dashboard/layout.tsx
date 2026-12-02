@@ -6,6 +6,7 @@ import { DashboardSidebar } from '@/components/dashboard/DashboardSidebar';
 import { authApi } from '@/lib/auth/api';
 import { Loader2 } from 'lucide-react';
 import { UserTour } from '@/components/tour/UserTour';
+import { ChatWidget } from '@/components/support/ChatWidget';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -71,6 +72,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
       </div>
       <UserTour />
+      <ChatWidget />
     </div>
   );
 }

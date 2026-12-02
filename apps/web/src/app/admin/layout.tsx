@@ -7,7 +7,7 @@ import {
   LayoutDashboard, Users, ShoppingBag, Car, Megaphone,
   AlertTriangle, ScrollText, LogOut, Shield, Radio,
   Settings, Tag, BookOpen, Menu, X, ChevronRight, CalendarDays, Trophy,
-  UserCog, Percent,
+  UserCog, Percent, MessageCircle,
 } from 'lucide-react';
 import { Loader2 } from 'lucide-react';
 import { adminApi } from '@/lib/auth/admin-api';
@@ -23,6 +23,7 @@ const PERM_HREF: Record<string, string> = {
   campaigns:     '/admin/campaigns',
   events:        '/admin/events',
   winner_stories:'/admin/winner-stories',
+  support:      '/admin/support',
   arena:         '/admin/arena',
   fraud:         '/admin/fraud',
   audit:         '/admin/audit',
@@ -57,6 +58,7 @@ const NAV_GROUPS = [
     label: 'Operations',
     items: [
       { href: '/admin/arena',     icon: Radio,           label: 'Draw Arena' },
+      { href: '/admin/support',   icon: MessageCircle,   label: 'Support' },
       { href: '/admin/fraud',     icon: AlertTriangle,   label: 'Fraud Queue' },
       { href: '/admin/audit',     icon: ScrollText,      label: 'Audit Log' },
     ],

@@ -108,6 +108,15 @@ export const adminApi = {
 
   listReferralLinks: () => adminFetch<ReferralLinkAdmin[]>('/admin/referral-links'),
 
+  // ── Support ────────────────────────────────────────────────────────────────
+  listSupportConversations:  () => adminFetch<any[]>('/support/admin/conversations'),
+  getSupportConversation:    (id: string) => adminFetch<any>(`/support/admin/conversations/${id}`),
+  claimSupportConversation:  (id: string) => adminFetch<any>(`/support/admin/conversations/${id}/claim`, { method: 'POST' }),
+  sendSupportMessage:        (id: string, body: string) => adminFetch<any>(`/support/admin/conversations/${id}/message`, { method: 'POST', body: JSON.stringify({ body }) }),
+  closeSupportConversation:  (id: string) => adminFetch<any>(`/support/admin/conversations/${id}/close`, { method: 'POST' }),
+  markSupportRead:           (id: string) => adminFetch<any>(`/support/admin/conversations/${id}/read`, { method: 'PATCH' }),
+  getSupportUnread:          () => adminFetch<{ waiting: number; active: number; total: number }>('/support/admin/conversations/unread'),
+
   // ── Multi-ticket discounts ────────────────────────────────────────────────────────────────
   listDiscounts:   () => adminFetch<DiscountRule[]>('/orders/discounts'),
   createDiscount:  (data: Omit<DiscountRule, 'id' | 'createdAt' | 'updatedAt' | 'raffle'>) => adminFetch<DiscountRule>('/orders/discounts', { method: 'POST', body: JSON.stringify(data) }),

@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import {
   Clock, CheckCircle2, XCircle, Ticket, Lock, ShoppingCart,
-  Trash2, AlertTriangle, Info, Mail, Phone, ArrowRight,
+  Trash2, AlertTriangle, Info, Mail, Phone, ArrowRight, Tag,
 } from 'lucide-react';
 import type { SlotReservation } from '@bys/types';
 import { Button } from '@/components/ui/Button';
@@ -18,6 +18,7 @@ interface CartPanelProps {
   ticketPrice: number;
   feePercent: number;
   feeFixedCents: number;
+  calcDiscount: (pendingCount: number, subtotalCents: number) => { discountCents: number; discountLabel: string };
   onConfirmAll: () => Promise<void>;
   onRemove: (slot: number) => Promise<void>;
   onClearCart: () => Promise<void>;
@@ -87,7 +88,7 @@ function VerificationGate({ needsEmail, needsPhone }: { needsEmail: boolean; nee
 // ── Main component ────────────────────────────────────────────────────────────
 export function ReservationPanel({
   raffleId, cart, reservations, secondsLeft, ticketPrice,
-  feePercent, feeFixedCents,
+  feePercent, feeFixedCents, calcDiscount,
   onConfirmAll, onRemove, onClearCart,
   isAuthenticated, onLoginPrompt,
 }: CartPanelProps) {
@@ -105,12 +106,13 @@ export function ReservationPanel({
   const confirmedInCart = cart.filter((s) => !reservedSlotSet.has(s));
   const pendingInCart   = cart.filter((s) => reservedSlotSet.has(s));
 
-  // Totals for pending (unpaid) slots only — what will actually be charged
   const pendingSubtotal = ticketPrice * 100 * pendingInCart.length;
+  const { discountCents, discountLabel } = calcDiscount(pendingInCart.length, pendingSubtotal);
+  const discountedSub   = pendingSubtotal - discountCents;
   const pendingFee      = pendingInCart.length > 0
-    ? Math.round(pendingSubtotal * (feePercent / 100)) + feeFixedCents
+    ? Math.round(discountedSub * (feePercent / 100)) + feeFixedCents
     : 0;
-  const pendingTotal    = pendingSubtotal + pendingFee;
+  const pendingTotal    = discountedSub + pendingFee;
 
   // ── Verification checks ───────────────────────────────────────────────────
   const needsEmailVerification = isAuthenticated && user != null && !user.isEmailVerified;
@@ -281,6 +283,15 @@ export function ReservationPanel({
           <div className="flex justify-between text-dark-100 text-xs">
             <span className="text-emerald-400">{confirmedInCart.length} already paid</span>
             <span className="text-emerald-400">−{fmt(confirmedInCart.length * ticketPrice * 100)}</span>
+          </div>
+        )}
+        {discountCents > 0 && (
+          <div className="flex justify-between text-dark-100 text-xs">
+            <span className="flex items-center gap-1 text-emerald-400">
+              <Tag className="w-3 h-3" />
+              {discountLabel || 'Multi-ticket discount'}
+            </span>
+            <span className="text-emerald-400">−{fmt(discountCents)}</span>
           </div>
         )}
         {pendingFee > 0 && (

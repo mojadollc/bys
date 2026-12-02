@@ -10,6 +10,7 @@ interface SlotPickerModalProps {
   loading: boolean;
   cart: number[];
   ticketPrice: number;
+  calcDiscount: (pendingCount: number, subtotalCents: number) => { discountCents: number; discountLabel: string };
   onToggleSlot: (n: number) => void;
   onRefresh: () => void;
   onClose: () => void;
@@ -31,7 +32,7 @@ function gridCols(total: number) {
 }
 
 export function SlotPickerModal({
-  cells, loading, cart, ticketPrice, onToggleSlot, onRefresh, onClose,
+  cells, loading, cart, ticketPrice, calcDiscount, onToggleSlot, onRefresh, onClose,
 }: SlotPickerModalProps) {
   const [search, setSearch] = useState('');
   const cartSet = new Set(cart);
@@ -183,9 +184,22 @@ export function SlotPickerModal({
                 <p className="text-white font-bold text-sm">
                   {cart.length} slot{cart.length !== 1 ? 's' : ''} selected
                 </p>
-                <p className="text-brand-400 text-xs font-semibold">
-                  ₱{(Number(ticketPrice) * cart.length).toLocaleString('en-PH')} subtotal
-                </p>
+                {(() => {
+                  const sub = Math.round(Number(ticketPrice) * 100 * cart.length);
+                  const { discountCents, discountLabel } = calcDiscount(cart.length, sub);
+                  return discountCents > 0 ? (
+                    <>
+                      <p className="text-dark-400 text-xs line-through">₱{(sub / 100).toLocaleString('en-PH')}</p>
+                      <p className="text-emerald-400 text-xs font-semibold">
+                        ₱{((sub - discountCents) / 100).toLocaleString('en-PH')} · {discountLabel || 'discount applied'}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="text-brand-400 text-xs font-semibold">
+                      ₱{(sub / 100).toLocaleString('en-PH')} subtotal
+                    </p>
+                  );
+                })()}
               </>
             ) : (
               <p className="text-dark-300 text-sm">Tap any slot to add it to your cart</p>

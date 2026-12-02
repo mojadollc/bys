@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { authApi } from '@/lib/auth/api';
+import type { DiscountRule } from '@/lib/auth/api';
 import type { SlotCell, SlotReservation } from '@bys/types';
 
 export const RESERVATION_TTL_MS = 300_000;
@@ -16,6 +17,7 @@ export interface SlotGridState {
   isAuthenticated: boolean;
   feePercent: number;
   feeFixedCents: number;
+  calcDiscount: (pendingCount: number, subtotalCents: number) => { discountCents: number; discountLabel: string };
   toggleSlot:     (slotNumber: number) => Promise<void>;
   removeFromCart: (slotNumber: number) => Promise<void>;
   clearCart:      () => Promise<void>;
@@ -34,6 +36,7 @@ export function useSlotGrid(raffleId: string, isAuthenticated: boolean): SlotGri
   const [secondsLeft, setSecondsLeft]       = useState(0);
   const [feePercent, setFeePercent]         = useState(0);
   const [feeFixedCents, setFeeFixedCents]   = useState(0);
+  const [discountRules, setDiscountRules]   = useState<DiscountRule[]>([]);
 
   const pollRef    = useRef<ReturnType<typeof setInterval> | null>(null);
   const countRef   = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -43,13 +46,16 @@ export function useSlotGrid(raffleId: string, isAuthenticated: boolean): SlotGri
   useEffect(() => { cartRef.current = cart; }, [cart]);
   useEffect(() => { cellsRef.current = cells; }, [cells]);
 
-  // ── Load fee info once ────────────────────────────────────────────────────────
+  // ── Load fee info + discount rules once ──────────────────────────────────────
   useEffect(() => {
     authApi.getOrderFees().then((f) => {
       if (mountedRef.current) {
         setFeePercent(f.feePercent);
         setFeeFixedCents(f.feeFixedCents);
       }
+    }).catch(() => {});
+    authApi.getDiscounts().then((rules) => {
+      if (mountedRef.current) setDiscountRules(rules.filter((r) => r.isActive));
     }).catch(() => {});
   }, []);
 
@@ -236,10 +242,30 @@ export function useSlotGrid(raffleId: string, isAuthenticated: boolean): SlotGri
     await loadReservations();
   }, [loadGrid, loadReservations]);
 
+  // ── Compute best discount — mirrors server DiscountService.calcDiscount() ─────
+  const calcDiscount = useCallback((pendingCount: number, subtotalCents: number): { discountCents: number; discountLabel: string } => {
+    if (pendingCount < 2 || !discountRules.length) return { discountCents: 0, discountLabel: '' };
+    const eligible = discountRules
+      .filter((r) => r.minTickets <= pendingCount && (r.raffleId === raffleId || r.raffleId === null))
+      .sort((a, b) => {
+        // raffle-specific wins over global; then highest minTickets wins
+        if (a.raffleId && !b.raffleId) return -1;
+        if (!a.raffleId && b.raffleId) return 1;
+        return b.minTickets - a.minTickets;
+      });
+    if (!eligible.length) return { discountCents: 0, discountLabel: '' };
+    const best = eligible[0];
+    const dc = best.discountType === 'FIXED'
+      ? Math.min(Math.round(Number(best.discountValue) * 100), subtotalCents)
+      : Math.min(Math.round(subtotalCents * (Number(best.discountValue) / 100)), subtotalCents);
+    return { discountCents: dc, discountLabel: best.label || '' };
+  }, [discountRules, raffleId]);
+
   return {
     cells, loading, error,
     cart, myReservations, secondsLeft,
     feePercent, feeFixedCents,
+    calcDiscount,
     isAuthenticated,
     toggleSlot, removeFromCart, clearCart, confirmAll, refresh,
   };

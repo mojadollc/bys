@@ -22,6 +22,7 @@ export function SlotGridSection({ raffleId, ticketPrice, mechanics }: SlotGridSe
     cells, loading, error,
     cart, myReservations, secondsLeft,
     feePercent, feeFixedCents,
+    calcDiscount,
     toggleSlot, removeFromCart, clearCart, confirmAll, refresh,
   } = useSlotGrid(raffleId, isAuthenticated);
 
@@ -66,6 +67,7 @@ export function SlotGridSection({ raffleId, ticketPrice, mechanics }: SlotGridSe
             onRefresh={refresh}
             cart={cart}
             ticketPrice={ticketPrice}
+            calcDiscount={calcDiscount}
           />
         </div>
 
@@ -78,6 +80,7 @@ export function SlotGridSection({ raffleId, ticketPrice, mechanics }: SlotGridSe
             ticketPrice={ticketPrice}
             feePercent={feePercent}
             feeFixedCents={feeFixedCents}
+            calcDiscount={calcDiscount}
             onConfirmAll={confirmAll}
             onRemove={removeFromCart}
             onClearCart={clearCart}

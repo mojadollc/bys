@@ -1,6 +1,9 @@
-CREATE TYPE "SupportStatus" AS ENUM ('BOT', 'WAITING', 'ACTIVE', 'CLOSED');
+DO $$ BEGIN
+  CREATE TYPE "SupportStatus" AS ENUM ('BOT', 'WAITING', 'ACTIVE', 'CLOSED');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
-CREATE TABLE "support_conversations" (
+CREATE TABLE IF NOT EXISTS "support_conversations" (
   "id"          TEXT NOT NULL,
   "userId"      TEXT NOT NULL,
   "status"      "SupportStatus" NOT NULL DEFAULT 'BOT',
@@ -14,7 +17,7 @@ CREATE TABLE "support_conversations" (
   CONSTRAINT "support_conversations_pkey" PRIMARY KEY ("id")
 );
 
-CREATE TABLE "support_messages" (
+CREATE TABLE IF NOT EXISTS "support_messages" (
   "id"             TEXT NOT NULL,
   "conversationId" TEXT NOT NULL,
   "senderId"       TEXT,
@@ -25,9 +28,9 @@ CREATE TABLE "support_messages" (
   CONSTRAINT "support_messages_pkey" PRIMARY KEY ("id")
 );
 
-CREATE INDEX "support_conversations_userId_idx"  ON "support_conversations"("userId");
-CREATE INDEX "support_conversations_status_idx"  ON "support_conversations"("status");
-CREATE INDEX "support_messages_conversationId_idx" ON "support_messages"("conversationId");
+CREATE INDEX IF NOT EXISTS "support_conversations_userId_idx"  ON "support_conversations"("userId");
+CREATE INDEX IF NOT EXISTS "support_conversations_status_idx"  ON "support_conversations"("status");
+CREATE INDEX IF NOT EXISTS "support_messages_conversationId_idx" ON "support_messages"("conversationId");
 
 ALTER TABLE "support_conversations"
   ADD CONSTRAINT "support_conversations_userId_fkey"

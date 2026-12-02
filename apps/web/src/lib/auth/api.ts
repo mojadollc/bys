@@ -123,6 +123,9 @@ export const authApi = {
   getOrderFees: () =>
     authFetch<{ feePercent: number; feeFixedCents: number }>('/orders/fees'),
 
+  getDiscounts: () =>
+    authFetch<DiscountRule[]>('/orders/discounts'),
+
   createOrder: (raffleId: string, slotNumbers: number[], idempotencyKey: string) =>
     authFetchWithToken<{ orders: Order[]; subtotalCents: number; feeCents: number; grandTotalCents: number; paymentUrl: string | null }>('/orders', {
       method: 'POST', body: JSON.stringify({ raffleId, slotNumbers, idempotencyKey }),
@@ -209,6 +212,16 @@ export const authApi = {
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 export type { SlotCell, SlotReservation, Order } from '@bys/types';
+
+export interface DiscountRule {
+  id: string;
+  raffleId: string | null;
+  minTickets: number;
+  discountType: 'FIXED' | 'PERCENT';
+  discountValue: number;
+  label: string;
+  isActive: boolean;
+}
 
 export interface AuthUser {
   id: string;

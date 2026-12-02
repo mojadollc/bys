@@ -12,13 +12,14 @@ interface SlotGridProps {
   onRefresh: () => void;
   cart: number[];
   ticketPrice: number;
+  calcDiscount: (pendingCount: number, subtotalCents: number) => { discountCents: number; discountLabel: string };
 }
 
 /** How many sticker chips to show in the preview */
 const PREVIEW_COUNT = 30;
 
 export function SlotGrid({
-  cells, loading, onToggleSlot, onRefresh, cart, ticketPrice,
+  cells, loading, onToggleSlot, onRefresh, cart, ticketPrice, calcDiscount,
 }: SlotGridProps) {
   const [modalOpen, setModalOpen] = useState(false);
   const cartSet = new Set(cart);
@@ -147,6 +148,7 @@ export function SlotGrid({
           loading={loading}
           cart={cart}
           ticketPrice={ticketPrice}
+          calcDiscount={calcDiscount}
           onToggleSlot={onToggleSlot}
           onRefresh={onRefresh}
           onClose={() => setModalOpen(false)}

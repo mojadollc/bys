@@ -249,6 +249,7 @@ export interface Order {
   raffleId: string;
   slotNumber: number;
   amountCents: number;
+  feeCents: number | null;
   currency: string;
   status: OrderStatus;
   idempotencyKey: string;

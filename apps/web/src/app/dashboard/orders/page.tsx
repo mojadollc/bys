@@ -80,7 +80,7 @@ function PendingOrderBanner({ order, onRetry }: { order: Order; onRetry: (id: st
                      active:scale-[0.98] transition-all shadow-[0_4px_16px_rgba(245,158,11,0.3)]"
         >
           <CreditCard className="w-4 h-4" />
-          Complete Payment — ₱{((order.amountCents + (Number(order.feeCents) || 0)) / 100).toLocaleString('en-PH')}
+          Complete Payment — ₱{((order.amountCents + (order.feeCents ?? 0)) / 100).toLocaleString('en-PH')}
         </button>
       )}
 

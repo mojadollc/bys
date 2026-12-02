@@ -48,6 +48,14 @@ export class OrderController {
     return this.orderService.getMyOrders(user.id);
   }
 
+  /** Re-fetch payment URL for an existing PENDING order (e.g. user closed HitPay tab) */
+  @Post(':id/payment-url')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  getPaymentUrl(@Param('id') id: string, @CurrentUser() user: { id: string }) {
+    return this.orderService.getPaymentUrl(id, user.id);
+  }
+
   /** Request a refund (owner only, PAID orders) */
   @Post('refund')
   @UseGuards(JwtAuthGuard)

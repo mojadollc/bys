@@ -35,18 +35,26 @@ export class OrderService {
     private config: ConfigService,
     @Inject(PAYMENT_PROVIDER) private payment: PaymentProvider,
   ) {
-    const provider = this.config.get<string>('PAYMENT_PROVIDER', 'mock');
-    // Only apply fees for real providers
+    // Fee values are read at call time via getFeeValues() — not frozen at boot
+    this.feePercent    = 0;
+    this.feeFixedCents = 0;
+  }
+
+  private getFeeValues(): { feePercent: number; feeFixedCents: number } {
+    const provider = process.env['PAYMENT_PROVIDER'] ?? 'mock';
     if (provider === 'hitpay') {
-      this.feePercent    = parseFloat(this.config.get<string>('HITPAY_FEE_PERCENT', '3.4'));
-      this.feeFixedCents = parseInt(this.config.get<string>('HITPAY_FEE_FIXED_CENTS', '1500'), 10);
-    } else if (provider === 'stripe') {
-      this.feePercent    = parseFloat(this.config.get<string>('STRIPE_FEE_PERCENT', '3.4'));
-      this.feeFixedCents = parseInt(this.config.get<string>('STRIPE_FEE_FIXED_CENTS', '1500'), 10);
-    } else {
-      this.feePercent    = 0;
-      this.feeFixedCents = 0;
+      return {
+        feePercent:    parseFloat(process.env['HITPAY_FEE_PERCENT']    ?? '3.4'),
+        feeFixedCents: parseInt(process.env['HITPAY_FEE_FIXED_CENTS']  ?? '1500', 10),
+      };
     }
+    if (provider === 'stripe') {
+      return {
+        feePercent:    parseFloat(process.env['STRIPE_FEE_PERCENT']    ?? '3.4'),
+        feeFixedCents: parseInt(process.env['STRIPE_FEE_FIXED_CENTS']  ?? '1500', 10),
+      };
+    }
+    return { feePercent: 0, feeFixedCents: 0 };
   }
 
   // ── Create batch order (multiple slots) ──────────────────────────────────────
@@ -97,8 +105,9 @@ export class OrderService {
       return this.buildResponse(existingOrders);
     }
 
+    const { feePercent, feeFixedCents } = this.getFeeValues();
     const subtotalCents = ticketPriceCents * newSlots.length;
-    const feeCents      = calcFee(subtotalCents, this.feePercent, newSlots.length > 0 ? this.feeFixedCents : 0);
+    const feeCents      = calcFee(subtotalCents, feePercent, newSlots.length > 0 ? feeFixedCents : 0);
     const grandTotal    = subtotalCents + feeCents;
 
     // Create one order per slot in a transaction (each slot = one ticket)
@@ -117,7 +126,7 @@ export class OrderService {
             raffleId: dto.raffleId,
             slotNumber: slot,
             amountCents: ticketPriceCents,
-            feePercent: this.feePercent,
+            feePercent,
             feeCents: slotFee,
             idempotencyKey: `${dto.idempotencyKey}-${slot}`,
             status: 'PENDING',
@@ -303,7 +312,45 @@ export class OrderService {
   // ── Fee info (for frontend display) ─────────────────────────────────────────
 
   getFeeInfo() {
-    return { feePercent: this.feePercent, feeFixedCents: this.feeFixedCents };
+    return this.getFeeValues();
+  }
+
+  // ── Re-fetch payment URL for an existing PENDING order ───────────────────────
+
+  async getPaymentUrl(orderId: string, userId: string): Promise<{ paymentUrl: string | null }> {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      select: { id: true, userId: true, raffleId: true, amountCents: true, feeCents: true, status: true, idempotencyKey: true },
+    });
+    if (!order) throw new NotFoundException('Order not found');
+    if (order.userId !== userId) throw new ForbiddenException('Access denied');
+    if (order.status !== 'PENDING') throw new BadRequestException('Order is not PENDING');
+
+    const orderUser = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { email: true, name: true },
+    });
+
+    const totalCents = order.amountCents + (order.feeCents ?? 0);
+    const charge = await this.payment.charge(
+      order.id,
+      totalCents,
+      'PHP',
+      order.idempotencyKey ?? order.id,
+      orderUser?.email ?? '',
+      orderUser?.name ?? '',
+    );
+
+    const redirectUrl = charge.failureReason?.startsWith('REDIRECT:')
+      ? charge.failureReason.slice('REDIRECT:'.length)
+      : null;
+
+    if (charge.status === 'SUCCEEDED') {
+      // Mock provider — confirm immediately
+      await this.handlePaymentSuccess(order.id, charge.providerRef, totalCents, null);
+    }
+
+    return { paymentUrl: redirectUrl };
   }
 
   // ── Reconciliation cron ───────────────────────────────────────────────────────

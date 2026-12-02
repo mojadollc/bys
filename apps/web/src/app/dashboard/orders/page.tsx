@@ -119,18 +119,12 @@ export default function MyOrdersPage() {
     setRetrying(orderId);
     setError('');
     try {
-      const order = orders.find((o) => o.id === orderId);
-      if (!order) return;
-      // Re-create order (idempotency key ensures same order is returned with fresh payment URL)
-      const result = await authApi.createOrder(
-        order.raffleId,
-        [order.slotNumber],
-        `retry-${orderId}-${Date.now()}`,
-      );
+      const result = await authApi.getPaymentUrl(orderId);
       if (result.paymentUrl) {
         window.location.href = result.paymentUrl;
-      } else if (result.orders?.some((o: { status: string }) => o.status === 'PAID')) {
-        await load(); // already paid
+      } else {
+        // Mock provider confirmed it immediately
+        await load();
       }
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Could not retrieve payment link');

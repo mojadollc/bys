@@ -9,7 +9,7 @@ import { NotificationModule } from '../notification/notification.module';
 import { AdminModule } from '../admin/admin.module';
 import { MockPaymentProvider } from '../payment/mock-payment.provider';
 import { HitPayProvider } from '../payment/hitpay.provider';
-import { PAYMENT_PROVIDER } from '../payment/payment-provider.interface';
+import { PAYMENT_PROVIDER, type PaymentProvider } from '../payment/payment-provider.interface';
 import { EmailService } from '../common/email.service';
 
 @Module({
@@ -22,12 +22,18 @@ import { EmailService } from '../common/email.service';
     HitPayProvider,
     {
       provide: PAYMENT_PROVIDER,
-      useFactory: (config: ConfigService, mock: MockPaymentProvider, hitpay: HitPayProvider) => {
-        const provider = config.get<string>('PAYMENT_PROVIDER', 'mock');
-        if (provider === 'hitpay') return hitpay;
-        return mock;
+      useFactory: (mock: MockPaymentProvider, hitpay: HitPayProvider) => {
+        // Resolve at CALL TIME by wrapping in a proxy — so saveEnv changes take effect
+        // without a container restart.
+        return new Proxy({} as PaymentProvider, {
+          get(_target, prop) {
+            const provider = process.env['PAYMENT_PROVIDER'] ?? 'mock';
+            const impl = provider === 'hitpay' ? hitpay : mock;
+            return (impl as unknown as Record<string | symbol, unknown>)[prop];
+          },
+        });
       },
-      inject: [ConfigService, MockPaymentProvider, HitPayProvider],
+      inject: [MockPaymentProvider, HitPayProvider],
     },
   ],
   exports: [OrderService],

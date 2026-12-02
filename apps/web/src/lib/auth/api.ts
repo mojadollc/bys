@@ -134,6 +134,9 @@ export const authApi = {
   getMyOrders: () =>
     authFetchWithToken<Order[]>('/orders/my/history'),
 
+  getPaymentUrl: (orderId: string) =>
+    authFetchWithToken<{ paymentUrl: string | null }>(`/orders/${orderId}/payment-url`, { method: 'POST' }),
+
   refundOrder: (orderId: string, reason?: string) =>
     authFetchWithToken('/orders/refund', {
       method: 'POST', body: JSON.stringify({ orderId, reason }),

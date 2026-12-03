@@ -74,6 +74,21 @@ docker compose -f docker-compose.prod.yml exec api npx prisma migrate deploy
 cd /opt/bys && git pull origin main && docker compose -f docker-compose.prod.yml build --no-cache api web && docker compose -f docker-compose.prod.yml up -d && docker compose -f docker-compose.prod.yml exec api npx prisma migrate deploy
 ```
 
+### ⭐ Full deploy — pull + build + migrate + restart + status check (use this for most changes)
+```bash
+cd /opt/bys \
+  && git pull origin main \
+  && docker compose -f docker-compose.prod.yml build --no-cache api web \
+  && docker compose -f docker-compose.prod.yml up -d \
+  && docker compose -f docker-compose.prod.yml exec api npx prisma migrate deploy \
+  && docker compose -f docker-compose.prod.yml ps
+```
+
+### One-liner (copy-paste friendly)
+```bash
+cd /opt/bys && git pull origin main && docker compose -f docker-compose.prod.yml build --no-cache api web && docker compose -f docker-compose.prod.yml up -d && docker compose -f docker-compose.prod.yml exec api npx prisma migrate deploy && docker compose -f docker-compose.prod.yml ps
+```
+
 ---
 
 ## Debugging 502 Bad Gateway

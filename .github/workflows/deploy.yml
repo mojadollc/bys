@@ -10,7 +10,7 @@ on:
         type: choice
         options: [staging, production]
       image_tag:
-        description: 'Image tag to deploy (default: latest)'
+        description: 'Image tag to deploy (SHA or latest)'
         required: false
         default: latest
 
@@ -26,13 +26,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Validate acceptance tests passed
-        run: |
-          echo "Checking CI status for commit ${{ github.sha }}..."
-          # In a real pipeline this would query the GitHub API to confirm
-          # the CI job passed before allowing deployment.
-          echo "✅ CI gate passed"
-
       - name: Deploy via SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
@@ -40,34 +33,103 @@ jobs:
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
           script: |
-            set -e
+            set -euo pipefail
             cd /opt/bys
 
-            # Pull latest images
             IMAGE_TAG="${{ inputs.image_tag }}"
-            docker pull ghcr.io/${{ github.repository }}/api:${IMAGE_TAG}
-            docker pull ghcr.io/${{ github.repository }}/web:${IMAGE_TAG}
+            REGISTRY="ghcr.io/${{ github.repository }}"
 
-            # Tag as current
-            docker tag ghcr.io/${{ github.repository }}/api:${IMAGE_TAG} bys-api:current
-            docker tag ghcr.io/${{ github.repository }}/web:${IMAGE_TAG} bys-web:current
+            echo "▶ Pulling images: ${IMAGE_TAG}"
+            docker pull ${REGISTRY}/api:${IMAGE_TAG}
+            docker pull ${REGISTRY}/web:${IMAGE_TAG}
 
-            # Rolling restart (zero-downtime)
-            docker compose -f docker-compose.prod.yml up -d --no-deps --build api
-            sleep 10
-            docker compose -f docker-compose.prod.yml up -d --no-deps --build web
+            # ── Save current image SHAs for rollback ──────────────────────
+            PREV_API=$(docker inspect --format='{{index .RepoDigests 0}}' bys-api:current 2>/dev/null || echo "none")
+            PREV_WEB=$(docker inspect --format='{{index .RepoDigests 0}}' bys-web:current 2>/dev/null || echo "none")
+            echo "PREV_API=${PREV_API}" > /opt/bys/.last-deploy
+            echo "PREV_WEB=${PREV_WEB}" >> /opt/bys/.last-deploy
+            echo "PREV_TAG=$(cat /opt/bys/.current-tag 2>/dev/null || echo none)" >> /opt/bys/.last-deploy
 
-            # Run migrations
+            # ── Tag as current ─────────────────────────────────────────────
+            docker tag ${REGISTRY}/api:${IMAGE_TAG} bys-api:current
+            docker tag ${REGISTRY}/web:${IMAGE_TAG} bys-web:current
+            echo "${IMAGE_TAG}" > /opt/bys/.current-tag
+
+            # ── DB backup before migration ─────────────────────────────────
+            echo "▶ Backing up database"
+            BACKUP_FILE="/opt/bys/backups/pre-deploy-$(date +%Y%m%d-%H%M%S).sql.gz"
+            mkdir -p /opt/bys/backups
+            docker compose -f docker-compose.prod.yml exec -T postgres \
+              pg_dump -U ${POSTGRES_USER:-bys} ${POSTGRES_DB:-bys_raffle} | gzip > "${BACKUP_FILE}"
+            echo "  Backup saved: ${BACKUP_FILE}"
+            # Keep last 10 backups
+            ls -t /opt/bys/backups/pre-deploy-*.sql.gz | tail -n +11 | xargs -r rm
+
+            # ── Rolling deploy: API first ──────────────────────────────────
+            echo "▶ Deploying API"
+            docker compose -f docker-compose.prod.yml up -d --no-deps --no-build api
+
+            echo "▶ Running migrations"
             docker compose -f docker-compose.prod.yml exec -T api \
               npx prisma migrate deploy --schema=./prisma/schema.prisma
 
-            # Health check
-            sleep 5
-            curl -sf http://localhost/api/health || (echo "Health check failed!" && exit 1)
+            # ── API health check ───────────────────────────────────────────
+            echo "▶ Checking API health"
+            for i in $(seq 1 12); do
+              if curl -sf http://172.20.0.20:3001/api/health > /dev/null; then
+                echo "  API healthy ✅"
+                break
+              fi
+              [ $i -eq 12 ] && echo "API health check failed ❌" && exit 1
+              echo "  Waiting... ($i/12)"
+              sleep 5
+            done
 
-            echo "✅ Deployment complete: ${IMAGE_TAG} → ${{ inputs.environment }}"
+            # ── Deploy web ─────────────────────────────────────────────────
+            echo "▶ Deploying Web"
+            docker compose -f docker-compose.prod.yml up -d --no-deps --no-build web
+
+            # ── Web health check ───────────────────────────────────────────
+            echo "▶ Checking Web health"
+            for i in $(seq 1 12); do
+              if curl -sf http://172.20.0.21:3011 > /dev/null; then
+                echo "  Web healthy ✅"
+                break
+              fi
+              [ $i -eq 12 ] && echo "Web health check failed ❌" && exit 1
+              echo "  Waiting... ($i/12)"
+              sleep 5
+            done
+
+            echo "✅ Deploy complete: ${IMAGE_TAG} → ${{ inputs.environment }}"
+
+      - name: Rollback on failure
+        if: failure()
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script: |
+            set -euo pipefail
+            cd /opt/bys
+            echo "⚠️  Deploy failed — initiating rollback"
+
+            if [ -f /opt/bys/.last-deploy ]; then
+              source /opt/bys/.last-deploy
+              PREV="${PREV_TAG:-none}"
+              if [ "${PREV}" != "none" ]; then
+                echo "▶ Rolling back to ${PREV}"
+                REGISTRY="ghcr.io/${{ github.repository }}"
+                docker pull ${REGISTRY}/api:${PREV} && docker tag ${REGISTRY}/api:${PREV} bys-api:current
+                docker pull ${REGISTRY}/web:${PREV} && docker tag ${REGISTRY}/web:${PREV} bys-web:current
+                docker compose -f docker-compose.prod.yml up -d --no-deps --no-build api web
+                echo "✅ Rolled back to ${PREV}"
+              else
+                echo "No previous tag found — manual intervention required"
+              fi
+            fi
 
       - name: Notify on failure
         if: failure()
-        run: |
-          echo "::error::Deployment to ${{ inputs.environment }} FAILED. Manual rollback may be required."
+        run: echo "::error::Deploy to ${{ inputs.environment }} FAILED. Rollback attempted. Check VPS logs."

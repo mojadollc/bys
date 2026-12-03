@@ -30,6 +30,14 @@ export class DiscountService {
     });
   }
 
+  findByRaffle(raffleId: string) {
+    return this.prisma.multiTicketDiscount.findMany({
+      where: { isActive: true, OR: [{ raffleId }, { raffleId: null }] },
+      include: { raffle: { select: { id: true, title: true } } },
+      orderBy: [{ raffleId: 'desc' }, { minTickets: 'asc' }],
+    });
+  }
+
   async create(dto: CreateDiscountDto) {
     if (dto.discountType === 'PERCENT' && dto.discountValue > 100)
       throw new BadRequestException('Percentage discount cannot exceed 100%');

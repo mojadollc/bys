@@ -1,0 +1,53 @@
+name: Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        type: choice
+        options: [staging, production]
+      image_tag:
+        description: 'Image tag (SHA) to roll back to'
+        required: true
+
+jobs:
+  rollback:
+    name: Rollback ${{ inputs.environment }} → ${{ inputs.image_tag }}
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+
+    steps:
+      - name: Rollback via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script: |
+            set -euo pipefail
+            cd /opt/bys
+
+            TAG="${{ inputs.image_tag }}"
+            REGISTRY="ghcr.io/${{ github.repository }}"
+
+            echo "▶ Rolling back to ${TAG}"
+            docker pull ${REGISTRY}/api:${TAG}
+            docker pull ${REGISTRY}/web:${TAG}
+            docker tag ${REGISTRY}/api:${TAG} bys-api:current
+            docker tag ${REGISTRY}/web:${TAG} bys-web:current
+
+            docker compose -f docker-compose.prod.yml up -d --no-deps --no-build api
+            sleep 10
+            docker compose -f docker-compose.prod.yml up -d --no-deps --no-build web
+
+            # Verify
+            curl -sf http://172.20.0.20:3001/api/health || (echo "API unhealthy after rollback ❌" && exit 1)
+            curl -sf http://172.20.0.21:3011 || (echo "Web unhealthy after rollback ❌" && exit 1)
+
+            echo "${TAG}" > /opt/bys/.current-tag
+            echo "✅ Rollback complete → ${TAG}"

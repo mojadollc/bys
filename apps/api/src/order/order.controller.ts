@@ -35,6 +35,12 @@ export class OrderController {
     return this.discountService.findAll();
   }
 
+  /** Discount rules filtered by raffle — public */
+  @Get('discounts/:raffleId')
+  getDiscountsByRaffle(@Param('raffleId') raffleId: string) {
+    return this.discountService.findByRaffle(raffleId);
+  }
+
   // ── Admin discount CRUD ─────────────────────────────────────────────────────────────────
 
   @Post('discounts')

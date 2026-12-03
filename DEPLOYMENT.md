@@ -182,33 +182,235 @@ bubblewrap build
 
 ---
 
-## 10. Rolling Updates
+## 10. CI/CD Pipeline
+
+### Overview
+
+The pipeline has three GitHub Actions workflows:
+
+| File | Trigger | Purpose |
+|------|---------|--------|
+| `.github/workflows/ci.yml` | Every push / PR | Lint, test, build, Docker push, auto-deploy |
+| `.github/workflows/deploy.yml` | Auto (from CI) or manual | SSH deploy to staging or production |
+| `.github/workflows/rollback.yml` | Manual only | Roll back to any previous image SHA |
+
+---
+
+### Required GitHub Secrets
+
+Set these in your repo → **Settings → Secrets and variables → Actions**:
+
+| Secret | Value |
+|--------|-------|
+| `DEPLOY_HOST` | VPS IP address |
+| `DEPLOY_USER` | SSH user (e.g. `root` or `deploy`) |
+| `DEPLOY_SSH_KEY` | Private SSH key (the VPS must have the matching public key in `~/.ssh/authorized_keys`) |
+
+---
+
+### Required GitHub Environments
+
+Set these in your repo → **Settings → Environments**:
+
+1. Create environment named `staging`
+2. Create environment named `production`
+   - Add a **Required reviewer** (yourself or tech lead) so every production deploy pauses for human approval before running on the VPS
+
+---
+
+### Day-to-Day Development Workflow
+
+#### Step 1 — Work on a feature branch
 
 ```bash
-# Pull new images
-docker pull ghcr.io/your-org/bys-raffle/api:latest
-docker pull ghcr.io/your-org/bys-raffle/web:latest
-
-# Rolling restart (zero-downtime via Nginx upstream)
-docker compose -f docker-compose.prod.yml up -d --no-deps api
-sleep 15  # wait for health check
-docker compose -f docker-compose.prod.yml up -d --no-deps web
-
-# Run any new migrations
-docker compose -f docker-compose.prod.yml exec api \
-  npx prisma migrate deploy --schema=./prisma/schema.prisma
+git checkout -b feature/my-change
+# make your changes
+git add .
+git commit -m "feat: describe your change"
+git push origin feature/my-change
 ```
+
+Open a Pull Request against `develop`.
+CI runs automatically: lint → test → build.
+No deployment happens on a PR — it is test-only.
+
+---
+
+#### Step 2 — Merge to `develop` → deploys to Staging
+
+```bash
+git checkout develop
+git merge feature/my-change
+git push origin develop
+```
+
+What happens automatically:
+
+```
+push to develop
+  └─ CI starts
+       ├─ changes job   — detects if api/ or web/ files changed
+       ├─ ci job        — lint → test (postgres + redis spun up) → build
+       ├─ security-scan — skipped on develop (main only)
+       ├─ docker-build  — builds only changed apps, pushes to GHCR
+       │                  tags: ghcr.io/<org>/bys/api:<commit-sha>
+       │                        ghcr.io/<org>/bys/api:staging
+       └─ trigger-deploy — dispatches deploy.yml
+                           environment=staging, image_tag=<commit-sha>
+```
+
+The deploy workflow then runs on the VPS:
+
+```
+1. Pull new API + Web images from GHCR
+2. Save current image tags to /opt/bys/.last-deploy   ← rollback anchor
+3. pg_dump backup → /opt/bys/backups/                 ← DB safety net
+4. Restart API container with new image
+5. Run: prisma migrate deploy                         ← safe, never drops data
+6. Health check API — 12 retries × 5 seconds
+7. Restart Web container with new image
+8. Health check Web — 12 retries × 5 seconds
+9. Write new SHA to /opt/bys/.current-tag
+   ✅ Done
+```
+
+If step 6 or 8 fails, the deploy workflow automatically rolls back to the previous image and restarts both containers.
+
+---
+
+#### Step 3 — Test on Staging
+
+- Hit your staging URL and verify the changes work end-to-end
+- Check the draw arena, payment flow, auth — whatever your change touches
+- If something is broken: fix on the feature branch, push to `develop` again → new deploy
+
+---
+
+#### Step 4 — Merge to `main` → deploys to Production
+
+```bash
+git checkout main
+git merge develop
+git push origin main
+```
+
+What happens automatically:
+
+```
+push to main
+  └─ CI starts (same as develop)
+       ├─ security-scan — Trivy CRITICAL/HIGH scan runs (main only)
+       ├─ docker-build  — pushes tags: <commit-sha> and :latest
+       └─ trigger-deploy — dispatches deploy.yml
+                           environment=production, image_tag=<commit-sha>
+```
+
+If you added a Required Reviewer to the `production` environment:
+- GitHub pauses the deploy job and sends you an email/notification
+- You review the changes, then click **Approve** in the Actions UI
+- The deploy runs on the VPS with the exact same steps as staging
+
+---
+
+### Manual Deploy (any time)
+
+Go to **Actions → Deploy → Run workflow**:
+
+| Field | Value |
+|-------|-------|
+| environment | `staging` or `production` |
+| image_tag | A specific commit SHA, or `latest` |
+
+Useful when you want to re-deploy a specific SHA without pushing new code.
+
+---
+
+### What gets built vs skipped
+
+The CI uses path-based change detection. If you only change files in `apps/web/`, the API Docker image is not rebuilt — saving ~3–5 minutes per push.
+
+| Files changed | API image rebuilt | Web image rebuilt |
+|---------------|-------------------|-------------------|
+| `apps/api/**` | ✅ Yes | ❌ No |
+| `apps/web/**` | ❌ No | ✅ Yes |
+| `packages/**` | ✅ Yes | ✅ Yes |
+| `package*.json` | ✅ Yes | ✅ Yes |
 
 ---
 
 ## 11. Rollback
 
+### Automatic rollback (happens inside deploy.yml)
+
+If the health check fails after a deploy, the workflow automatically:
+1. Reads the previous image tag from `/opt/bys/.last-deploy`
+2. Pulls the old image from GHCR
+3. Restarts both API and Web containers with the old image
+
+No action needed from you — you will see the failure + rollback in the Actions log.
+
+---
+
+### Manual rollback via GitHub Actions UI
+
+Go to **Actions → Rollback → Run workflow**:
+
+| Field | Value |
+|-------|-------|
+| environment | `staging` or `production` |
+| image_tag | The commit SHA you want to roll back to |
+
+To find the last good SHA, SSH into the VPS:
+
 ```bash
-# Roll back to previous image tag
-docker compose -f docker-compose.prod.yml stop api web
-docker tag ghcr.io/your-org/bys-raffle/api:<previous-sha> bys-api:current
-docker tag ghcr.io/your-org/bys-raffle/web:<previous-sha> bys-web:current
-docker compose -f docker-compose.prod.yml start api web
+# See what is currently running
+cat /opt/bys/.current-tag
+
+# See what was running before the last deploy
+cat /opt/bys/.last-deploy
+```
+
+Or find any previous SHA in the GitHub Actions run history — every successful CI run pushed an image tagged with its commit SHA.
+
+---
+
+### Emergency manual rollback (SSH directly)
+
+If GitHub Actions is unavailable:
+
+```bash
+ssh <user>@<vps-ip>
+cd /opt/bys
+
+# Check what was running before
+cat .last-deploy
+
+# Roll back (replace <previous-sha> with the tag from .last-deploy)
+docker pull ghcr.io/<org>/bys/api:<previous-sha>
+docker pull ghcr.io/<org>/bys/web:<previous-sha>
+docker tag ghcr.io/<org>/bys/api:<previous-sha> bys-api:current
+docker tag ghcr.io/<org>/bys/web:<previous-sha> bys-web:current
+docker compose -f docker-compose.prod.yml up -d --no-deps --no-build api web
+
+# Verify
+curl -sf http://172.20.0.20:3001/api/health
+curl -sf http://172.20.0.21:3011
+```
+
+---
+
+### Restore database from backup
+
+Backups are saved to `/opt/bys/backups/` before every deploy. The last 10 are kept.
+
+```bash
+# List available backups
+ls -lh /opt/bys/backups/
+
+# Restore a specific backup
+gunzip -c /opt/bys/backups/pre-deploy-20240115-143022.sql.gz | \
+  docker compose -f docker-compose.prod.yml exec -T postgres \
+  psql -U bys bys_raffle
 ```
 
 ---

@@ -2,7 +2,6 @@ import {
   Injectable, NotFoundException, BadRequestException, ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../common/prisma.service';
-import { Prisma } from '@prisma/client';
 import { AuditService, AuditContext } from './audit.service';
 import { NotificationService } from '../notification/notification.service';
 
@@ -247,12 +246,6 @@ export class AdminService {
     const { randomUUID } = await import('crypto');
     const now = new Date();
 
-    // Build a proper PostgreSQL text[] literal: ARRAY['a','b','c']
-    // Prisma.join builds: 'users','orders','raffles' — wrapped in ARRAY[...]
-    const permsArray = permissions.length > 0
-      ? Prisma.sql`ARRAY[${Prisma.join(permissions.map((p) => Prisma.sql`${p}`))}]::text[]`
-      : Prisma.sql`ARRAY[]::text[]`;
-
     const existing = await this.prisma.$queryRaw<{ id: string }[]>`
       SELECT id FROM sub_admin_permissions WHERE "userId" = ${userId}
     `;
@@ -260,7 +253,7 @@ export class AdminService {
     if (existing.length > 0) {
       await this.prisma.$executeRaw`
         UPDATE sub_admin_permissions
-        SET    permissions  = ${permsArray},
+        SET    permissions  = ${permissions}::text[],
                "grantedById" = ${ctx.adminId},
                "updatedAt"   = ${now}
         WHERE  "userId" = ${userId}
@@ -271,7 +264,7 @@ export class AdminService {
         INSERT INTO sub_admin_permissions
           (id, "userId", permissions, "grantedById", "createdAt", "updatedAt")
         VALUES
-          (${id}, ${userId}, ${permsArray}, ${ctx.adminId}, ${now}, ${now})
+          (${id}, ${userId}, ${permissions}::text[], ${ctx.adminId}, ${now}, ${now})
       `;
     }
 

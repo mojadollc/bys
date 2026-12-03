@@ -16,3 +16,6 @@ infra/certs/
 *.jks
 android.keystore
 load-tests/results.json
+
+# TypeScript build cache
+*.tsbuildinfo

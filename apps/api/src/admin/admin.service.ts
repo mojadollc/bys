@@ -244,32 +244,12 @@ export class AdminService {
     if (!user) throw new NotFoundException('User not found');
     if (user.id === ctx.adminId) throw new ForbiddenException('Cannot modify your own permissions');
 
-    const { randomUUID } = await import('crypto');
-    const now = new Date();
+    await (this.prisma as any).subAdminPermission.upsert({
+      where:  { userId },
+      create: { userId, permissions, grantedById: ctx.adminId },
+      update: { permissions, grantedById: ctx.adminId },
+    });
 
-    const existing = await this.prisma.$queryRaw<{ id: string }[]>`
-      SELECT id FROM sub_admin_permissions WHERE "userId" = ${userId}
-    `;
-
-    if (existing.length > 0) {
-      await this.prisma.$executeRaw`
-        UPDATE sub_admin_permissions
-        SET    permissions  = ${permissions}::text[],
-               "grantedById" = ${ctx.adminId},
-               "updatedAt"   = ${now}
-        WHERE  "userId" = ${userId}
-      `;
-    } else {
-      const id = randomUUID();
-      await this.prisma.$executeRaw`
-        INSERT INTO sub_admin_permissions
-          (id, "userId", permissions, "grantedById", "createdAt", "updatedAt")
-        VALUES
-          (${id}, ${userId}, ${permissions}::text[], ${ctx.adminId}, ${now}, ${now})
-      `;
-    }
-
-    // Promote / demote role
     const newRole = permissions.length > 0 ? 'SUB_ADMIN' : 'USER';
     if (user.role !== newRole && user.role !== 'ADMIN') {
       await this.prisma.$executeRaw(
@@ -285,7 +265,7 @@ export class AdminService {
   async removeSubAdmin(userId: string, ctx: AuditContext) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundException('User not found');
-    await this.prisma.$executeRaw`DELETE FROM sub_admin_permissions WHERE "userId" = ${userId}`;
+    await (this.prisma as any).subAdminPermission.deleteMany({ where: { userId } });
     if ((user.role as string) === 'SUB_ADMIN') {
       await this.prisma.$executeRaw(
         Prisma.sql`UPDATE users SET role = 'USER'::"UserRole" WHERE id = ${userId}`

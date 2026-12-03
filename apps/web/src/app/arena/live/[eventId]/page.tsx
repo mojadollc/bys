@@ -261,35 +261,104 @@ function Confetti() {
   );
 }
 
+// ── Ordinal helper ────────────────────────────────────────────────────────────
+
+function ordinal(n: number) {
+  const s = ['th','st','nd','rd'];
+  const v = n % 100;
+  return n + (s[(v - 20) % 10] ?? s[v] ?? s[0]);
+}
+
 // ── Waiting For Pick Card ─────────────────────────────────────────────────────
 
-function WaitingForPickCard() {
+function WaitingForPickCard({ status }: { status: 'scrambled' | 'starting'; prizeLabel?: string; prizeOrdinal?: number }) {
   const [blink, setBlink] = useState(true);
   useEffect(() => {
     const id = setInterval(() => setBlink((b) => !b), 700);
     return () => clearInterval(id);
   }, []);
+
+  const isStarting = status === 'starting';
+
   return (
     <div className="relative mx-auto max-w-sm">
       <div className={`absolute inset-0 rounded-3xl blur-2xl transition-all duration-700 ${
-        blink ? 'bg-brand-500/30 scale-105' : 'bg-brand-500/10 scale-100'
+        blink
+          ? (isStarting ? 'bg-indigo-500/30 scale-105' : 'bg-brand-500/30 scale-105')
+          : (isStarting ? 'bg-indigo-500/10 scale-100' : 'bg-brand-500/10 scale-100')
       }`} />
       <div className={`relative border-2 rounded-3xl px-10 py-8 flex flex-col items-center gap-4 text-center transition-all duration-700 ${
         blink
-          ? 'bg-dark-800 border-brand-400/80 shadow-2xl shadow-brand-500/30'
-          : 'bg-dark-800 border-brand-500/30 shadow-lg shadow-brand-500/10'
+          ? (isStarting
+              ? 'bg-dark-800 border-indigo-400/80 shadow-2xl shadow-indigo-500/30'
+              : 'bg-dark-800 border-brand-400/80 shadow-2xl shadow-brand-500/30')
+          : (isStarting
+              ? 'bg-dark-800 border-indigo-500/30 shadow-lg shadow-indigo-500/10'
+              : 'bg-dark-800 border-brand-500/30 shadow-lg shadow-brand-500/10')
       }`}>
-        <div className={`text-6xl transition-all duration-700 ${blink ? 'scale-110' : 'scale-100'}`}>🎲</div>
+        <div className={`text-6xl transition-all duration-700 ${blink ? 'scale-110' : 'scale-100'}`}>
+          {isStarting ? '⏳' : '🎲'}
+        </div>
         <div className="space-y-1">
           <p className={`font-black text-xl uppercase tracking-wide transition-all duration-700 ${
-            blink ? 'text-brand-300' : 'text-brand-500'
-          }`}>Tickets Shuffled!</p>
-          <p className="text-dark-300 text-sm">Waiting for host to pick a winner…</p>
+            blink
+              ? (isStarting ? 'text-indigo-300' : 'text-brand-300')
+              : (isStarting ? 'text-indigo-500' : 'text-brand-500')
+          }`}>
+            {isStarting ? 'Get Ready!' : 'Tickets Shuffled!'}
+          </p>
+          <p className="text-dark-300 text-sm">
+            {isStarting
+              ? 'Waiting for host to scramble the tickets'
+              : 'Waiting for host to pick a winner…'}
+          </p>
         </div>
         <div className="flex gap-2">
           {[0,1,2,3,4].map((i) => (
-            <div key={i} className="w-2.5 h-2.5 rounded-full bg-brand-500 animate-pulse"
+            <div key={i}
+              className={`w-2.5 h-2.5 rounded-full animate-pulse ${
+                isStarting ? 'bg-indigo-500' : 'bg-brand-500'
+              }`}
               style={{ animationDelay: `${i * 0.2}s` }} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Waiting Between Prizes Card ───────────────────────────────────────────────
+
+function WaitingNextPrizeCard({ nextPrizeLabel, nextPrizeNumber }: { nextPrizeLabel: string; nextPrizeNumber: number }) {
+  const [blink, setBlink] = useState(true);
+  useEffect(() => {
+    const id = setInterval(() => setBlink((b) => !b), 900);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <div className="relative mx-auto max-w-sm">
+      <div className={`absolute inset-0 rounded-3xl blur-2xl transition-all duration-700 ${
+        blink ? 'bg-violet-500/25 scale-105' : 'bg-violet-500/8 scale-100'
+      }`} />
+      <div className={`relative border-2 rounded-3xl px-10 py-8 flex flex-col items-center gap-4 text-center transition-all duration-700 ${
+        blink
+          ? 'bg-dark-800 border-violet-400/70 shadow-2xl shadow-violet-500/25'
+          : 'bg-dark-800 border-violet-500/25 shadow-lg shadow-violet-500/8'
+      }`}>
+        <div className={`text-6xl transition-all duration-700 ${blink ? 'scale-110' : 'scale-100'}`}>🏅</div>
+        <div className="space-y-2">
+          <p className={`font-black text-xl uppercase tracking-wide transition-all duration-700 ${
+            blink ? 'text-violet-300' : 'text-violet-500'
+          }`}>Up Next</p>
+          <p className="text-white font-bold text-base">{nextPrizeLabel}</p>
+          <p className="text-dark-300 text-sm">
+            Waiting for host to start the {ordinal(nextPrizeNumber)} prize
+          </p>
+        </div>
+        <div className="flex gap-2">
+          {[0,1,2,3,4].map((i) => (
+            <div key={i} className="w-2.5 h-2.5 rounded-full bg-violet-500 animate-pulse"
+              style={{ animationDelay: `${i * 0.25}s` }} />
           ))}
         </div>
       </div>
@@ -458,6 +527,23 @@ export default function LiveDrawPage() {
   const isAllDone = state.status === 'COMPLETED' ||
     (state.prizes.length > 0 && allRevealed.length === state.prizes.length);
 
+  // Detect whether the current scrambleStartedAt belongs to the active prize.
+  // It does NOT if the last reveal happened AFTER scrambleStartedAt.
+  const lastRevealedAt = allRevealed.length > 0
+    ? Math.max(...state.picks.filter((p) => p.isRevealed && p.revealedAt).map((p) => new Date(p.revealedAt!).getTime()))
+    : 0;
+  const scrambleBelongsToCurrentPrize = state.scrambleStartedAt
+    ? new Date(state.scrambleStartedAt).getTime() > lastRevealedAt
+    : false;
+
+  // Between prizes: prev prize revealed, scramble not yet started for next prize
+  const isBetweenPrizes = state.status === 'LIVE'
+    && !activePick
+    && activePrizeIdx > 0
+    && !scrambleBelongsToCurrentPrize
+    && !justRevealedPick;
+
+
   return (
     <div className="min-h-screen bg-dark-900 flex flex-col lg:flex-row relative overflow-hidden">
       {showConfetti && <Confetti />}
@@ -530,11 +616,23 @@ export default function LiveDrawPage() {
           </div>
         )}
 
+        {/* ── LIVE: Between prizes — waiting for host to start next prize ── */}
+        {isBetweenPrizes && (
+          <div className="w-full max-w-lg text-center space-y-6">
+            <WaitingNextPrizeCard
+              nextPrizeLabel={state.prizes[activePrizeIdx]?.label ?? `Prize ${activePrizeIdx + 1}`}
+              nextPrizeNumber={activePrizeIdx + 1}
+            />
+            <ScrambleGrid ticketCount={totalTickets} running={false} slowdown={0} />
+            {allRevealed.length > 0 && <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} />}
+          </div>
+        )}
+
         {/* ── LIVE: Scramble done, waiting for admin to pick ── */}
-        {state.status === 'LIVE' && !scrambleActive && !activePick && activePrizeIdx >= 0 && (
+        {state.status === 'LIVE' && !scrambleActive && !activePick && activePrizeIdx >= 0 && scrambleBelongsToCurrentPrize && !isBetweenPrizes && (
           <div className="w-full max-w-lg text-center space-y-6">
             <p className="text-brand-400 font-bold text-lg uppercase tracking-widest">{currentPrize?.label}</p>
-            <WaitingForPickCard />
+            <WaitingForPickCard status="scrambled" />
             <ScrambleGrid ticketCount={totalTickets} running={false} slowdown={0} />
             {allRevealed.length > 0 && <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} />}
           </div>
@@ -604,12 +702,12 @@ export default function LiveDrawPage() {
         )}
 
         {/* Waiting for first action after going live */}
-        {state.status === 'LIVE' && !scrambleActive && activePrizeIdx === 0 && !activePick && !state.scrambleStartedAt && (
-          <div className="text-center space-y-3">
+        {state.status === 'LIVE' && !scrambleActive && activePrizeIdx === 0 && !activePick && !scrambleBelongsToCurrentPrize && (
+          <div className="w-full max-w-lg text-center space-y-6">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-red-500/10 border border-red-500/30 text-red-400 text-sm font-semibold">
               <Radio className="w-4 h-4 animate-pulse" /> Draw is LIVE
             </div>
-            <p className="text-dark-200">Waiting for host to start the scramble…</p>
+            <WaitingForPickCard status="starting" />
           </div>
         )}
       </div>

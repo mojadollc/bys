@@ -63,7 +63,7 @@ const TRUST_PILLARS = [
     desc: 'Prize vehicles are purchased and held before any raffle goes live. Slot revenue is kept in a dedicated account. You can request proof of vehicle ownership at any time.',
     points: [
       'Vehicle purchased before raffle opens',
-      'LTO registration verified pre-launch',
+      'Vehicle registration verified pre-launch',
       'Segregated slot revenue account',
       'Annual financial audit',
       'Proof of ownership available on request',
@@ -77,7 +77,7 @@ const TRUST_PILLARS = [
       '100% winner guarantee per raffle',
       'Full refund if raffle is cancelled',
       'Prize vehicle delivered within 30 days',
-      'LTO transfer handled by BYS',
+      'Vehicle transfer handled by BYS',
       'First-year insurance included',
     ],
   },
@@ -89,7 +89,7 @@ const HOW_DRAW_WORKS = [
   { step: '03', title: 'Pre-Draw Snapshot', desc: 'Before the draw, we publish a SHA-256 hash of the full ticket pool. This proves the list cannot be changed after publication.' },
   { step: '04', title: 'Live Draw', desc: 'Draw is conducted live on Facebook & YouTube with an independent witness. One ticket is selected at random from the verified pool.' },
   { step: '05', title: 'Winner Verified', desc: 'Winner is contacted within 1 hour. Identity verified. Claim submitted and reviewed within 7 days.' },
-  { step: '06', title: 'Prize Delivered', desc: 'Vehicle transferred to winner\'s name via LTO. Delivered to winner\'s address within 30 days of claim approval.' },
+  { step: '06', title: 'Prize Delivered', desc: 'Vehicle transferred to winner\'s name and delivered to their address within 30 days of claim approval.' },
 ];
 
 const PAYMENT_METHODS = [

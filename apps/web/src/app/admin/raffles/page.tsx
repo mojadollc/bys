@@ -98,7 +98,7 @@ const DEFAULT_MECHANICS: Mechanic[] = [
   { step: '03', title: 'Pre-Draw Snapshot', description: 'Before the draw, a SHA-256 hash of the full ticket pool is published publicly.' },
   { step: '04', title: 'Live Draw', description: 'The draw is conducted live on Facebook & YouTube with an independent witness present.' },
   { step: '05', title: 'Winner Announced', description: 'One ticket is selected at random. The winner is contacted within 1 hour.' },
-  { step: '06', title: 'Prize Delivered', description: 'Vehicle transferred to the winner\'s name via LTO within 30 days of claim approval.' },
+  { step: '06', title: 'Prize Delivered', description: 'Vehicle transferred to the winner\'s name and delivered within 30 days of claim approval.' },
 ];
 
 const EMPTY_FORM = {

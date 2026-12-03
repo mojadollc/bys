@@ -271,7 +271,7 @@ export default async function HomePage() {
               { n: '01', title: 'Choose a Raffle',     desc: 'Browse active raffles and pick the prize vehicle you want to win.',        icon: '🎯' },
               { n: '02', title: 'Pick Your Slot',      desc: 'Select an available slot number from the grid — yours instantly.',          icon: '🎟️' },
               { n: '03', title: 'Watch the Live Draw', desc: 'Draw day is streamed live on Facebook & YouTube. Every slot is entered.',   icon: '📺' },
-              { n: '04', title: 'Collect Your Prize',  desc: 'Win and we handle LTO transfer and deliver your vehicle to your door.',     icon: '🏆' },
+              { n: '04', title: 'Collect Your Prize',  desc: 'Win and we arrange full delivery of your vehicle to your door, anywhere in the Philippines.',     icon: '🏆' },
             ].map(({ n, title, desc, icon }) => (
               <div key={n} className="relative bg-dark-900 border border-dark-500 rounded-2xl p-6 hover:border-brand-500/30 transition-all group">
                 <div className="absolute top-4 right-4 text-dark-700 font-black text-5xl leading-none select-none group-hover:text-dark-600 transition-colors">{n}</div>

@@ -25,8 +25,8 @@ export default async function HomePage() {
   const { raffles, vehicles } = await getData();
   const activeRaffles = raffles.filter((r) => r.status === 'ACTIVE');
   const heroRaffle    = activeRaffles[0] ?? null;
-  const heroVehicle   = heroRaffle ? vehicles.find((v) => v.raffleId === heroRaffle.id) ?? vehicles[0] : vehicles[0];
-  const heroImage     = heroRaffle?.imageUrl || heroVehicle?.imageUrls?.[0] || 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=1400&q=80';
+  const heroVehicle   = heroRaffle ? vehicles.find((v) => v.raffleId === heroRaffle.id) ?? null : vehicles[0] ?? null;
+  const heroImage     = heroRaffle?.imageUrl || heroVehicle?.imageUrls?.[0] || vehicles[0]?.imageUrls?.[0] || 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=1400&q=80';
   const ticketPrice   = heroRaffle ? Number(heroRaffle.ticketPrice) : null;
   const raffleHref    = heroRaffle ? `/raffles/${heroRaffle.id}` : '/raffles';
 
@@ -37,7 +37,7 @@ export default async function HomePage() {
         <div className="absolute inset-0">
           <Image
             src={heroImage}
-            alt={heroVehicle ? `${heroVehicle.year} ${heroVehicle.make} ${heroVehicle.model}` : 'Prize Vehicle'}
+            alt={heroVehicle ? `${heroVehicle.year} ${heroVehicle.make} ${heroVehicle.model}` : heroRaffle?.title ?? 'Prize Vehicle'}
             fill className="object-cover object-center" priority unoptimized
           />
           <div className="absolute inset-0 bg-gradient-to-t from-dark-900 via-dark-900/70 to-dark-900/30" />
@@ -74,12 +74,16 @@ export default async function HomePage() {
             </div>
 
             <h1 className="text-6xl sm:text-7xl font-black text-white leading-[0.95] mb-4 tracking-tight">
-              {heroVehicle ? (
-                <>
-                  {heroVehicle.year}{' '}
-                  {heroVehicle.make}{' '}
-                  <span className="gradient-text">{heroVehicle.model}</span>
-                </>
+              {heroRaffle ? (
+                heroVehicle ? (
+                  <>
+                    {heroVehicle.year}{' '}
+                    {heroVehicle.make}{' '}
+                    <span className="gradient-text">{heroVehicle.model}</span>
+                  </>
+                ) : (
+                  <span className="gradient-text">{heroRaffle.title}</span>
+                )
               ) : (
                 <>Win Your <span className="gradient-text">Dream Car</span></>
               )}

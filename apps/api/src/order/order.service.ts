@@ -68,7 +68,13 @@ export class OrderService {
     const existingId = await this.redis.client.get(idempKey);
     if (existingId) {
       const order = await this.prisma.order.findUnique({ where: { id: existingId }, include: { paymentAttempts: true } });
-      if (order) return this.buildResponse([order]);
+      if (order) {
+        if (order.status === 'PAID') return this.buildResponse([order]);
+        if (order.status === 'PENDING') {
+          // Re-issue payment URL for this pending order
+          return this.reissuePaymentUrl([order], [], userId, dto.idempotencyKey);
+        }
+      }
     }
 
     const raffle = await this.prisma.raffle.findUnique({
@@ -103,9 +109,18 @@ export class OrderService {
     const alreadyOrdered = new Set(existingOrders.map((o) => o.slotNumber));
     const newSlots = slotNumbers.filter((s) => !alreadyOrdered.has(s));
 
-    // If all slots already ordered, return existing
+    // If all slots already have PAID orders, return success (already paid)
+    const paidOrders    = existingOrders.filter((o) => o.status === 'PAID');
+    const pendingOrders = existingOrders.filter((o) => o.status === 'PENDING');
+
     if (!newSlots.length) {
-      return this.buildResponse(existingOrders);
+      // All slots already ordered
+      if (paidOrders.length === existingOrders.length) {
+        // All paid — return success with no paymentUrl
+        return this.buildResponse(existingOrders);
+      }
+      // Some/all still PENDING — re-issue payment URL for the pending ones
+      return this.reissuePaymentUrl(pendingOrders, paidOrders, userId, dto.idempotencyKey);
     }
 
     const { feePercent, feeFixedCents } = this.getFeeValues();
@@ -205,6 +220,44 @@ export class OrderService {
     });
 
     return { ...this.buildResponse(finalOrders, subtotalCents, discountCents, feeCents, grandTotal), paymentUrl: redirectUrl };
+  }
+
+  private async reissuePaymentUrl(
+    pendingOrders: Array<{ id: string; amountCents: number; feeCents: number | null; slotNumber: number; userId: string; idempotencyKey: string | null; [key: string]: unknown }>,
+    paidOrders: Array<{ id: string; amountCents: number; feeCents: number | null; slotNumber: number; [key: string]: unknown }>,
+    userId: string,
+    idempotencyKey: string,
+  ) {
+    const allOrders = [...pendingOrders, ...paidOrders];
+    if (!pendingOrders.length) return this.buildResponse(allOrders);
+
+    const grandTotal = pendingOrders.reduce((s, o) => s + o.amountCents + (o.feeCents ?? 0), 0);
+    const orderUser  = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true, name: true } });
+    const combinedId = pendingOrders.map((o) => o.id).join(',');
+
+    const charge = await this.payment.charge(
+      combinedId, grandTotal, 'PHP', idempotencyKey,
+      orderUser?.email ?? '', orderUser?.name ?? '',
+    );
+
+    const redirectUrl = charge.failureReason?.startsWith('REDIRECT:')
+      ? charge.failureReason.slice('REDIRECT:'.length)
+      : null;
+
+    if (charge.status === 'SUCCEEDED') {
+      // Mock provider — confirm immediately
+      for (const order of pendingOrders) {
+        await this.handlePaymentSuccess(order.id, charge.providerRef, order.amountCents + (order.feeCents ?? 0), null);
+      }
+    }
+
+    const finalOrders = await this.prisma.order.findMany({
+      where: { id: { in: allOrders.map((o) => o.id) } },
+      include: { paymentAttempts: true },
+    });
+    const sub   = pendingOrders.reduce((s, o) => s + o.amountCents, 0);
+    const fee   = pendingOrders.reduce((s, o) => s + (o.feeCents ?? 0), 0);
+    return { ...this.buildResponse(finalOrders, sub, 0, fee, grandTotal), paymentUrl: redirectUrl };
   }
 
   private buildResponse(
@@ -360,6 +413,8 @@ export class OrderService {
     if (charge.status === 'SUCCEEDED') {
       // Mock provider — confirm immediately
       await this.handlePaymentSuccess(order.id, charge.providerRef, totalCents, null);
+      const finalOrder = await this.prisma.order.findUnique({ where: { id: orderId }, include: { paymentAttempts: true } });
+      return { paymentUrl: null, order: finalOrder };
     }
 
     return { paymentUrl: redirectUrl };

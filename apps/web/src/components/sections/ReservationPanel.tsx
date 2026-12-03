@@ -124,15 +124,22 @@ export function ReservationPanel({
     setError('');
     setPaying(true);
     try {
-      const idempotencyKey = `${raffleId}-cart-${pendingInCart.slice().sort().join('-')}-${Date.now()}`;
+      // Stable key: same cart always maps to same key so idempotency works correctly.
+      // No Date.now() — that would create a new order on every click.
+      const idempotencyKey = `${raffleId}-${pendingInCart.slice().sort((a,b)=>a-b).join('-')}`;
       const result = await authApi.createOrder(raffleId, pendingInCart, idempotencyKey);
       if (result.paymentUrl) {
         window.location.href = result.paymentUrl;
         return;
       }
-      // Mock/direct success
-      setPaidSlots(result.orders.map((o: { slotNumber: number }) => o.slotNumber));
-      await onConfirmAll();
+      // Only treat null paymentUrl as success when mock provider confirmed the orders
+      const allPaid = result.orders.every((o: { status: string }) => o.status === 'PAID');
+      if (allPaid) {
+        setPaidSlots(result.orders.map((o: { slotNumber: number }) => o.slotNumber));
+        await onConfirmAll();
+      } else {
+        setError('Payment could not be initiated. Please try again or contact support.');
+      }
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Payment failed');
     } finally {

@@ -244,30 +244,11 @@ export class AdminService {
     if (!user) throw new NotFoundException('User not found');
     if (user.id === ctx.adminId) throw new ForbiddenException('Cannot modify your own permissions');
 
-    try {
-      await (this.prisma as any).subAdminPermission.upsert({
-        where:  { userId },
-        create: { userId, permissions, grantedById: ctx.adminId },
-        update: { permissions, grantedById: ctx.adminId },
-      });
-    } catch {
-      // Fallback: raw SQL if Prisma client not yet regenerated
-      const existing = await this.prisma.$queryRaw<Array<{ id: string }>>`
-        SELECT id FROM sub_admin_permissions WHERE "userId" = ${userId} LIMIT 1
-      `;
-      if (existing.length > 0) {
-        await this.prisma.$executeRaw(
-          Prisma.sql`UPDATE sub_admin_permissions
-            SET permissions = ${permissions}::text[], "grantedById" = ${ctx.adminId}, "updatedAt" = NOW()
-            WHERE "userId" = ${userId}`
-        );
-      } else {
-        await this.prisma.$executeRaw(
-          Prisma.sql`INSERT INTO sub_admin_permissions (id, "userId", permissions, "grantedById", "createdAt", "updatedAt")
-            VALUES (gen_random_uuid()::text, ${userId}, ${permissions}::text[], ${ctx.adminId}, NOW(), NOW())`
-        );
-      }
-    }
+    await this.prisma.subAdminPermission.upsert({
+      where:  { userId },
+      create: { userId, permissions, grantedById: ctx.adminId },
+      update: { permissions, grantedById: ctx.adminId },
+    });
 
     const newRole = permissions.length > 0 ? 'SUB_ADMIN' : 'USER';
     if (user.role !== newRole && user.role !== 'ADMIN') {
@@ -284,11 +265,7 @@ export class AdminService {
   async removeSubAdmin(userId: string, ctx: AuditContext) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundException('User not found');
-    try {
-      await (this.prisma as any).subAdminPermission.deleteMany({ where: { userId } });
-    } catch {
-      await this.prisma.$executeRaw`DELETE FROM sub_admin_permissions WHERE "userId" = ${userId}`;
-    }
+    await this.prisma.subAdminPermission.deleteMany({ where: { userId } });
     if ((user.role as string) === 'SUB_ADMIN') {
       await this.prisma.$executeRaw(
         Prisma.sql`UPDATE users SET role = 'USER'::"UserRole" WHERE id = ${userId}`

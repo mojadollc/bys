@@ -7,6 +7,7 @@ import {
   Globe, CreditCard, Gift,
 } from 'lucide-react';
 import { adminApi, type AdminUser, type AdminUserDetail, type IpLocation } from '@/lib/auth/admin-api';
+import { tokenStore, decodeJwt } from '@/lib/auth/tokens';
 import { formatDate } from '@/lib/utils';
 
 function fmt(cents: number) {
@@ -349,12 +350,22 @@ export default function AdminUsersPage() {
   const [error, setError]         = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
+  const myRole = (() => {
+    const token = tokenStore.getAccess();
+    if (!token) return 'USER';
+    const payload = decodeJwt(token);
+    return (payload?.role as string) ?? 'USER';
+  })();
+
   const load = useCallback(async (q?: string) => {
     setLoading(true);
-    try { setUsers(await adminApi.listUsers(q)); }
+    try {
+      const all = await adminApi.listUsers(q);
+      setUsers(myRole === 'ADMIN' ? all : all.filter((u) => u.role !== 'ADMIN'));
+    }
     catch { setError('Failed to load users'); }
     finally { setLoading(false); }
-  }, []);
+  }, [myRole]);
 
   useEffect(() => { load(); }, [load]);
 

@@ -92,7 +92,7 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
 
   const ev = event as unknown as {
     raffle?: { prizes?: Array<{ label: string }> };
-    liveDrawPicks?: Array<{ prizeIndex: number; isRevealed: boolean; revealedAt?: string }>;
+    liveDrawPicks?: Array<{ prizeIndex: number; isRevealed: boolean; ticketNumber?: number | null; revealedAt?: string }>;
     scrambleStartedAt?: string;
     scrambleDurationSec?: number;
   };

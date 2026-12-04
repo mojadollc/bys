@@ -1,11 +1,12 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import {
-  Ticket, LayoutDashboard, LogOut, User, ChevronDown,
-  Home, Car, Tv2, Megaphone, CalendarDays, ShieldCheck, Settings,
+  LayoutDashboard, LogOut, User, ChevronDown,
+  Home, Car, Tv2, Megaphone, CalendarDays, ShieldCheck, Settings, Ticket,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 
@@ -57,19 +58,32 @@ export function Navbar() {
     >
       <div className="container-bys h-full flex items-center justify-between">
 
-        {/* Logo */}
-        <Link href="/" className="flex items-center gap-3 group">
-          <div className="w-10 h-10 rounded-xl bg-brand-gradient flex items-center justify-center shadow-brand group-hover:scale-105 transition-transform flex-shrink-0">
-            <Ticket className="w-5 h-5 text-white" />
+        {/* Logo — full wordmark on desktop, icon only on mobile */}
+        <Link href="/" className="flex items-center gap-2.5 group flex-shrink-0">
+          {/* Icon mark */}
+          <div className="relative w-9 h-9 flex-shrink-0 group-hover:scale-105 transition-transform">
+            <Image
+              src="/icons/logo-icon.png"
+              alt="MyLuckyWheels icon"
+              fill
+              className="object-contain"
+              priority
+            />
           </div>
-          <div className="flex flex-col leading-none gap-0.5">
-            <span className="text-[22px] font-black text-slate-900 tracking-tight">
-              BYS<span className="text-brand-500">.</span>
-            </span>
-            <span className="text-[9px] text-slate-400 tracking-[0.2em] uppercase font-medium hidden sm:block">
-              Build Your Success
-            </span>
+          {/* Full wordmark — hidden on very small screens */}
+          <div className="hidden sm:block relative h-8 w-44">
+            <Image
+              src="/logo.png"
+              alt="MyLuckyWheels"
+              fill
+              className="object-contain object-left"
+              priority
+            />
           </div>
+          {/* Fallback text brand on xs screens where wordmark is hidden */}
+          <span className="sm:hidden text-base font-black text-slate-900 tracking-tight">
+            MyLucky<span className="text-brand-500">Wheels</span>
+          </span>
         </Link>
 
         {/* Desktop nav links */}
@@ -137,7 +151,7 @@ export function Navbar() {
           )}
         </div>
 
-        {/* Mobile: show user avatar or sign-in pill — no hamburger */}
+        {/* Mobile right — avatar or sign-in */}
         <div className="md:hidden flex items-center">
           {user ? (
             <Link href="/dashboard/profile"

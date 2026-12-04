@@ -6,12 +6,12 @@ import { RootShell } from '@/components/layout/RootShell';
 import { ChristmasOverlay } from '@/components/ui/ChristmasOverlay';
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') ?? 'https://bys.beegoo.app'),
-  title: { default: 'BYS — Win Your Dream Car', template: '%s | BYS Raffle' },
-  description: "Build Your Success. The Philippines' most trusted vehicle raffle platform. Licensed, transparent, and fair.",
-  keywords: ['raffle', 'car raffle', 'win a car', 'BYS', 'vehicle raffle', 'Philippines raffle'],
+  metadataBase: new URL(process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') ?? 'https://myluckywheels.com'),
+  title: { default: 'MyLuckyWheels — Win Your Dream Prize', template: '%s | MyLuckyWheels' },
+  description: "MyLuckyWheels.com — The Philippines' most trusted luxury raffle platform. Licensed, transparent, and fair.",
+  keywords: ['raffle', 'lucky wheel', 'win a car', 'MyLuckyWheels', 'prize wheel', 'Philippines raffle'],
   manifest: '/manifest.webmanifest',
-  appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'BYS Raffle' },
+  appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'MyLuckyWheels' },
   formatDetection: { telephone: false },
   other: {
     'mobile-web-app-capable': 'yes',
@@ -19,27 +19,27 @@ export const metadata: Metadata = {
     'apple-mobile-web-app-status-bar-style': 'black-translucent',
   },
   openGraph: {
-    title: 'BYS — Win Your Dream Car',
-    description: 'Enter our luxury vehicle raffles from just $25. Licensed, transparent, and fair.',
+    title: 'MyLuckyWheels — Win Your Dream Prize',
+    description: 'Enter our luxury raffles from just $25. Licensed, transparent, and fair.',
     type: 'website',
-    images: [{ url: '/icons/icon-512.png', width: 512, height: 512, alt: 'BYS Raffle' }],
+    images: [{ url: '/icons/icon-512.png', width: 512, height: 512, alt: 'MyLuckyWheels' }],
   },
   twitter: {
     card: 'summary',
-    title: 'BYS — Win Your Dream Car',
-    description: 'Enter our luxury vehicle raffles from just $25.',
+    title: 'MyLuckyWheels — Win Your Dream Prize',
+    description: 'Enter our luxury raffles from just $25.',
     images: ['/icons/icon-512.png'],
   },
   icons: {
     icon: [
-      { url: '/icons/icon-72.png', sizes: '72x72', type: 'image/png' },
-      { url: '/icons/icon-96.png', sizes: '96x96', type: 'image/png' },
+      { url: '/icons/icon-72.png',  sizes: '72x72',  type: 'image/png' },
+      { url: '/icons/icon-96.png',  sizes: '96x96',  type: 'image/png' },
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
     ],
     apple: [
       { url: '/icons/icon-152.png', sizes: '152x152', type: 'image/png' },
       { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
     ],
-    other: [{ rel: 'mask-icon', url: '/icons/icon.svg', color: '#f97316' }],
   },
 };
 

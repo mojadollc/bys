@@ -1,11 +1,11 @@
 {
-  "name": "BYS — Build Your Success",
-  "short_name": "BYS Raffle",
-  "description": "The world's most trusted luxury vehicle raffle platform. Licensed, audited, and transparent.",
+  "name": "MyLuckyWheels — Win Your Dream Prize",
+  "short_name": "MyLuckyWheels",
+  "description": "MyLuckyWheels.com — The most trusted luxury raffle platform. Licensed, audited, and transparent.",
   "start_url": "/?source=pwa",
   "display": "standalone",
   "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
-  "background_color": "#0a0a0a",
+  "background_color": "#ffffff",
   "theme_color": "#f97316",
   "orientation": "portrait-primary",
   "scope": "/",
@@ -29,14 +29,14 @@
       "sizes": "390x844",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "BYS Raffle — Home"
+      "label": "MyLuckyWheels — Home"
     },
     {
       "src": "/icons/screenshot-desktop.png",
       "sizes": "1280x800",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "BYS Raffle — Dashboard"
+      "label": "MyLuckyWheels — Dashboard"
     }
   ],
   "shortcuts": [
@@ -60,20 +60,13 @@
       "description": "Watch live draws",
       "url": "/arena?source=shortcut",
       "icons": [{ "src": "/icons/icon-96.png", "sizes": "96x96" }]
-    },
-    {
-      "name": "Admin Console",
-      "short_name": "Admin",
-      "description": "Sub-admin dashboard",
-      "url": "/admin?source=shortcut",
-      "icons": [{ "src": "/icons/icon-96.png", "sizes": "96x96" }]
     }
   ],
   "related_applications": [
     {
       "platform": "play",
-      "url": "https://play.google.com/store/apps/details?id=com.bys.raffle",
-      "id": "com.bys.raffle"
+      "url": "https://play.google.com/store/apps/details?id=com.myluckywheels.raffle",
+      "id": "com.myluckywheels.raffle"
     }
   ],
   "prefer_related_applications": false,

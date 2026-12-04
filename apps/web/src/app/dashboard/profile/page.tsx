@@ -1,20 +1,28 @@
 'use client';
 import { useState } from 'react';
-import { CheckCircle2, Save, AlertTriangle, Mail, Phone, ArrowRight } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import {
+  CheckCircle2, Save, AlertTriangle, Mail, Phone, ArrowRight,
+  LogOut, Star, Shield, Edit3, ChevronRight, Bell,
+} from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { authApi } from '@/lib/auth/api';
 import { Button } from '@/components/ui/Button';
+import Link from 'next/link';
 
 export default function ProfilePage() {
-  const { user, refreshUser } = useAuth();
+  const { user, refreshUser, logout } = useAuth();
+  const router = useRouter();
+  const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({
     name:      user?.name      ?? '',
     phone:     user?.phone     ?? '',
     avatarUrl: user?.avatarUrl ?? '',
   });
-  const [loading, setLoading] = useState(false);
-  const [saved, setSaved]     = useState(false);
-  const [error, setError]     = useState('');
+  const [loading,      setLoading]      = useState(false);
+  const [saved,        setSaved]        = useState(false);
+  const [error,        setError]        = useState('');
+  const [loggingOut,   setLoggingOut]   = useState(false);
 
   const needsEmailVerification = !user?.isEmailVerified;
   const needsPhone             = !user?.phone?.trim();
@@ -32,6 +40,7 @@ export default function ProfilePage() {
       await authApi.updateProfile({ name: form.name, phone: form.phone || undefined, avatarUrl: form.avatarUrl || undefined });
       await refreshUser();
       setSaved(true);
+      setEditing(false);
       setTimeout(() => setSaved(false), 3000);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Update failed');
@@ -40,124 +49,175 @@ export default function ProfilePage() {
     }
   }
 
+  async function handleLogout() {
+    setLoggingOut(true);
+    await logout();
+    router.replace('/');
+  }
+
+  const initials = user?.name?.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase() ?? '?';
+
   return (
-    <div className="space-y-8 max-w-xl">
-      <div>
-        <h1 className="text-3xl font-black text-white mb-1">Profile Settings</h1>
-        <p className="text-dark-100">Update your personal information.</p>
+    <div className="space-y-4 max-w-xl pb-4">
+
+      {/* ── Hero card ── */}
+      <div className="relative rounded-2xl overflow-hidden bg-gradient-to-br from-brand-600 via-brand-500 to-orange-400 p-6">
+        <div className="flex items-center gap-4">
+          {/* Avatar */}
+          <div className="w-20 h-20 rounded-2xl bg-white/20 backdrop-blur-sm border-2 border-white/30 flex items-center justify-center text-white font-black text-3xl flex-shrink-0 shadow-lg">
+            {user?.avatarUrl
+              ? <img src={user.avatarUrl} alt={user.name} className="w-full h-full object-cover rounded-2xl" />
+              : initials}
+          </div>
+          {/* Info */}
+          <div className="flex-1 min-w-0">
+            <h1 className="text-white font-black text-xl leading-tight truncate">{user?.name}</h1>
+            <p className="text-white/70 text-sm truncate">{user?.email}</p>
+            <div className="flex items-center gap-2 mt-2 flex-wrap">
+              {user?.isEmailVerified
+                ? <span className="flex items-center gap-1 text-xs bg-white/20 text-white px-2 py-0.5 rounded-full"><CheckCircle2 className="w-3 h-3" /> Verified</span>
+                : <span className="flex items-center gap-1 text-xs bg-red-500/30 text-red-100 px-2 py-0.5 rounded-full"><AlertTriangle className="w-3 h-3" /> Unverified</span>}
+              <span className="flex items-center gap-1 text-xs bg-white/20 text-white px-2 py-0.5 rounded-full">
+                <Star className="w-3 h-3" /> {user?.rewardPoints ?? 0} pts
+              </span>
+            </div>
+          </div>
+          {/* Edit toggle */}
+          <button
+            onClick={() => setEditing((v) => !v)}
+            className="flex-shrink-0 w-9 h-9 rounded-xl bg-white/20 hover:bg-white/30 flex items-center justify-center text-white transition-colors"
+          >
+            <Edit3 className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
-      {/* Verification status banner */}
+      {/* ── Action required banner ── */}
       {isIncomplete && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 space-y-3">
-          <div className="flex items-start gap-2">
-            <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
-            <div>
-              <p className="text-amber-300 text-sm font-semibold">Action required to purchase tickets</p>
-              <p className="text-amber-400/80 text-xs mt-0.5">Complete the items below before you can buy raffle slots.</p>
-            </div>
+        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4 space-y-3">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0" />
+            <p className="text-amber-300 text-sm font-bold">Action required to buy tickets</p>
           </div>
           <div className="space-y-2">
             {needsEmailVerification && (
-              <div className="flex items-center justify-between bg-dark-800 rounded-lg px-3 py-2">
+              <Link href="/auth/verify-email" className="flex items-center justify-between bg-dark-800 rounded-xl px-3 py-2.5 active:bg-dark-700 transition-colors">
                 <div className="flex items-center gap-2">
                   <Mail className="w-4 h-4 text-red-400" />
-                  <span className="text-white text-xs">Email not verified</span>
+                  <span className="text-white text-sm">Verify your email</span>
                 </div>
-                <a href="/auth/verify-email" className="text-xs font-semibold text-brand-400 hover:text-brand-300 transition-colors">
-                  Verify →
-                </a>
-              </div>
+                <ChevronRight className="w-4 h-4 text-dark-400" />
+              </Link>
             )}
             {needsPhone && (
-              <div className="flex items-center gap-2 bg-dark-800 rounded-lg px-3 py-2">
-                <Phone className="w-4 h-4 text-red-400" />
-                <span className="text-white text-xs">Phone number missing — add it below</span>
-              </div>
+              <Link href="/auth/verify-phone" className="flex items-center justify-between bg-dark-800 rounded-xl px-3 py-2.5 active:bg-dark-700 transition-colors">
+                <div className="flex items-center gap-2">
+                  <Phone className="w-4 h-4 text-red-400" />
+                  <span className="text-white text-sm">Add phone number</span>
+                </div>
+                <ChevronRight className="w-4 h-4 text-dark-400" />
+              </Link>
             )}
           </div>
         </div>
       )}
 
-      {/* Avatar preview */}
-      <div className="flex items-center gap-4">
-        <div className="w-16 h-16 rounded-full bg-brand-gradient flex items-center justify-center text-white font-bold text-2xl flex-shrink-0">
-          {user?.name?.charAt(0).toUpperCase() ?? '?'}
+      {/* ── Quick links ── */}
+      {!editing && (
+        <div className="card divide-y divide-dark-700">
+          <Link href="/dashboard/notifications" className="flex items-center gap-3 px-4 py-3.5 active:bg-dark-700 transition-colors">
+            <div className="w-9 h-9 rounded-xl bg-brand-500/10 flex items-center justify-center flex-shrink-0">
+              <Bell className="w-4 h-4 text-brand-400" />
+            </div>
+            <span className="flex-1 text-white text-sm font-medium">Notifications</span>
+            <ChevronRight className="w-4 h-4 text-dark-400" />
+          </Link>
+          <Link href="/dashboard/tickets" className="flex items-center gap-3 px-4 py-3.5 active:bg-dark-700 transition-colors">
+            <div className="w-9 h-9 rounded-xl bg-purple-500/10 flex items-center justify-center flex-shrink-0">
+              <Shield className="w-4 h-4 text-purple-400" />
+            </div>
+            <span className="flex-1 text-white text-sm font-medium">My Tickets</span>
+            <ChevronRight className="w-4 h-4 text-dark-400" />
+          </Link>
         </div>
-        <div>
-          <p className="text-white font-semibold">{user?.name}</p>
-          <p className="text-dark-200 text-sm">{user?.email}</p>
-          <div className="flex items-center gap-1.5 mt-0.5">
-            {user?.isEmailVerified
-              ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-              : <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />}
-            <span className={`text-xs ${user?.isEmailVerified ? 'text-emerald-400' : 'text-amber-400'}`}>
-              {user?.isEmailVerified ? 'Email verified' : 'Email not verified'}
-            </span>
-          </div>
-          <p className="text-brand-400 text-xs mt-0.5">{user?.rewardPoints} reward points</p>
-        </div>
-      </div>
+      )}
 
+      {/* ── Feedback ── */}
       {error && <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm">{error}</div>}
       {saved && (
         <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-sm flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4" /> Profile updated successfully!
+          <CheckCircle2 className="w-4 h-4" /> Profile updated!
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="card p-6 space-y-5">
-        <div>
-          <label className="block text-dark-100 text-sm mb-1.5">Full Name</label>
-          <input type="text" required value={form.name} onChange={set('name')} className="input" />
-        </div>
-        <div>
-          <label className="block text-dark-100 text-sm mb-1.5">Email Address</label>
-          <div className="relative">
-            <input type="email" value={user?.email ?? ''} disabled className="input opacity-50 cursor-not-allowed" />
-            {user?.isEmailVerified && (
-              <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-400" />
+      {/* ── Edit form ── */}
+      {editing && (
+        <form onSubmit={handleSubmit} className="card p-5 space-y-4">
+          <h2 className="text-white font-bold text-base">Edit Profile</h2>
+
+          <div>
+            <label className="block text-dark-100 text-sm mb-1.5">Full Name</label>
+            <input type="text" required value={form.name} onChange={set('name')} className="input" />
+          </div>
+
+          <div>
+            <label className="block text-dark-100 text-sm mb-1.5">Email Address</label>
+            <div className="relative">
+              <input type="email" value={user?.email ?? ''} disabled className="input opacity-50 cursor-not-allowed" />
+              {user?.isEmailVerified && <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-400" />}
+            </div>
+            {!user?.isEmailVerified && (
+              <p className="text-amber-400 text-xs mt-1 flex items-center gap-1">
+                <AlertTriangle className="w-3 h-3" />
+                Not verified — <a href="/auth/verify-email" className="underline">verify now</a>
+              </p>
             )}
           </div>
-          {!user?.isEmailVerified && (
-            <p className="text-amber-400 text-xs mt-1 flex items-center gap-1">
-              <AlertTriangle className="w-3 h-3" />
-              Not verified —{' '}
-              <a href="/auth/verify-email" className="underline hover:text-amber-300">verify your email</a>
-            </p>
-          )}
-        </div>
-        <div>
-          <label className="block text-dark-100 text-sm mb-1.5">
-            Phone Number <span className="text-red-400 text-xs font-semibold">* required to purchase tickets</span>
-          </label>
-          {user?.phone ? (
-            <div className="relative">
-              <input type="tel" value={form.phone} onChange={set('phone')} className="input w-full" />
-              <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-400" />
-            </div>
-          ) : (
-            <a
-              href="/auth/verify-phone"
-              className="flex items-center gap-3 w-full rounded-xl border border-amber-500/40 bg-amber-500/5 px-4 py-3 hover:border-amber-500/70 transition-colors"
-            >
-              <Phone className="w-4 h-4 text-amber-400 flex-shrink-0" />
-              <span className="flex-1 text-amber-300 text-sm">Verify phone number via OTP</span>
-              <ArrowRight className="w-4 h-4 text-amber-400" />
-            </a>
-          )}
-          {needsPhone && (
-            <p className="text-amber-400 text-xs mt-1">Add your phone number to unlock ticket purchases.</p>
-          )}
-        </div>
-        <div>
-          <label className="block text-dark-100 text-sm mb-1.5">Avatar URL <span className="text-dark-300">(optional)</span></label>
-          <input type="url" value={form.avatarUrl} onChange={set('avatarUrl')} placeholder="https://example.com/avatar.jpg" className="input" />
-        </div>
-        <Button type="submit" loading={loading} className="w-full">
-          <Save className="w-4 h-4" /> Save Changes
-        </Button>
-      </form>
+
+          <div>
+            <label className="block text-dark-100 text-sm mb-1.5">
+              Phone <span className="text-red-400 text-xs">* required for tickets</span>
+            </label>
+            {user?.phone ? (
+              <div className="relative">
+                <input type="tel" value={form.phone} onChange={set('phone')} className="input w-full" />
+                <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-400" />
+              </div>
+            ) : (
+              <a href="/auth/verify-phone" className="flex items-center gap-3 w-full rounded-xl border border-amber-500/40 bg-amber-500/5 px-4 py-3">
+                <Phone className="w-4 h-4 text-amber-400 flex-shrink-0" />
+                <span className="flex-1 text-amber-300 text-sm">Verify via OTP</span>
+                <ArrowRight className="w-4 h-4 text-amber-400" />
+              </a>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-dark-100 text-sm mb-1.5">Avatar URL <span className="text-dark-300">(optional)</span></label>
+            <input type="url" value={form.avatarUrl} onChange={set('avatarUrl')} placeholder="https://…" className="input" />
+          </div>
+
+          <div className="flex gap-3 pt-1">
+            <button type="button" onClick={() => setEditing(false)} className="flex-1 py-3 rounded-xl border border-dark-500 text-dark-200 text-sm font-semibold">
+              Cancel
+            </button>
+            <Button type="submit" loading={loading} className="flex-1">
+              <Save className="w-4 h-4" /> Save
+            </Button>
+          </div>
+        </form>
+      )}
+
+      {/* ── Logout ── */}
+      <button
+        onClick={handleLogout}
+        disabled={loggingOut}
+        className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl border border-red-500/30 bg-red-500/5 text-red-400 font-bold text-sm active:bg-red-500/10 transition-colors disabled:opacity-60"
+      >
+        <LogOut className="w-4 h-4" />
+        {loggingOut ? 'Signing out…' : 'Sign Out'}
+      </button>
+
     </div>
   );
 }

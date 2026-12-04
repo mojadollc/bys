@@ -105,30 +105,6 @@ export class AdminController {
     return this.admin.removeSubAdmin(userId, auditCtx(u, req));
   }
 
-  /**
-   * GET /admin/sub-admins/me
-   * Accessible by any authenticated user (ADMIN or SUB_ADMIN).
-   * Returns the caller's own sub-admin permission record so the frontend
-   * can filter the sidebar without needing full ADMIN access.
-   */
-  @Get('sub-admins/me')
-  @UseGuards(AuthGuard('jwt'))
-  async getMySubAdminPerms(@CurrentUser() u: { id: string; role: string }) {
-    if (u.role === 'ADMIN') return { permissions: null }; // ADMIN has all perms
-    try {
-      const record = await (this.admin.prisma as any).subAdminPermission.findUnique({
-        where: { userId: u.id },
-        select: { permissions: true },
-      });
-      return { permissions: record?.permissions ?? [] };
-    } catch {
-      const rows = await this.admin.prisma.$queryRaw<Array<{ permissions: string[] }>>`
-        SELECT permissions FROM sub_admin_permissions WHERE "userId" = ${u.id} LIMIT 1
-      `;
-      return { permissions: rows[0]?.permissions ?? [] };
-    }
-  }
-
   // ── Env vars ──────────────────────────────────────────────────────────────────
   @Get('env')
   getEnv() {
@@ -361,5 +337,35 @@ export class AdminController {
   }
   @Delete('winner-stories/:id') removeWinnerStory(@Param('id') id: string, @CurrentUser() u: { id: string }, @Req() req: Request) {
     return this.winnerStories.remove(id, auditCtx(u, req));
+  }
+}
+
+/**
+ * Separate controller with NO class-level AdminGuard.
+ * GET /admin/sub-admins/me must be reachable by SUB_ADMIN users so the
+ * layout can load their own permissions without hitting the ADMIN-only guard.
+ */
+@ApiTags('admin')
+@ApiBearerAuth()
+@Controller('admin/sub-admins')
+export class SubAdminMeController {
+  constructor(private admin: AdminService) {}
+
+  @Get('me')
+  @UseGuards(AuthGuard('jwt'))
+  async getMySubAdminPerms(@CurrentUser() u: { id: string; role: string }) {
+    if (u.role === 'ADMIN') return { permissions: null };
+    try {
+      const record = await (this.admin.prisma as any).subAdminPermission.findUnique({
+        where: { userId: u.id },
+        select: { permissions: true },
+      });
+      return { permissions: record?.permissions ?? [] };
+    } catch {
+      const rows = await this.admin.prisma.$queryRaw<Array<{ permissions: string[] }>>`
+        SELECT permissions FROM sub_admin_permissions WHERE "userId" = ${u.id} LIMIT 1
+      `;
+      return { permissions: rows[0]?.permissions ?? [] };
+    }
   }
 }

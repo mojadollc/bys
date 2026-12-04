@@ -99,12 +99,12 @@ function padTicket(n: number, max: number) {
   return String(n).padStart(digits, '0');
 }
 
-// Segment colors — alternating dark palette
+// Segment colors — vibrant casino palette (8 colors, repeated x2)
 const SEG_COLORS = [
-  '#1e1b4b', '#312e81', '#1e1b4b', '#312e81',
-  '#1a1a2e', '#16213e', '#1a1a2e', '#16213e',
-  '#1e1b4b', '#312e81', '#1e1b4b', '#312e81',
-  '#1a1a2e', '#16213e', '#1a1a2e', '#16213e',
+  '#b91c1c', '#f97316', '#b91c1c', '#f97316',
+  '#dc2626', '#ea580c', '#dc2626', '#ea580c',
+  '#b91c1c', '#f97316', '#b91c1c', '#f97316',
+  '#dc2626', '#ea580c', '#dc2626', '#ea580c',
 ];
 
 function buildWheelNums(max: number): number[] {
@@ -217,8 +217,13 @@ function RouletteWheel({
         >
           <defs>
             <radialGradient id="hubGrad" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#6366f1" />
-              <stop offset="100%" stopColor="#312e81" />
+              <stop offset="0%" stopColor="#fbbf24" />
+              <stop offset="60%" stopColor="#f59e0b" />
+              <stop offset="100%" stopColor="#92400e" />
+            </radialGradient>
+            <radialGradient id="rimGrad" cx="50%" cy="50%" r="50%">
+              <stop offset="85%" stopColor="transparent" />
+              <stop offset="100%" stopColor="#fbbf24" stopOpacity="0.4" />
             </radialGradient>
             <filter id="segGlow">
               <feGaussianBlur stdDeviation="2" result="blur" />
@@ -245,16 +250,16 @@ function RouletteWheel({
                 <path
                   d={`M ${CX} ${CY} L ${x1} ${y1} A ${R} ${R} 0 0 1 ${x2} ${y2} Z`}
                   fill={SEG_COLORS[i]}
-                  stroke="#0f0f1a"
+                  stroke="#1a0a00"
                   strokeWidth="1.5"
                 />
-                {/* Accent arc on outer edge */}
+                {/* Gold accent arc on outer edge */}
                 <path
                   d={`M ${x1} ${y1} A ${R} ${R} 0 0 1 ${x2} ${y2}`}
                   fill="none"
-                  stroke={isEven ? '#6366f1' : '#4f46e5'}
-                  strokeWidth="2"
-                  opacity="0.6"
+                  stroke={isEven ? '#fbbf24' : '#f59e0b'}
+                  strokeWidth="2.5"
+                  opacity="0.85"
                 />
                 <text
                   x={tx}
@@ -264,7 +269,7 @@ function RouletteWheel({
                   fontSize="11"
                   fontFamily="monospace"
                   fontWeight="bold"
-                  fill={isEven ? '#a5b4fc' : '#c7d2fe'}
+                  fill={isEven ? '#fef3c7' : '#fde68a'}
                   transform={`rotate(${(midA * 180) / Math.PI + 90}, ${tx}, ${ty})`}
                 >
                   {padTicket(num, max)}
@@ -273,20 +278,23 @@ function RouletteWheel({
             );
           })}
 
-          {/* Outer ring border */}
-          <circle cx={CX} cy={CY} r={R} fill="none" stroke="#4f46e5" strokeWidth="3" opacity="0.8" />
+          {/* Outer gold ring */}
+          <circle cx={CX} cy={CY} r={R} fill="none" stroke="#fbbf24" strokeWidth="4" opacity="0.9" />
+          <circle cx={CX} cy={CY} r={R + 6} fill="none" stroke="#f59e0b" strokeWidth="1.5" opacity="0.4" />
 
-          {/* Divider dots on rim */}
+          {/* Gold divider dots on rim */}
           {Array.from({ length: SEGMENTS }).map((_, i) => {
             const a = i * segAngle - Math.PI / 2;
             const dx = CX + (R - 2) * Math.cos(a);
             const dy = CY + (R - 2) * Math.sin(a);
-            return <circle key={i} cx={dx} cy={dy} r="3" fill="#6366f1" opacity="0.9" />;
+            return <circle key={i} cx={dx} cy={dy} r="4" fill="#fbbf24" opacity="0.95" />;
           })}
 
-          {/* Hub */}
-          <circle cx={CX} cy={CY} r="36" fill="url(#hubGrad)" stroke="#818cf8" strokeWidth="2" />
-          <circle cx={CX} cy={CY} r="14" fill="#1e1b4b" stroke="#6366f1" strokeWidth="1.5" />
+          {/* Hub — gold gradient */}
+          <circle cx={CX} cy={CY} r="40" fill="url(#hubGrad)" stroke="#fbbf24" strokeWidth="3" />
+          <circle cx={CX} cy={CY} r="16" fill="#1a0a00" stroke="#f59e0b" strokeWidth="2" />
+          {/* Hub shine */}
+          <circle cx={CX - 8} cy={CY - 8} r="6" fill="white" opacity="0.15" />
         </svg>
 
         {/* Pointer needle — fixed, does NOT rotate */}

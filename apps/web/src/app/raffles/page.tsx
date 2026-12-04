@@ -20,16 +20,16 @@ export default async function RafflesPage() {
   return (
     <>
       <div className="bg-hero-gradient pt-[var(--nav-height)]">
-        <div className="container-bys py-8">
-          <p className="text-brand-500 font-semibold text-xs uppercase tracking-[0.2em] mb-3">Live Raffles</p>
-          <h1 className="text-4xl font-black text-white mb-3">
+        <div className="container-bys py-6 pb-20">
+          <p className="text-brand-500 font-semibold text-xs uppercase tracking-[0.2em] mb-2">Live Raffles</p>
+          <h1 className="text-3xl font-black text-white mb-2">
             Join. Win. <span className="gradient-text">Drive.</span>
           </h1>
-          <p className="text-dark-100 text-lg max-w-xl">
-            All active raffles are independently audited. Every draw is live-streamed and public.
+          <p className="text-dark-100 text-sm max-w-xl">
+            All active raffles are independently audited. Every draw is live-streamed.
           </p>
           {active.length > 0 && (
-            <div className="flex items-center gap-2 mt-4">
+            <div className="flex items-center gap-2 mt-3">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
               <span className="text-emerald-400 text-sm font-semibold">{active.length} active raffle{active.length !== 1 ? 's' : ''} now</span>
             </div>
@@ -47,20 +47,20 @@ export default async function RafflesPage() {
         ) : (
           <>
             {active.length > 0 && (
-              <div className="mb-8">
-                <h2 className="text-xl font-bold text-white mb-5 flex items-center gap-2">
+              <div className="mb-6">
+                <h2 className="text-base font-bold text-white mb-4 flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                   Active Raffles
                 </h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   {active.map((r) => <RaffleCard key={r.id} raffle={r} />)}
                 </div>
               </div>
             )}
             {others.length > 0 && (
               <div>
-                <h2 className="text-xl font-bold text-dark-300 mb-6">Past Raffles</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <h2 className="text-base font-bold text-dark-300 mb-4">Past Raffles</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   {others.map((r) => <RaffleCard key={r.id} raffle={r} />)}
                 </div>
               </div>

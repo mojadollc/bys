@@ -31,96 +31,76 @@ export default function DashboardPage() {
   ];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       {/* Welcome */}
-      <div className="flex items-start justify-between">
+      <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-black text-white mb-1">
-            Welcome back, {user?.name?.split(' ')[0]} 👋
-          </h1>
-          <p className="text-dark-100">Here's what's happening with your BYS account.</p>
+          <p className="text-dark-300 text-sm">Good day 👋</p>
+          <h1 className="text-2xl font-black text-white leading-tight">{user?.name?.split(' ')[0]}</h1>
         </div>
         <button
           onClick={() => { resetTour(USER_TOUR_KEY); setShowTour(true); }}
-          className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium bg-brand-500/10 hover:bg-brand-500/20 text-brand-400 border border-brand-500/20 rounded-lg transition-colors"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-brand-500/10 text-brand-400 border border-brand-500/20 rounded-xl"
         >
-          <PlayCircle className="w-3.5 h-3.5" /> Take the Tour
+          <PlayCircle className="w-3.5 h-3.5" /> Tour
         </button>
       </div>
 
       {/* Email verification banner */}
       {user && !user.isEmailVerified && (
-        <div className="flex items-center gap-3 p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300">
+        <div className="flex items-center gap-3 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-300">
           <AlertCircle className="w-5 h-5 flex-shrink-0" />
-          <p className="text-sm flex-1">Please verify your email address to unlock all features.</p>
-          <Link href="/auth/verify-email" className="text-xs font-semibold underline">Verify now</Link>
+          <p className="text-sm flex-1">Verify your email to unlock all features.</p>
+          <Link href="/auth/verify-email" className="text-xs font-bold text-amber-300 underline whitespace-nowrap">Verify →</Link>
         </div>
       )}
 
       {/* Stats grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-3">
         {STAT_CARDS.map(({ icon: Icon, label, value, href, color }) => (
-          <Link key={label} href={href} className="card p-5 hover:border-brand-500/40 transition-colors group">
-            <Icon className={`w-6 h-6 ${color} mb-3`} />
-            <p className="text-3xl font-black text-white mb-1">{loading ? '—' : value}</p>
-            <p className="text-dark-200 text-xs">{label}</p>
-            <ArrowRight className="w-3.5 h-3.5 text-dark-400 group-hover:text-brand-500 mt-2 transition-colors" />
+          <Link key={label} href={href} className="card p-4 active:scale-[0.97] transition-transform">
+            <div className={`w-9 h-9 rounded-xl bg-dark-700 flex items-center justify-center mb-3`}>
+              <Icon className={`w-5 h-5 ${color}`} />
+            </div>
+            <p className="text-2xl font-black text-white">{loading ? '—' : value}</p>
+            <p className="text-dark-300 text-xs mt-0.5 leading-tight">{label}</p>
           </Link>
         ))}
       </div>
 
       {/* Quick actions */}
-      <div>
-        <h2 className="text-lg font-bold text-white mb-4">Quick Actions</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <Link href="/raffles" className="card p-5 flex items-center gap-4 hover:border-brand-500/40 transition-colors group">
-            <div className="w-10 h-10 rounded-xl bg-brand-500/10 flex items-center justify-center flex-shrink-0">
-              <Ticket className="w-5 h-5 text-brand-500" />
+      <div className="card divide-y divide-dark-700">
+        {[
+          { href: '/raffles',              icon: Ticket,       color: 'bg-brand-500/10',   iconColor: 'text-brand-500',   title: 'Browse Raffles',    sub: 'Enter active draws' },
+          { href: '/dashboard/referrals',  icon: Users,        color: 'bg-purple-500/10',  iconColor: 'text-purple-400',  title: 'Invite Friends',    sub: 'Earn 100 pts per referral' },
+          { href: '/dashboard/profile',    icon: CheckCircle2, color: 'bg-emerald-500/10', iconColor: 'text-emerald-400', title: 'Complete Profile',  sub: 'Add phone & avatar' },
+        ].map(({ href, icon: Icon, color, iconColor, title, sub }) => (
+          <Link key={href} href={href} className="flex items-center gap-3 px-4 py-3.5 active:bg-dark-700 transition-colors">
+            <div className={`w-9 h-9 rounded-xl ${color} flex items-center justify-center flex-shrink-0`}>
+              <Icon className={`w-4 h-4 ${iconColor}`} />
             </div>
-            <div>
-              <p className="text-white font-semibold text-sm">Browse Raffles</p>
-              <p className="text-dark-200 text-xs">Enter active draws</p>
+            <div className="flex-1 min-w-0">
+              <p className="text-white text-sm font-semibold">{title}</p>
+              <p className="text-dark-300 text-xs">{sub}</p>
             </div>
-            <ArrowRight className="w-4 h-4 text-dark-400 group-hover:text-brand-500 ml-auto transition-colors" />
+            <ArrowRight className="w-4 h-4 text-dark-500 flex-shrink-0" />
           </Link>
-          <Link href="/dashboard/referrals" className="card p-5 flex items-center gap-4 hover:border-brand-500/40 transition-colors group">
-            <div className="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center flex-shrink-0">
-              <Users className="w-5 h-5 text-purple-400" />
-            </div>
-            <div>
-              <p className="text-white font-semibold text-sm">Invite Friends</p>
-              <p className="text-dark-200 text-xs">Earn 100 pts per referral</p>
-            </div>
-            <ArrowRight className="w-4 h-4 text-dark-400 group-hover:text-brand-500 ml-auto transition-colors" />
-          </Link>
-          <Link href="/dashboard/profile" className="card p-5 flex items-center gap-4 hover:border-brand-500/40 transition-colors group">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center flex-shrink-0">
-              <CheckCircle2 className="w-5 h-5 text-emerald-500" />
-            </div>
-            <div>
-              <p className="text-white font-semibold text-sm">Complete Profile</p>
-              <p className="text-dark-200 text-xs">Add phone & avatar</p>
-            </div>
-            <ArrowRight className="w-4 h-4 text-dark-400 group-hover:text-brand-500 ml-auto transition-colors" />
-          </Link>
-        </div>
+        ))}
       </div>
 
       {/* Account info */}
-      <div className="card p-6">
-        <h2 className="text-lg font-bold text-white mb-4">Account Details</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+      <div className="card p-4">
+        <h2 className="text-sm font-bold text-dark-200 uppercase tracking-wider mb-3">Account</h2>
+        <div className="space-y-0 divide-y divide-dark-700">
           {[
             ['Name',         user?.name],
             ['Email',        user?.email],
-            ['Role',         user?.role],
             ['Member Since', user?.createdAt ? formatDate(user.createdAt) : '—'],
             ['Referral Code', user?.referralCode],
-            ['Email Status', user?.isEmailVerified ? '✅ Verified' : '⚠️ Unverified'],
           ].map(([label, value]) => (
-            <div key={label} className="flex justify-between py-2 border-b border-dark-600 last:border-0">
-              <span className="text-dark-200">{label}</span>
-              <span className="text-white font-medium">{value ?? '—'}</span>
+            <div key={label} className="flex justify-between py-2.5">
+              <span className="text-dark-300 text-sm">{label}</span>
+              <span className="text-white text-sm font-medium truncate max-w-[55%] text-right">{value ?? '—'}</span>
             </div>
           ))}
         </div>

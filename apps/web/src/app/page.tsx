@@ -73,7 +73,7 @@ export default async function HomePage() {
               )}
             </div>
 
-            <h1 className="text-6xl sm:text-7xl font-black text-white leading-[0.95] mb-4 tracking-tight">
+            <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black text-white leading-[0.95] mb-4 tracking-tight">
               {heroRaffle ? (
                 heroVehicle ? (
                   <>
@@ -170,10 +170,9 @@ export default async function HomePage() {
         <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-dark-900 to-transparent" />
       </section>
 
-      {/* ── STATS STRIP ──────────────────────────────────────────────────── */}
       {/* ── ACTIVE RAFFLES ───────────────────────────────────────────────── */}
       {activeRaffles.length > 0 && (
-        <section className="bg-dark-900 py-10">
+        <section className="bg-dark-900 py-8 pb-24">
           <div className="container-bys">
             <div className="flex items-end justify-between mb-6">
               <div>

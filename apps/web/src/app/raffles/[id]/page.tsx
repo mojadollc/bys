@@ -51,25 +51,48 @@ export default async function RaffleDetailPage({ params }: { params: { id: strin
   return (
     <>
       <div className="pt-[var(--nav-height)] bg-dark-900">
-        <div className="container-bys py-6">
-          <Link href="/raffles" className="inline-flex items-center gap-2 text-dark-100 hover:text-white text-sm transition-colors mb-6">
-            <ArrowLeft className="w-4 h-4" /> Back to Raffles
+        <div className="container-bys py-4 pb-24">
+          <Link href="/raffles" className="inline-flex items-center gap-2 text-dark-300 text-sm mb-4">
+            <ArrowLeft className="w-4 h-4" /> Back
           </Link>
 
-          <div className="grid grid-cols-1 lg:grid-cols-5 gap-10">
-            {/* Left — image + details */}
-            <div className="lg:col-span-3 space-y-6">
+          {/* Mobile: stacked. Desktop: side-by-side */}
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+            {/* Image + details */}
+            <div className="lg:col-span-3 space-y-4">
               <div className="relative aspect-[16/9] rounded-2xl overflow-hidden bg-dark-700">
                 <Image src={raffle.imageUrl || vehicle?.imageUrls?.[0] || 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=1200&q=80'} alt={raffle.title} fill className="object-cover" priority unoptimized />
                 <div className="absolute inset-0 bg-card-gradient" />
-                <div className="absolute top-4 left-4">
+                <div className="absolute top-3 left-3">
                   <Badge label={raffle.status} variant={raffle.status === 'ACTIVE' ? 'green' : 'gray'} />
                 </div>
               </div>
 
+              {/* Price + CTA on mobile — shown here, hidden on desktop */}
+              <div className="lg:hidden card p-4 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-dark-300 text-xs">Ticket Price</p>
+                    <p className="text-3xl font-black text-white">{formatPrice(raffle.ticketPrice)}</p>
+                  </div>
+                  <Badge label={raffle.status} variant={raffle.status === 'ACTIVE' ? 'green' : 'gray'} />
+                </div>
+                <ProgressBar sold={raffle.soldTickets} max={raffle.maxTickets} />
+                {raffle.status === 'ACTIVE' && (
+                  <div>
+                    <p className="text-dark-300 text-xs mb-1">Draw closes</p>
+                    <Countdown target={raffle.drawDate} />
+                  </div>
+                )}
+                <div className="grid grid-cols-2 gap-2 text-xs text-dark-200">
+                  <div className="flex justify-between"><span>Draw Date</span><span className="text-white">{formatDate(raffle.drawDate)}</span></div>
+                  <div className="flex justify-between"><span>Max Slots</span><span className="text-white">{raffle.maxTickets.toLocaleString()}</span></div>
+                </div>
+              </div>
+
               <div>
-                <h1 className="text-3xl font-black text-white mb-2">{raffle.title}</h1>
-                <p className="text-dark-100 leading-relaxed">{raffle.description}</p>
+                <h1 className="text-2xl font-black text-white mb-1">{raffle.title}</h1>
+                <p className="text-dark-200 text-sm leading-relaxed">{raffle.description}</p>
               </div>
 
               {/* Prizes section */}
@@ -174,8 +197,8 @@ export default async function RaffleDetailPage({ params }: { params: { id: strin
               </div>
             </div>
 
-            {/* Right — raffle info panel */}
-            <div className="lg:col-span-2">
+            {/* Right — raffle info panel (desktop only) */}
+            <div className="hidden lg:block lg:col-span-2">
               <div className="sticky top-[calc(var(--nav-height)+1rem)] card p-6 space-y-5">
                 <div>
                   <p className="text-dark-200 text-sm mb-1">Ticket Price</p>

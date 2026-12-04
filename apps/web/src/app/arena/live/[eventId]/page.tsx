@@ -2,6 +2,7 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import { authApi, type LiveDrawState, type ActivityLogEntry } from '@/lib/auth/api';
+import { useSoundEngine } from '@/hooks/useSoundEngine';
 import { Trophy, Ticket, Radio, Loader2, CheckCircle2, ShieldCheck, Camera, UserCheck, Play, Eye, Flag, Clock } from 'lucide-react';
 
 function pad(n: number) { return String(n).padStart(4, '0'); }
@@ -108,7 +109,7 @@ function makePool(max: number): number[] {
   return Array.from(set);
 }
 
-function ScrambleGrid({ ticketCount, running, slowdown }: { ticketCount: number; running: boolean; slowdown: number }) {
+function ScrambleGrid({ ticketCount, running, slowdown, onTick }: { ticketCount: number; running: boolean; slowdown: number; onTick?: (isSlow: boolean) => void }) {
   const max = Math.max(ticketCount, DISPLAY + 1);
   const [nums, setNums]   = useState<number[]>(() => makePool(max));
   const [flash, setFlash] = useState<Set<number>>(new Set());
@@ -132,6 +133,7 @@ function ScrambleGrid({ ticketCount, running, slowdown }: { ticketCount: number;
 
     if (intervalRef.current) clearInterval(intervalRef.current);
     intervalRef.current = setInterval(() => {
+      onTick?.(slowdown > 0.3);
       setNums((prev) => {
         const next = [...prev];
         const lit  = new Set<number>();
@@ -457,6 +459,11 @@ export default function LiveDrawPage() {
   const { eventId } = useParams<{ eventId: string }>();
   const [state, setState] = useState<LiveDrawState | null>(null);
   const [logOpen, setLogOpen] = useState(false);
+  const { playTick, playSlowTick, playBlast } = useSoundEngine();
+
+  const handleTick = useCallback((isSlow: boolean) => {
+    if (isSlow) playSlowTick(); else playTick();
+  }, [playTick, playSlowTick]);
 
   // Scroll to top and lock body on mount
   useEffect(() => {
@@ -485,7 +492,7 @@ export default function LiveDrawPage() {
     return () => clearInterval(id);
   }, [poll]);
 
-  // Trigger confetti when a new reveal happens
+  // Trigger confetti + blast sound when a new reveal happens
   useEffect(() => {
     if (!state) return;
     const revealedCount = state.picks.filter((p) => p.isRevealed).length;
@@ -495,11 +502,12 @@ export default function LiveDrawPage() {
       if (latest) {
         setJustRevealedIdx(latest.prizeIndex);
         setShowConfetti(true);
+        playBlast();
         if (confettiTimer.current) clearTimeout(confettiTimer.current);
         confettiTimer.current = setTimeout(() => setShowConfetti(false), 6000);
       }
     }
-  }, [state]);
+  }, [state, playBlast]);
 
   if (!state) {
     return (
@@ -632,7 +640,7 @@ export default function LiveDrawPage() {
                 {currentPrize && <p className="text-white font-semibold">Drawing for: {currentPrize.label}</p>}
               </div>
               <ScrambleCountdown startedAt={state.scrambleStartedAt!} durationSec={state.scrambleDurationSec!} onSlowdown={setScrambleSlowdown} />
-              <ScrambleGrid ticketCount={totalTickets} running={true} slowdown={scrambleSlowdown} />
+              <ScrambleGrid ticketCount={totalTickets} running={true} slowdown={scrambleSlowdown} onTick={handleTick} />
               {allRevealed.length > 0 && <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} />}
             </div>
           )}

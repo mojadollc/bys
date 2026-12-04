@@ -1,12 +1,12 @@
 'use client';
 import { useEffect, useState, useRef, useCallback } from 'react';
-import {
-  Radio, Camera, UserCheck, ShieldCheck, Play, Globe, CheckCircle2,
+import { Radio, Camera, UserCheck, ShieldCheck, Play, Globe, CheckCircle2,
   Trophy, Loader2, AlertTriangle, ChevronDown, ChevronUp, Plus, X, Trash2,
-  FlaskConical, ExternalLink, Beaker, Eye,
+  FlaskConical, ExternalLink, Beaker, Eye, Volume2, VolumeX,
 } from 'lucide-react';
 import Link from 'next/link';
 import { adminApi, type AdminDrawEvent, type AdminDrawSnapshot, type AdminWitness, type AdminWinnerClaim } from '@/lib/auth/admin-api';
+import { isSoundEnabled, setSoundEnabled } from '@/hooks/useSoundEngine';
 
 type Section = 'events' | 'claims';
 
@@ -588,6 +588,7 @@ export default function AdminArenaPage() {
   const [createForm, setCreateForm] = useState(EMPTY_FORM);
   const [demoMode, setDemoMode]     = useState(false);
   const [demoToggling, setDemoToggling] = useState(false);
+  const [soundOn, setSoundOn]       = useState(true);
   const [seeding, setSeeding]       = useState(false);
   const [seedMsg, setSeedMsg]       = useState('');
   const [openMap, setOpenMap]       = useState<Record<string, boolean>>({});
@@ -614,7 +615,14 @@ export default function AdminArenaPage() {
     loadEvents();
     adminApi.listRaffles().then(setRaffles).catch(() => {});
     adminApi.getDemoMode().then((r) => setDemoMode(r.enabled)).catch(() => {});
+    setSoundOn(isSoundEnabled());
   }, []);
+
+  function toggleSound() {
+    const next = !soundOn;
+    setSoundOn(next);
+    setSoundEnabled(next);
+  }
 
   async function toggleDemo() {
     setDemoToggling(true);
@@ -719,6 +727,17 @@ export default function AdminArenaPage() {
           <span className={`w-9 h-5 rounded-full transition-colors relative flex-shrink-0 ${demoMode ? 'bg-amber-500' : 'bg-gray-600'}`}>
             <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${demoMode ? 'translate-x-4' : 'translate-x-0.5'}`} />
           </span>
+        </button>
+        <button
+          onClick={toggleSound}
+          className={`flex items-center justify-center gap-2 px-3 py-3 rounded-xl text-sm font-bold border transition-all touch-manipulation min-h-[48px] ${
+            soundOn
+              ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+              : 'bg-gray-800 border-gray-700 text-gray-400'
+          }`}
+        >
+          {soundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+          Sound
         </button>
       </div>
 

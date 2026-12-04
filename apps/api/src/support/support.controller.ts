@@ -4,7 +4,7 @@ import { IsString, MinLength } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { SupportService } from './support.service';
 import { JwtAuthGuard, CurrentUser } from '../auth/jwt-auth.guard';
-import { AdminGuard } from '../auth/roles.guard';
+import { AdminOrSubAdminGuard, RequirePermission } from '../auth/roles.guard';
 
 class SendMessageDto {
   @ApiProperty() @IsString() @MinLength(1) body!: string;
@@ -58,28 +58,32 @@ export class SupportController {
   // ── Agent / Admin endpoints ───────────────────────────────────────────────
 
   @Get('admin/conversations')
-  @UseGuards(AdminGuard)
+  @UseGuards(AdminOrSubAdminGuard)
+  @RequirePermission('users')
   @ApiBearerAuth()
   listOpen() {
     return this.support.listOpen();
   }
 
   @Get('admin/conversations/unread')
-  @UseGuards(AdminGuard)
+  @UseGuards(AdminOrSubAdminGuard)
+  @RequirePermission('users')
   @ApiBearerAuth()
   unreadCount() {
     return this.support.getUnreadCount();
   }
 
   @Get('admin/conversations/:id')
-  @UseGuards(AdminGuard)
+  @UseGuards(AdminOrSubAdminGuard)
+  @RequirePermission('users')
   @ApiBearerAuth()
   getOne(@Param('id') id: string) {
     return this.support.getConversation(id);
   }
 
   @Post('admin/conversations/:id/claim')
-  @UseGuards(AdminGuard)
+  @UseGuards(AdminOrSubAdminGuard)
+  @RequirePermission('users')
   @ApiBearerAuth()
   @HttpCode(200)
   claim(@Param('id') id: string, @CurrentUser() u: { id: string }) {
@@ -87,14 +91,16 @@ export class SupportController {
   }
 
   @Post('admin/conversations/:id/message')
-  @UseGuards(AdminGuard)
+  @UseGuards(AdminOrSubAdminGuard)
+  @RequirePermission('users')
   @ApiBearerAuth()
   agentSend(@Param('id') id: string, @Body() dto: SendMessageDto, @CurrentUser() u: { id: string }) {
     return this.support.agentSend(id, u.id, dto.body);
   }
 
   @Post('admin/conversations/:id/close')
-  @UseGuards(AdminGuard)
+  @UseGuards(AdminOrSubAdminGuard)
+  @RequirePermission('users')
   @ApiBearerAuth()
   @HttpCode(200)
   agentClose(@Param('id') id: string, @CurrentUser() u: { id: string }) {
@@ -102,7 +108,8 @@ export class SupportController {
   }
 
   @Patch('admin/conversations/:id/read')
-  @UseGuards(AdminGuard)
+  @UseGuards(AdminOrSubAdminGuard)
+  @RequirePermission('users')
   @ApiBearerAuth()
   @HttpCode(200)
   agentRead(@Param('id') id: string) {

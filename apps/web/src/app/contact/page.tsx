@@ -48,25 +48,25 @@ export default function ContactPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
           {/* Contact info */}
           <div className="space-y-5">
-            <h2 className="text-xl font-bold text-white">Contact Information</h2>
+            <h2 className="text-xl font-bold text-slate-900">Contact Information</h2>
             {CONTACT_INFO.map(({ icon: Icon, label, value, href }) => (
               <a key={label} href={href} className="flex items-start gap-4 group">
                 <div className="w-10 h-10 rounded-xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center flex-shrink-0 group-hover:bg-brand-500/20 transition-colors">
                   <Icon className="w-5 h-5 text-brand-500" />
                 </div>
                 <div>
-                  <p className="text-dark-300 text-xs uppercase tracking-wider mb-0.5">{label}</p>
-                  <p className="text-white font-medium">{value}</p>
+                  <p className="text-slate-500 text-xs uppercase tracking-wider mb-0.5">{label}</p>
+                  <p className="text-slate-900 font-medium">{value}</p>
                 </div>
               </a>
             ))}
 
-            <div className="bg-dark-800 border border-dark-500 rounded-2xl p-5 mt-6">
-              <h3 className="text-white font-semibold mb-3">Response Times</h3>
-              <ul className="space-y-2 text-sm text-dark-200">
-                <li className="flex justify-between"><span>General inquiries</span><span className="text-white">Within 24h</span></li>
-                <li className="flex justify-between"><span>Winner claims</span><span className="text-white">Within 4h</span></li>
-                <li className="flex justify-between"><span>Compliance</span><span className="text-white">Within 48h</span></li>
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 mt-6">
+              <h3 className="text-slate-900 font-semibold mb-3">Response Times</h3>
+              <ul className="space-y-2 text-sm text-slate-600">
+                <li className="flex justify-between"><span>General inquiries</span><span className="text-slate-900">Within 24h</span></li>
+                <li className="flex justify-between"><span>Winner claims</span><span className="text-slate-900">Within 4h</span></li>
+                <li className="flex justify-between"><span>Compliance</span><span className="text-slate-900">Within 48h</span></li>
               </ul>
             </div>
           </div>
@@ -74,15 +74,15 @@ export default function ContactPage() {
           {/* Form */}
           <div className="lg:col-span-2">
             {submitted ? (
-              <div className="bg-dark-800 border border-dark-500 rounded-2xl p-10 text-center">
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-10 text-center">
                 <CheckCircle2 className="w-16 h-16 text-emerald-500 mx-auto mb-4" />
-                <h3 className="text-2xl font-bold text-white mb-2">Message Received!</h3>
-                <p className="text-dark-200 mb-6">Thanks for reaching out. We'll get back to you within 24 hours.</p>
+                <h3 className="text-2xl font-bold text-slate-900 mb-2">Message Received!</h3>
+                <p className="text-slate-600 mb-6">Thanks for reaching out. We'll get back to you within 24 hours.</p>
                 <Button variant="secondary" onClick={() => setSubmitted(false)}>Send Another Message</Button>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="bg-dark-800 border border-dark-500 rounded-2xl p-8 space-y-5">
-                <h2 className="text-xl font-bold text-white">Send a Message</h2>
+              <form onSubmit={handleSubmit} className="bg-slate-50 border border-slate-200 rounded-2xl p-8 space-y-5">
+                <h2 className="text-xl font-bold text-slate-900">Send a Message</h2>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div>

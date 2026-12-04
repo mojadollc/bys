@@ -92,7 +92,7 @@ export function Footer() {
         </div>
 
         {/* Bottom bar */}
-        <div className="divider mt-12 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-dark-200">
+        <div className="border-t border-slate-600 mt-12 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
           <p>© {new Date().getFullYear()} BYS — Build Your Success. All rights reserved.</p>
           <div className="flex items-center gap-4">
             <span className="flex items-center gap-1.5">

@@ -34,8 +34,8 @@
 
     /* ── Light theme: slate-based neutral scale ──────────────────────
        dark-900 (page bg)     → white
-       dark-800 (card bg)     → slate-50
-       dark-700 (input bg)    → slate-100
+       dark-800 (dark section / footer bg) → slate-800 (keeps white text readable)
+       dark-700 (card/input bg)  → slate-100
        dark-600 (subtle bg)   → slate-200
        dark-500 (border)      → slate-300
        dark-400 (strong bdr)  → slate-400
@@ -44,7 +44,7 @@
        dark-100 (body text)   → slate-900
     ──────────────────────────────────────────────────────────────── */
     --dark-900: #ffffff;
-    --dark-800: #f8fafc;
+    --dark-800: #1e293b;
     --dark-700: #f1f5f9;
     --dark-600: #e2e8f0;
     --dark-500: #cbd5e1;
@@ -112,6 +112,11 @@
 
   .card {
     @apply bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm transition-all duration-300 hover:shadow-md hover:border-slate-300;
+  }
+
+  /* Card inside a dark section */
+  .bg-dark-800 .card {
+    @apply bg-slate-700 border-slate-600;
   }
 
   .section-title {

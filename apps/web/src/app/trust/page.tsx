@@ -155,11 +155,11 @@ export default async function TrustPage() {
               <div className="w-12 h-12 rounded-2xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center mb-4">
                 <Icon className="w-6 h-6 text-brand-500" />
               </div>
-              <h3 className="text-white font-bold text-lg mb-2">{title}</h3>
-              <p className="text-dark-100 text-sm leading-relaxed mb-4">{desc}</p>
+              <h3 className="text-slate-900 font-bold text-lg mb-2">{title}</h3>
+              <p className="text-slate-600 text-sm leading-relaxed mb-4">{desc}</p>
               <ul className="space-y-1.5">
                 {points.map((p) => (
-                  <li key={p} className="flex items-start gap-2 text-xs text-dark-100">
+                  <li key={p} className="flex items-start gap-2 text-xs text-slate-600">
                     <CheckCircle2 className="w-3.5 h-3.5 text-brand-500 mt-0.5 flex-shrink-0" />
                     {p}
                   </li>
@@ -178,6 +178,7 @@ export default async function TrustPage() {
             title="Winner Stories"
             subtitle="Every raffle has a winner. Here are some of theirs."
             centered
+            dark
           />
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {winnerStories.map((s) => (
@@ -207,6 +208,7 @@ export default async function TrustPage() {
           title="How Every Draw Works"
           subtitle="Step-by-step — from raffle open to prize delivery."
           centered
+          dark
         />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {HOW_DRAW_WORKS.map(({ step, title, desc }) => (
@@ -229,22 +231,22 @@ export default async function TrustPage() {
         />
         <div className="max-w-xl mx-auto">
           <div className="card overflow-hidden">
-            <div className="grid grid-cols-4 text-xs font-semibold text-dark-300 uppercase tracking-wider px-5 py-3 border-b border-dark-600 bg-dark-700">
+            <div className="grid grid-cols-4 text-xs font-semibold text-slate-500 uppercase tracking-wider px-5 py-3 border-b border-slate-200 bg-slate-50">
               <span>Method</span>
               <span className="text-center">Fee %</span>
               <span className="text-center">Fixed</span>
               <span className="text-right">Note</span>
             </div>
             {PAYMENT_METHODS.map(({ name, fee, fixed, note }) => (
-              <div key={name} className="grid grid-cols-4 items-center px-5 py-3.5 border-b border-dark-600 last:border-0 text-sm">
-                <span className="text-white font-medium">{name}</span>
-                <span className="text-center text-dark-100">{fee}</span>
-                <span className="text-center text-dark-100">{fixed}</span>
-                <span className="text-right text-xs text-brand-400">{note}</span>
+              <div key={name} className="grid grid-cols-4 items-center px-5 py-3.5 border-b border-slate-100 last:border-0 text-sm">
+                <span className="text-slate-900 font-medium">{name}</span>
+                <span className="text-center text-slate-700">{fee}</span>
+                <span className="text-center text-slate-700">{fixed}</span>
+                <span className="text-right text-xs text-brand-600">{note}</span>
               </div>
             ))}
           </div>
-          <p className="text-dark-300 text-xs text-center mt-3">
+          <p className="text-slate-500 text-xs text-center mt-3">
             Fees are charged by our BSP-licensed payment gateway. BYS does not earn from payment fees.
           </p>
         </div>
@@ -257,10 +259,10 @@ export default async function TrustPage() {
             <RefreshCw className="w-8 h-8 text-brand-500" />
           </div>
           <h2 className="text-3xl font-bold text-white mb-4">Verify Any Draw Yourself</h2>
-          <p className="text-dark-100 mb-8 leading-relaxed">
+          <p className="text-slate-300 mb-8 leading-relaxed">
             Before every draw, we publish a SHA-256 hash of the complete ticket pool. After the draw, you can independently verify that the winning ticket was in the pre-draw pool and that the pool was not altered.
           </p>
-          <div className="card p-6 text-left space-y-4 mb-6">
+          <div className="bg-slate-700 border border-slate-600 rounded-2xl p-6 text-left space-y-4 mb-6">
             {[
               ['Step 1', 'Find the pre-draw snapshot hash published on the raffle page before the draw.'],
               ['Step 2', 'After the draw, download the full ticket list from the Arena results page.'],
@@ -269,7 +271,7 @@ export default async function TrustPage() {
             ].map(([label, text]) => (
               <div key={label} className="flex gap-4">
                 <span className="text-brand-500 font-black text-sm w-14 flex-shrink-0">{label}</span>
-                <span className="text-dark-100 text-sm">{text}</span>
+                <span className="text-slate-200 text-sm">{text}</span>
               </div>
             ))}
           </div>
@@ -285,8 +287,8 @@ export default async function TrustPage() {
           <div className="w-16 h-16 rounded-2xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center mx-auto mb-6">
             <PhoneCall className="w-8 h-8 text-brand-500" />
           </div>
-          <h2 className="text-3xl font-bold text-white mb-4">Questions or Concerns?</h2>
-          <p className="text-dark-100 mb-8">
+          <h2 className="text-3xl font-bold text-slate-900 mb-4">Questions or Concerns?</h2>
+          <p className="text-slate-600 mb-8">
             Our compliance team is available to answer any questions about our licensing, draw process, or data practices.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
@@ -297,8 +299,8 @@ export default async function TrustPage() {
             ].map(({ icon: Icon, label, value }) => (
               <div key={label} className="card p-4 text-center">
                 <Icon className="w-5 h-5 text-brand-500 mx-auto mb-2" />
-                <p className="text-dark-300 text-xs mb-1">{label}</p>
-                <p className="text-white text-sm font-medium">{value}</p>
+                <p className="text-slate-500 text-xs mb-1">{label}</p>
+                <p className="text-slate-900 text-sm font-medium">{value}</p>
               </div>
             ))}
           </div>

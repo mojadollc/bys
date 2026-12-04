@@ -48,7 +48,7 @@ export default async function RafflesPage() {
           <>
             {active.length > 0 && (
               <div className="mb-6">
-                <h2 className="text-base font-bold text-white mb-4 flex items-center gap-2">
+                <h2 className="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                   Active Raffles
                 </h2>

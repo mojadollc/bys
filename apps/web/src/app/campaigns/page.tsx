@@ -29,6 +29,7 @@ export default async function CampaignsPage() {
             eyebrow="Campaigns"
             title={<>Extraordinary Prizes. <span className="gradient-text">Extraordinary Odds.</span></>}
             subtitle="Each BYS campaign is a curated collection of raffles around a theme. Enter one or enter them all."
+            dark
           />
         </div>
       </div>
@@ -44,7 +45,7 @@ export default async function CampaignsPage() {
 
       {active.length > 0 && (
         <Section>
-          <h2 className="text-xl font-bold text-white mb-6 flex items-center gap-2">
+          <h2 className="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse-slow" /> Live Campaigns
           </h2>
           <div className="space-y-8">
@@ -54,7 +55,7 @@ export default async function CampaignsPage() {
                   {c.imageUrl ? (
                     <Image src={c.imageUrl} alt={c.title} fill className="object-cover" unoptimized />
                   ) : (
-                    <div className="absolute inset-0 bg-dark-700" />
+                    <div className="absolute inset-0 bg-slate-200" />
                   )}
                   <div className="absolute inset-0 bg-gradient-to-r from-dark-900/80 to-transparent lg:hidden" />
                   {c.badge && (
@@ -65,8 +66,8 @@ export default async function CampaignsPage() {
                 </div>
                 <div className="p-8 flex flex-col justify-center">
                   <p className="text-brand-500 font-semibold text-sm uppercase tracking-widest mb-2">{c.subtitle}</p>
-                  <h3 className="text-3xl font-black text-white mb-4">{c.title}</h3>
-                  <p className="text-dark-100 leading-relaxed mb-6">{c.description}</p>
+                  <h3 className="text-slate-900 font-black text-3xl mb-4">{c.title}</h3>
+                  <p className="text-slate-600 leading-relaxed mb-6">{c.description}</p>
                   {c.endsAt && (
                     <div className="mb-6">
                       <p className="text-dark-200 text-xs mb-2 flex items-center gap-1"><Clock className="w-3 h-3" /> Closes in</p>
@@ -88,12 +89,12 @@ export default async function CampaignsPage() {
           <h2 className="text-xl font-bold text-white mb-6">Upcoming Campaigns</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {upcoming.map((c) => (
-              <div key={c.id} className="card overflow-hidden group">
+              <div key={c.id} className="bg-slate-700 border border-slate-600 rounded-2xl overflow-hidden group">
                 <div className="relative aspect-[16/9] overflow-hidden">
                   {c.imageUrl ? (
                     <Image src={c.imageUrl} alt={c.title} fill className="object-cover transition-transform duration-500 group-hover:scale-105" unoptimized />
                   ) : (
-                    <div className="absolute inset-0 bg-dark-700" />
+                    <div className="absolute inset-0 bg-slate-600" />
                   )}
                   <div className="absolute inset-0 bg-card-gradient" />
                   {c.badge && (
@@ -105,7 +106,7 @@ export default async function CampaignsPage() {
                 <div className="p-6">
                   <p className="text-brand-500 text-xs font-semibold uppercase tracking-widest mb-1">{c.subtitle}</p>
                   <h3 className="text-white font-bold text-xl mb-2">{c.title}</h3>
-                  <p className="text-dark-100 text-sm leading-relaxed mb-4">{c.description}</p>
+                  <p className="text-slate-300 text-sm leading-relaxed mb-4">{c.description}</p>
                   <Link href={c.ctaHref} className="btn-secondary text-sm">{c.ctaLabel}</Link>
                 </div>
               </div>

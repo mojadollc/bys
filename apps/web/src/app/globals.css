@@ -28,7 +28,7 @@
     --bys-border: #2d2d2d;
     --bys-text: #f5f5f5;
     --bys-muted: #888888;
-    --nav-height: 72px;
+    --nav-height: 80px;
     /* Mobile bottom nav height + safe area */
     --mobile-nav-height: calc(4rem + env(safe-area-inset-bottom));
 
@@ -58,7 +58,7 @@
      so nav-height must include the safe-area-inset-top */
   @media (display-mode: standalone), (display-mode: minimal-ui) {
     :root {
-      --nav-height: calc(72px + env(safe-area-inset-top));
+      --nav-height: calc(80px + env(safe-area-inset-top));
     }
   }
 

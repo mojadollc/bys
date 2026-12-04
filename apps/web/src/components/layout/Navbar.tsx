@@ -75,7 +75,7 @@ export function Navbar() {
             MyLucky<span className="text-brand-500">Wheels</span>
           </span>
           {/* Desktop: full wordmark only */}
-          <div className="hidden sm:block relative h-14 w-72 group-hover:scale-105 transition-transform">
+          <div className="hidden sm:block relative h-16 w-80 group-hover:scale-105 transition-transform">
             <Image
               src="/logo.png"
               alt="MyLuckyWheels"

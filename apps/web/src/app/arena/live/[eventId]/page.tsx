@@ -142,14 +142,15 @@ function buildWheelNums(max: number): number[] {
 }
 
 function RouletteWheel({
-  ticketCount, running, slowdown, onTick, landingTarget,
+  ticketCount, running, slowdown, onTick, landingTarget, highlightWhenStopped,
 }: {
   ticketCount: number;
   running: boolean;
   slowdown: number;
   onTick?: (isSlow: boolean) => void;
-  /** When set, wheel decelerates and snaps needle to this ticket number */
   landingTarget?: number | null;
+  /** When true and wheel is stopped on a target, blink the landed segment */
+  highlightWhenStopped?: boolean;
 }) {
   const max = Math.max(ticketCount, SEGMENTS + 1);
   const [nums, setNums] = useState<number[]>(() => buildWheelNums(max));
@@ -167,11 +168,19 @@ function RouletteWheel({
   // Snap animation state: null = not snapping, number = target angle
   const snapTargetRef = useRef<number | null>(null);
   const [snapping, setSnapping]         = useState(false);
+  // Blink state for the landed segment highlight
+  const [segBlink, setSegBlink]         = useState(false);
 
   useEffect(() => {
     const id = setInterval(() => setLightTick((n) => n + 1), 350);
     return () => clearInterval(id);
   }, []);
+
+  useEffect(() => {
+    if (!highlightWhenStopped || running) return;
+    const id = setInterval(() => setSegBlink((b) => !b), 300);
+    return () => clearInterval(id);
+  }, [highlightWhenStopped, running]);
 
   // Reset on new scramble
   useEffect(() => {
@@ -429,6 +438,29 @@ function RouletteWheel({
 
             {/* Inner gold ring border */}
             <circle cx={CCX} cy={CCY} r={R} fill="none" stroke="#fbbf24" strokeWidth="4" opacity="0.95" />
+
+            {/* Blinking highlight on the segment under the needle */}
+            {highlightWhenStopped && !running && landingNum !== null && (() => {
+              // Needle is fixed at top = angle -π/2 in world space.
+              // In wheel-local space (wheel rotated by displayAngle), the needle points at:
+              const needleInWheel = ((-displayAngle % TWO_PI) + TWO_PI) % TWO_PI;
+              // Which segment index does that fall in?
+              const hitIdx = Math.floor(((needleInWheel + Math.PI / 2 + TWO_PI) % TWO_PI) / segAngle) % SEGMENTS;
+              const startA = hitIdx * segAngle - Math.PI / 2;
+              const endA   = startA + segAngle;
+              const x1h = CCX + R * Math.cos(startA);
+              const y1h = CCY + R * Math.sin(startA);
+              const x2h = CCX + R * Math.cos(endA);
+              const y2h = CCY + R * Math.sin(endA);
+              return (
+                <path
+                  d={`M ${CCX} ${CCY} L ${x1h} ${y1h} A ${R} ${R} 0 0 1 ${x2h} ${y2h} Z`}
+                  fill="white"
+                  opacity={segBlink ? 0.45 : 0}
+                  style={{ transition: 'opacity 0.15s ease' }}
+                />
+              );
+            })()}
 
             {/* Gold divider dots at segment boundaries */}
             {Array.from({ length: SEGMENTS }).map((_, i) => {
@@ -964,11 +996,14 @@ export default function LiveDrawPage() {
             </div>
           )}
 
-          {/* ── LIVE: Scramble done, waiting for pick ── */}
+          {/* ── LIVE: Scramble done, auto-pick in progress (brief transition) ── */}
           {state.status === 'LIVE' && !scrambleActive && !activePick && activePrizeIdx >= 0 && scrambleBelongsToCurrentPrize && !isBetweenPrizes && (
             <div className="w-full max-w-lg text-center space-y-6">
               <p className="text-brand-400 font-bold text-lg uppercase tracking-widest">{currentPrize?.label}</p>
-              <WaitingForPickCard status="scrambled" />
+              <div className="flex flex-col items-center gap-3">
+                <Loader2 className="w-8 h-8 text-brand-400 animate-spin" />
+                <p className="text-dark-200 text-sm animate-pulse">Selecting winner…</p>
+              </div>
               <RouletteWheel ticketCount={totalTickets} running={false} slowdown={0} landingTarget={null} />
               {allRevealed.length > 0 && <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} />}
             </div>
@@ -985,6 +1020,7 @@ export default function LiveDrawPage() {
                 running={false}
                 slowdown={1}
                 landingTarget={activePick.ticketNumber ?? null}
+                highlightWhenStopped={true}
               />
 
               {/* Reveal the Winner card — shown after wheel settles */}
@@ -1014,8 +1050,8 @@ export default function LiveDrawPage() {
                       <div className="w-full rounded-2xl px-5 py-4 flex flex-col items-center gap-3"
                         style={{ background: 'rgba(251,191,36,0.06)', border: '1px solid rgba(251,191,36,0.2)' }}>
                         <div className="text-4xl animate-pulse">🎴</div>
-                        <p className="text-amber-300 font-black text-xl uppercase tracking-wide">Reveal the Winner</p>
-                        <p className="text-slate-400 text-sm">The winning ticket has been selected.<br />Waiting for the host to reveal…</p>
+                        <p className="text-amber-300 font-black text-xl uppercase tracking-wide">Winner Selected!</p>
+                        <p className="text-slate-400 text-sm">The winning ticket has been locked in.<br />The host will reveal the winner shortly…</p>
                         <div className="flex gap-2 mt-1">
                           {[0,1,2,3,4].map((i) => (
                             <div key={i} className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"

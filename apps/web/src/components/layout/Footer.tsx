@@ -24,7 +24,6 @@ const FOOTER_LINKS = {
   Raffles: [
     { href: '/raffles', label: 'Active Raffles' },
     { href: '/campaigns', label: 'Campaigns' },
-    { href: '/vehicles', label: 'Prize Vehicles' },
     { href: '/faq', label: 'How It Works' },
   ],
   Legal: [

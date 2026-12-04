@@ -6,14 +6,13 @@ import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import {
   LayoutDashboard, LogOut, User, ChevronDown,
-  Home, Car, Tv2, Megaphone, CalendarDays, ShieldCheck, Settings, Ticket,
+  Home, Tv2, Megaphone, CalendarDays, ShieldCheck, Settings, Ticket,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 
 const NAV_LINKS = [
   { href: '/',          label: 'Home',        icon: Home },
   { href: '/raffles',   label: 'Raffles',      icon: Ticket },
-  { href: '/vehicles',  label: 'Vehicles',     icon: Car },
   { href: '/arena',     label: 'Live Arena',   icon: Tv2 },
   { href: '/campaigns', label: 'Campaigns',    icon: Megaphone },
   { href: '/events',    label: 'Events',       icon: CalendarDays },

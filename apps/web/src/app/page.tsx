@@ -148,9 +148,6 @@ export default async function HomePage() {
                 <Zap className="w-5 h-5" />
                 {ticketPrice ? `Pick a Slot — ₱${ticketPrice.toLocaleString('en-PH')}` : 'Pick a Slot'}
               </Link>
-              <Link href="/vehicles" className="btn-secondary text-base px-8 py-4">
-                View All Prizes <ArrowRight className="w-4 h-4" />
-              </Link>
             </div>
 
             <div className="flex flex-wrap justify-center gap-5 text-sm text-dark-200">

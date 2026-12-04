@@ -20,6 +20,7 @@ export function MobileNav() {
   const { canInstall, isInstalled, openModal } = usePWAInstallCtx();
 
   if (pathname.startsWith('/admin')) return null;
+  if (pathname.startsWith('/dashboard')) return null;
 
   // Replace last tab with Install when app is installable and not yet installed
   const showInstall = canInstall && !isInstalled;

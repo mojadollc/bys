@@ -31,7 +31,7 @@ export function MobileNav() {
     <nav
       className="fixed bottom-0 left-0 right-0 z-50 md:hidden admin-bottom-nav"
     >
-      <div className="bg-dark-900/95 backdrop-blur-xl border-t border-dark-500/80 shadow-[0_-4px_24px_rgba(0,0,0,0.5)]">
+      <div className="bg-white/95 backdrop-blur-xl border-t border-dark-500 shadow-[0_-4px_24px_rgba(0,0,0,0.1)]">
         <div className={cn('grid h-16', showInstall ? 'grid-cols-5' : 'grid-cols-5')}>
 
           {tabs.map(({ href, label, icon: Icon }) => {

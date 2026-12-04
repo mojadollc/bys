@@ -47,8 +47,8 @@ export function Navbar() {
       className={cn(
         'fixed top-0 left-0 right-0 z-50 transition-all duration-300',
         scrolled
-          ? 'bg-[#0a0a0a] border-b border-[#2d2d2d] shadow-lg'
-          : 'bg-[#0a0a0a]/80 backdrop-blur-md border-b border-white/5',
+          ? 'bg-white border-b border-dark-500 shadow-lg'
+          : 'bg-white/90 backdrop-blur-md border-b border-dark-600',
       )}
       style={{
         height: 'var(--nav-height)',
@@ -76,7 +76,7 @@ export function Navbar() {
         <nav className="hidden md:flex items-center gap-6">
           {NAV_LINKS.map(({ href, label }) => (
             <Link key={href} href={href}
-              className={cn('nav-link text-sm', pathname === href && 'text-white after:w-full')}>
+              className={cn('nav-link text-sm', pathname === href && 'text-dark-100 after:w-full')}>
               {label}
             </Link>
           ))}
@@ -93,7 +93,7 @@ export function Navbar() {
                 <div className="w-7 h-7 rounded-full bg-brand-gradient flex items-center justify-center text-white text-xs font-bold">
                   {user.name.charAt(0).toUpperCase()}
                 </div>
-                <span className="text-white text-sm font-medium max-w-[100px] truncate">
+                <span className="text-dark-100 text-sm font-medium max-w-[100px] truncate">
                   {user.name.split(' ')[0]}
                 </span>
                 <ChevronDown className={cn('w-3.5 h-3.5 text-dark-300 transition-transform', userMenu && 'rotate-180')} />
@@ -102,13 +102,13 @@ export function Navbar() {
               {userMenu && (
                 <div className="absolute right-0 top-full mt-2 w-48 bg-dark-800 border border-dark-500 rounded-xl shadow-card-hover overflow-hidden animate-fade-in">
                   <div className="px-4 py-3 border-b border-dark-500">
-                    <p className="text-white text-sm font-semibold truncate">{user.name}</p>
+                    <p className="text-dark-100 text-sm font-semibold truncate">{user.name}</p>
                     <p className="text-dark-300 text-xs truncate">{user.email}</p>
                   </div>
-                  <Link href="/dashboard" className="flex items-center gap-2.5 px-4 py-2.5 text-dark-100 hover:text-white hover:bg-dark-700 text-sm transition-colors">
+                  <Link href="/dashboard" className="flex items-center gap-2.5 px-4 py-2.5 text-dark-200 hover:text-dark-100 hover:bg-dark-700 text-sm transition-colors">
                     <LayoutDashboard className="w-4 h-4" /> Dashboard
                   </Link>
-                  <Link href="/dashboard/profile" className="flex items-center gap-2.5 px-4 py-2.5 text-dark-100 hover:text-white hover:bg-dark-700 text-sm transition-colors">
+                  <Link href="/dashboard/profile" className="flex items-center gap-2.5 px-4 py-2.5 text-dark-200 hover:text-dark-100 hover:bg-dark-700 text-sm transition-colors">
                     <User className="w-4 h-4" /> Profile
                   </Link>
                   {(user.role === 'ADMIN' || user.role === 'SUB_ADMIN') && (
@@ -117,7 +117,7 @@ export function Navbar() {
                     </Link>
                   )}
                   <div className="border-t border-dark-500">
-                    <button onClick={logout} className="w-full flex items-center gap-2.5 px-4 py-2.5 text-dark-100 hover:text-red-400 hover:bg-red-500/10 text-sm transition-colors">
+                    <button onClick={logout} className="w-full flex items-center gap-2.5 px-4 py-2.5 text-dark-200 hover:text-red-600 hover:bg-red-500/10 text-sm transition-colors">
                       <LogOut className="w-4 h-4" /> Sign Out
                     </button>
                   </div>

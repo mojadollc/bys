@@ -31,6 +31,27 @@
     --nav-height: 72px;
     /* Mobile bottom nav height + safe area */
     --mobile-nav-height: calc(4rem + env(safe-area-inset-bottom));
+
+    /* ── Light theme: dark-* scale inverted ──────────────────────────
+       dark-900 (deepest bg)  → white
+       dark-800 (card bg)     → near-white
+       dark-700 (input bg)    → light grey
+       dark-600 (subtle bg)   → soft grey
+       dark-500 (border)      → mid grey border
+       dark-400 (strong bdr)  → darker border
+       dark-300 (muted icon)  → medium text
+       dark-200 (placeholder) → muted text
+       dark-100 (body text)   → near-black text
+    ──────────────────────────────────────────────────────────────── */
+    --dark-900: #ffffff;
+    --dark-800: #f8f8f8;
+    --dark-700: #f0f0f0;
+    --dark-600: #e8e8e8;
+    --dark-500: #d4d4d4;
+    --dark-400: #b8b8b8;
+    --dark-300: #777777;
+    --dark-200: #555555;
+    --dark-100: #1a1a1a;
   }
 
   /* In standalone PWA/TWA the status bar is inside the app chrome,
@@ -51,23 +72,23 @@
   }
 
   body {
-    @apply bg-dark-900 text-white font-sans;
+    @apply bg-dark-900 text-dark-100 font-sans;
     min-height: 100vh;
   }
 
   ::selection {
-    background-color: rgba(249, 115, 22, 0.3);
-    color: #fff;
+    background-color: rgba(249, 115, 22, 0.25);
+    color: #1a1a1a;
   }
 
   ::-webkit-scrollbar {
     width: 6px;
   }
   ::-webkit-scrollbar-track {
-    background: #111;
+    background: #f0f0f0;
   }
   ::-webkit-scrollbar-thumb {
-    background: #3d3d3d;
+    background: #d4d4d4;
     border-radius: 3px;
   }
   ::-webkit-scrollbar-thumb:hover {
@@ -81,11 +102,11 @@
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-semibold text-white border border-dark-400 bg-dark-700 transition-all duration-200 hover:border-brand-500 hover:bg-dark-600 active:scale-[0.98];
+    @apply inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-semibold text-dark-100 border border-dark-500 bg-dark-700 transition-all duration-200 hover:border-brand-500 hover:bg-dark-600 active:scale-[0.98];
   }
 
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg font-medium text-dark-100 transition-all duration-200 hover:text-white hover:bg-dark-700;
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg font-medium text-dark-300 transition-all duration-200 hover:text-dark-100 hover:bg-dark-700;
   }
 
   .card {
@@ -93,11 +114,11 @@
   }
 
   .section-title {
-    @apply text-3xl md:text-4xl font-bold text-white;
+    @apply text-3xl md:text-4xl font-bold text-dark-100;
   }
 
   .section-subtitle {
-    @apply text-dark-100 text-lg leading-relaxed;
+    @apply text-dark-200 text-lg leading-relaxed;
   }
 
   .badge {
@@ -117,15 +138,15 @@
   }
 
   .badge-gray {
-    @apply badge bg-dark-500/50 text-dark-100 border border-dark-400;
+    @apply badge bg-dark-600 text-dark-200 border border-dark-500;
   }
 
   .input {
-    @apply w-full px-4 py-3 rounded-xl bg-dark-700 border border-dark-400 text-white placeholder-dark-200 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500/50 transition-colors;
+    @apply w-full px-4 py-3 rounded-xl bg-dark-700 border border-dark-500 text-dark-100 placeholder-dark-300 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500/50 transition-colors;
   }
 
   .nav-link {
-    @apply text-dark-100 hover:text-white font-medium transition-colors duration-150 relative after:absolute after:bottom-0 after:left-0 after:w-0 after:h-0.5 after:bg-brand-500 after:transition-all after:duration-200 hover:after:w-full;
+    @apply text-dark-200 hover:text-dark-100 font-medium transition-colors duration-150 relative after:absolute after:bottom-0 after:left-0 after:w-0 after:h-0.5 after:bg-brand-500 after:transition-all after:duration-200 hover:after:w-full;
   }
 
   /* ── Uniform section spacing ───────────────────────────────────── */
@@ -146,7 +167,7 @@
   }
 
   .glass {
-    @apply bg-white/5 backdrop-blur-md border border-white/10;
+    @apply bg-dark-100/5 backdrop-blur-md border border-dark-500;
   }
 
   .divider {
@@ -350,7 +371,7 @@ body {
   height: 2.25rem;
   display: flex;
   align-items: center;
-  background: linear-gradient(90deg, #0f0f0f 0%, #1a0a00 30%, #0f0f0f 60%, #1a0800 100%);
+  background: linear-gradient(90deg, #fff7ed 0%, #fff3e0 30%, #fff7ed 60%, #fff0d6 100%);
   background-size: 300% 100%;
   animation: stripBgShift 6s ease-in-out infinite alternate;
   position: relative;
@@ -368,11 +389,11 @@ body {
 }
 .promo-strip-bg::before {
   left: 0;
-  background: linear-gradient(to right, #0f0f0f, transparent);
+  background: linear-gradient(to right, #fff7ed, transparent);
 }
 .promo-strip-bg::after {
   right: 0;
-  background: linear-gradient(to left, #0f0f0f, transparent);
+  background: linear-gradient(to left, #fff7ed, transparent);
 }
 
 @keyframes stripBgShift {
@@ -401,27 +422,27 @@ body {
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #f5f5f5;
-  text-shadow: 0 0 8px rgba(249,115,22,0.6);
+  color: #c2570a;
+  text-shadow: none;
   animation: stripTextPulse 2.4s ease-in-out infinite;
 }
 
 .promo-strip-item:nth-child(2n) {
   animation-delay: 0.6s;
-  color: #fdba74;
+  color: #ea6c0a;
 }
 .promo-strip-item:nth-child(3n) {
   animation-delay: 1.2s;
-  color: #fbbf24;
+  color: #d97706;
 }
 .promo-strip-item:nth-child(4n) {
   animation-delay: 1.8s;
-  color: #fb923c;
+  color: #f97316;
 }
 
 @keyframes stripTextPulse {
-  0%, 100% { opacity: 1;   text-shadow: 0 0 8px rgba(249,115,22,0.6); }
-  50%       { opacity: 0.7; text-shadow: 0 0 18px rgba(249,115,22,1), 0 0 32px rgba(249,115,22,0.4); }
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.65; }
 }
 
 .promo-strip-icon {

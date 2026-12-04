@@ -49,15 +49,15 @@ export const viewport: Viewport = {
   minimumScale: 1,
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: dark)',  color: '#0a0a0a' },
-    { media: '(prefers-color-scheme: light)', color: '#f97316' },
+    { media: '(prefers-color-scheme: dark)',  color: '#ffffff' },
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
   ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className="scroll-smooth">
-      <body className="bg-dark-900 text-white font-sans antialiased">
+      <body className="bg-dark-900 text-dark-100 font-sans antialiased">
         <AuthProvider>
           <PWAProvider />
           <ChristmasOverlay />

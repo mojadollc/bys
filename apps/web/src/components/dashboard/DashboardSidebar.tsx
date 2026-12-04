@@ -37,7 +37,7 @@ export function DashboardSidebar({ unreadCount = 0 }: { unreadCount?: number }) 
           </div>
         </div>
         {!user?.isEmailVerified && (
-          <div className="mt-3 p-2 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs">
+          <div className="mt-3 p-2 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-700 text-xs">
             ⚠️ Email not verified
           </div>
         )}
@@ -54,11 +54,11 @@ export function DashboardSidebar({ unreadCount = 0 }: { unreadCount?: number }) 
               className={cn(
                 'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all group',
                 active
-                  ? 'bg-brand-500/15 text-brand-400 border border-brand-500/20'
-                  : 'text-dark-100 hover:text-white hover:bg-dark-700',
+                  ? 'bg-brand-500/15 text-brand-600 border border-brand-500/20'
+                  : 'text-dark-200 hover:text-dark-100 hover:bg-dark-700',
               )}
             >
-              <Icon className={cn('w-4 h-4 flex-shrink-0', active ? 'text-brand-500' : 'text-dark-300 group-hover:text-white')} />
+              <Icon className={cn('w-4 h-4 flex-shrink-0', active ? 'text-brand-500' : 'text-dark-300 group-hover:text-dark-100')} />
               <span className="flex-1">{label}</span>
               {label === 'Notifications' && unreadCount > 0 && (
                 <span className="bg-brand-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-bold">
@@ -85,7 +85,7 @@ export function DashboardSidebar({ unreadCount = 0 }: { unreadCount?: number }) 
       <div className="p-3 border-t border-dark-500">
         <button
           onClick={logout}
-          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-dark-100 hover:text-red-400 hover:bg-red-500/10 transition-all"
+          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-dark-200 hover:text-red-600 hover:bg-red-500/10 transition-all"
         >
           <LogOut className="w-4 h-4" />
           Sign Out

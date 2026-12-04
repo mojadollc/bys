@@ -476,6 +476,24 @@ body {
 
 /* ── Live Draw Animations ───────────────────────────────────────────────── */
 
+@keyframes spin-rim {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@keyframes wheel-glow-pulse {
+  0%, 100% { opacity: 0.7; transform: scale(1); }
+  50%       { opacity: 1;   transform: scale(1.04); }
+}
+
+.animate-spin-rim {
+  animation: spin-rim 4s linear infinite;
+}
+
+.animate-wheel-glow {
+  animation: wheel-glow-pulse 1.2s ease-in-out infinite;
+}
+
 @keyframes confetti-fall {
   0%   { transform: translateY(-10px) rotate(0deg);   opacity: 1; }
   100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }

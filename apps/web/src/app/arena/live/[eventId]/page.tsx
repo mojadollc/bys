@@ -145,13 +145,31 @@ function padTicket(n: number, max: number) {
   return String(n).padStart(digits, '0');
 }
 
-// Segment colors — vibrant casino palette (8 colors, repeated x2)
+// Segment colors — vibrant Lucky-Wheel casino palette (8 colors × 2)
 const SEG_COLORS = [
-  '#b91c1c', '#f97316', '#b91c1c', '#f97316',
-  '#dc2626', '#ea580c', '#dc2626', '#ea580c',
-  '#b91c1c', '#f97316', '#b91c1c', '#f97316',
-  '#dc2626', '#ea580c', '#dc2626', '#ea580c',
+  '#dc2626', // red
+  '#2563eb', // blue
+  '#16a34a', // green
+  '#d97706', // amber
+  '#7c3aed', // violet
+  '#0891b2', // cyan
+  '#db2777', // pink
+  '#ea580c', // orange
+  '#dc2626', '#2563eb', '#16a34a', '#d97706',
+  '#7c3aed', '#0891b2', '#db2777', '#ea580c',
 ];
+
+// Lighter tint for text contrast per segment
+const SEG_TEXT: Record<string, string> = {
+  '#dc2626': '#fecaca',
+  '#2563eb': '#bfdbfe',
+  '#16a34a': '#bbf7d0',
+  '#d97706': '#fde68a',
+  '#7c3aed': '#ddd6fe',
+  '#0891b2': '#a5f3fc',
+  '#db2777': '#fbcfe8',
+  '#ea580c': '#fed7aa',
+};
 
 function buildWheelNums(max: number): number[] {
   const set = new Set<number>();
@@ -295,15 +313,21 @@ function RouletteWheel({
     return () => cancelAnimationFrame(rafRef.current);
   }, [running, slowdown, onTick, max, snapping]);
 
-  const SIZE   = 420;
+  // Responsive size: clamp between 280px (mobile) and 460px (desktop)
+  const SIZE   = 460;
   const CX     = SIZE / 2;
   const CY     = SIZE / 2;
-  const R      = SIZE / 2 - 10;
+  const R      = SIZE / 2 - 14;
   const segAngle = TWO_PI / SEGMENTS;
 
   // Glow color based on slowdown
-  const glowColor = slowdown > 0.7 ? '#ef4444' : slowdown > 0.3 ? '#f59e0b' : '#f97316';
-  const glowOpacity = 0.15 + slowdown * 0.45;
+  const glowColor   = slowdown > 0.7 ? '#ef4444' : slowdown > 0.3 ? '#f59e0b' : '#f97316';
+  const glowBlur    = Math.round(30 + slowdown * 80);
+  const glowSpread  = Math.round(10 + slowdown * 30);
+  const glowOpacity = 0.25 + slowdown * 0.55;
+
+  // Outer decorative rim radius
+  const RIM = R + 18;
 
   return (
     <div className="flex flex-col items-center gap-4 w-full">
@@ -314,125 +338,217 @@ function RouletteWheel({
         )}
       </p>
 
-      <div className="relative flex items-center gap-3" style={{ width: SIZE, maxWidth: '90vw' }}>
+      {/* Responsive wrapper: clamp wheel size */}
+      <div
+        className="relative flex items-center justify-center"
+        style={{ width: '100%', maxWidth: SIZE + 60 }}
+      >
         {/* Left Christmas lights */}
-        <div className="flex-shrink-0 flex items-center justify-center" style={{ height: SIZE }}>
+        <div
+          className="absolute left-0 top-1/2 -translate-y-1/2 flex-shrink-0 flex items-center justify-center z-10"
+          style={{ height: 'clamp(200px, 60vw, 420px)' }}
+        >
           <WheelSideLights tick={lightTick} side="left" />
         </div>
 
-        {/* Wheel + pointer */}
-        <div className="relative flex-1" style={{ height: SIZE }}>
-        {/* Outer glow ring */}
+        {/* Wheel container — square, responsive */}
         <div
-          className="absolute inset-0 rounded-full transition-all duration-300"
+          className="relative mx-auto"
           style={{
-            boxShadow: `0 0 ${Math.round(20 + slowdown * 60)}px ${Math.round(8 + slowdown * 24)}px ${glowColor}`,
-            opacity: glowOpacity,
+            width:  'clamp(260px, 72vw, 460px)',
+            height: 'clamp(260px, 72vw, 460px)',
           }}
-        />
-
-        <svg
-          width="100%"
-          height="100%"
-          viewBox={`0 0 ${SIZE} ${SIZE}`}
-          style={{ transform: `rotate(${displayAngle}rad)`, willChange: 'transform' }}
         >
-          <defs>
-            <radialGradient id="hubGrad" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#fbbf24" />
-              <stop offset="60%" stopColor="#f59e0b" />
-              <stop offset="100%" stopColor="#92400e" />
-            </radialGradient>
-            <radialGradient id="rimGrad" cx="50%" cy="50%" r="50%">
-              <stop offset="85%" stopColor="transparent" />
-              <stop offset="100%" stopColor="#fbbf24" stopOpacity="0.4" />
-            </radialGradient>
-            <filter id="segGlow">
-              <feGaussianBlur stdDeviation="2" result="blur" />
-              <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
-            </filter>
-          </defs>
+          {/* Outer animated glow ring */}
+          <div
+            className="absolute inset-0 rounded-full pointer-events-none transition-all duration-300"
+            style={{
+              boxShadow: `0 0 ${glowBlur}px ${glowSpread}px ${glowColor}`,
+              opacity: glowOpacity,
+            }}
+          />
 
-          {/* Segments */}
-          {nums.map((num, i) => {
-            const startA = i * segAngle - Math.PI / 2;
-            const endA   = startA + segAngle;
-            const x1 = CX + R * Math.cos(startA);
-            const y1 = CY + R * Math.sin(startA);
-            const x2 = CX + R * Math.cos(endA);
-            const y2 = CY + R * Math.sin(endA);
-            const midA = startA + segAngle / 2;
-            const tR = R * 0.68;
-            const tx = CX + tR * Math.cos(midA);
-            const ty = CY + tR * Math.sin(midA);
-            const isEven = i % 2 === 0;
-
-            return (
-              <g key={i}>
-                <path
-                  d={`M ${CX} ${CY} L ${x1} ${y1} A ${R} ${R} 0 0 1 ${x2} ${y2} Z`}
-                  fill={SEG_COLORS[i]}
-                  stroke="#1a0a00"
-                  strokeWidth="1.5"
+          {/* Rotating decorative outer rim (studs + arcs) — separate SVG so it can spin independently */}
+          <svg
+            className="absolute inset-0 w-full h-full pointer-events-none"
+            viewBox={`0 0 ${SIZE} ${SIZE}`}
+            style={{
+              animation: running ? `spin-rim ${Math.max(0.4, 2 - slowdown * 1.6)}s linear infinite` : 'none',
+            }}
+          >
+            <defs>
+              <radialGradient id="rimRingGrad" cx="50%" cy="50%" r="50%">
+                <stop offset="88%" stopColor="transparent" />
+                <stop offset="94%" stopColor="#fbbf24" stopOpacity="0.6" />
+                <stop offset="100%" stopColor="#f59e0b" stopOpacity="0.2" />
+              </radialGradient>
+            </defs>
+            {/* Outer decorative ring fill */}
+            <circle cx={CX} cy={CY} r={RIM} fill="url(#rimRingGrad)" />
+            {/* Outer border */}
+            <circle cx={CX} cy={CY} r={RIM} fill="none" stroke="#fbbf24" strokeWidth="3" opacity="0.9" />
+            <circle cx={CX} cy={CY} r={RIM + 5} fill="none" stroke="#f59e0b" strokeWidth="1" opacity="0.35" />
+            {/* Decorative studs on outer rim — alternating gold/white */}
+            {Array.from({ length: SEGMENTS * 2 }).map((_, i) => {
+              const a  = (i / (SEGMENTS * 2)) * TWO_PI - Math.PI / 2;
+              const sr = RIM + 1;
+              const sx = CX + sr * Math.cos(a);
+              const sy = CY + sr * Math.sin(a);
+              const isGold = i % 2 === 0;
+              return (
+                <circle
+                  key={i}
+                  cx={sx} cy={sy} r={isGold ? 5 : 3.5}
+                  fill={isGold ? '#fbbf24' : '#ffffff'}
+                  opacity={isGold ? 0.95 : 0.7}
+                  style={isGold ? { filter: 'drop-shadow(0 0 4px #fbbf24)' } : undefined}
                 />
-                {/* Gold accent arc on outer edge */}
-                <path
-                  d={`M ${x1} ${y1} A ${R} ${R} 0 0 1 ${x2} ${y2}`}
-                  fill="none"
-                  stroke={isEven ? '#fbbf24' : '#f59e0b'}
-                  strokeWidth="2.5"
-                  opacity="0.85"
-                />
-                <text
-                  x={tx}
-                  y={ty}
-                  textAnchor="middle"
-                  dominantBaseline="middle"
-                  fontSize="11"
-                  fontFamily="monospace"
-                  fontWeight="bold"
-                  fill={isEven ? '#fef3c7' : '#fde68a'}
-                  transform={`rotate(${(midA * 180) / Math.PI + 90}, ${tx}, ${ty})`}
-                >
-                  {padTicket(num, max)}
-                </text>
-              </g>
-            );
-          })}
-
-          {/* Outer gold ring */}
-          <circle cx={CX} cy={CY} r={R} fill="none" stroke="#fbbf24" strokeWidth="4" opacity="0.9" />
-          <circle cx={CX} cy={CY} r={R + 6} fill="none" stroke="#f59e0b" strokeWidth="1.5" opacity="0.4" />
-
-          {/* Gold divider dots on rim */}
-          {Array.from({ length: SEGMENTS }).map((_, i) => {
-            const a = i * segAngle - Math.PI / 2;
-            const dx = CX + (R - 2) * Math.cos(a);
-            const dy = CY + (R - 2) * Math.sin(a);
-            return <circle key={i} cx={dx} cy={dy} r="4" fill="#fbbf24" opacity="0.95" />;
-          })}
-
-          {/* Hub — gold gradient */}
-          <circle cx={CX} cy={CY} r="40" fill="url(#hubGrad)" stroke="#fbbf24" strokeWidth="3" />
-          <circle cx={CX} cy={CY} r="16" fill="#1a0a00" stroke="#f59e0b" strokeWidth="2" />
-          {/* Hub shine */}
-          <circle cx={CX - 8} cy={CY - 8} r="6" fill="white" opacity="0.15" />
-        </svg>
-
-        {/* Pointer needle — fixed, does NOT rotate */}
-        <div
-          className="absolute left-1/2 -translate-x-1/2 -top-2 z-10"
-          style={{ filter: `drop-shadow(0 0 8px ${glowColor})` }}
-        >
-          <svg width="28" height="44" viewBox="0 0 28 44">
-            <polygon points="14,42 2,0 26,0" fill={glowColor} opacity="0.95" />
-            <polygon points="14,42 2,0 26,0" fill="none" stroke="white" strokeWidth="1.5" opacity="0.5" />
+              );
+            })}
           </svg>
+
+          {/* Main wheel SVG — rotates with displayAngle */}
+          <svg
+            className="absolute inset-0 w-full h-full"
+            viewBox={`0 0 ${SIZE} ${SIZE}`}
+            style={{ transform: `rotate(${displayAngle}rad)`, willChange: 'transform' }}
+          >
+            <defs>
+              <radialGradient id="hubGrad2" cx="50%" cy="50%" r="50%">
+                <stop offset="0%"   stopColor="#fef3c7" />
+                <stop offset="40%"  stopColor="#fbbf24" />
+                <stop offset="75%"  stopColor="#f59e0b" />
+                <stop offset="100%" stopColor="#78350f" />
+              </radialGradient>
+              <radialGradient id="hubInner" cx="40%" cy="35%" r="60%">
+                <stop offset="0%"   stopColor="#ffffff" stopOpacity="0.35" />
+                <stop offset="100%" stopColor="#000000" stopOpacity="0" />
+              </radialGradient>
+              <filter id="segShadow" x="-5%" y="-5%" width="110%" height="110%">
+                <feDropShadow dx="0" dy="1" stdDeviation="2" floodColor="#000" floodOpacity="0.5" />
+              </filter>
+            </defs>
+
+            {/* Segments */}
+            {nums.map((num, i) => {
+              const startA = i * segAngle - Math.PI / 2;
+              const endA   = startA + segAngle;
+              const x1 = CX + R * Math.cos(startA);
+              const y1 = CY + R * Math.sin(startA);
+              const x2 = CX + R * Math.cos(endA);
+              const y2 = CY + R * Math.sin(endA);
+              const midA = startA + segAngle / 2;
+              const tR = R * 0.66;
+              const tx = CX + tR * Math.cos(midA);
+              const ty = CY + tR * Math.sin(midA);
+              const segColor = SEG_COLORS[i] ?? '#dc2626';
+              const textColor = SEG_TEXT[segColor] ?? '#fef3c7';
+
+              // Inner lighter arc for 3-D depth
+              const iR = R * 0.35;
+              const ix1 = CX + iR * Math.cos(startA);
+              const iy1 = CY + iR * Math.sin(startA);
+              const ix2 = CX + iR * Math.cos(endA);
+              const iy2 = CY + iR * Math.sin(endA);
+
+              return (
+                <g key={i}>
+                  {/* Main segment */}
+                  <path
+                    d={`M ${CX} ${CY} L ${x1} ${y1} A ${R} ${R} 0 0 1 ${x2} ${y2} Z`}
+                    fill={segColor}
+                    stroke="#000"
+                    strokeWidth="1.5"
+                  />
+                  {/* Inner lighter wedge for depth */}
+                  <path
+                    d={`M ${CX} ${CY} L ${ix1} ${iy1} A ${iR} ${iR} 0 0 1 ${ix2} ${iy2} Z`}
+                    fill="white"
+                    opacity="0.07"
+                  />
+                  {/* Gold divider line */}
+                  <line
+                    x1={CX} y1={CY}
+                    x2={x1} y2={y1}
+                    stroke="#fbbf24"
+                    strokeWidth="1"
+                    opacity="0.5"
+                  />
+                  {/* Ticket number */}
+                  <text
+                    x={tx} y={ty}
+                    textAnchor="middle"
+                    dominantBaseline="middle"
+                    fontSize="12"
+                    fontFamily="monospace"
+                    fontWeight="bold"
+                    fill={textColor}
+                    filter="url(#segShadow)"
+                    transform={`rotate(${(midA * 180) / Math.PI + 90}, ${tx}, ${ty})`}
+                  >
+                    {padTicket(num, max)}
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* Inner gold ring border */}
+            <circle cx={CX} cy={CY} r={R} fill="none" stroke="#fbbf24" strokeWidth="4" opacity="0.95" />
+
+            {/* Gold divider dots at segment boundaries */}
+            {Array.from({ length: SEGMENTS }).map((_, i) => {
+              const a  = i * segAngle - Math.PI / 2;
+              const dx = CX + (R - 3) * Math.cos(a);
+              const dy = CY + (R - 3) * Math.sin(a);
+              return <circle key={i} cx={dx} cy={dy} r="5" fill="#fbbf24" opacity="0.95" style={{ filter: 'drop-shadow(0 0 3px #fbbf24)' }} />;
+            })}
+
+            {/* Hub outer ring */}
+            <circle cx={CX} cy={CY} r="52" fill="url(#hubGrad2)" stroke="#fbbf24" strokeWidth="4" />
+            {/* Hub shine overlay */}
+            <circle cx={CX} cy={CY} r="52" fill="url(#hubInner)" />
+            {/* Hub inner dark circle */}
+            <circle cx={CX} cy={CY} r="26" fill="#0a0500" stroke="#f59e0b" strokeWidth="2.5" />
+            {/* Hub star bolts */}
+            {Array.from({ length: 6 }).map((_, i) => {
+              const a  = (i / 6) * TWO_PI;
+              const bx = CX + 38 * Math.cos(a);
+              const by = CY + 38 * Math.sin(a);
+              return <circle key={i} cx={bx} cy={by} r="4" fill="#fbbf24" opacity="0.9" />;
+            })}
+            {/* Hub center dot */}
+            <circle cx={CX} cy={CY} r="8" fill="#fbbf24" />
+            <circle cx={CX} cy={CY} r="4" fill="#fff" opacity="0.6" />
+          </svg>
+
+          {/* Pointer needle — fixed, does NOT rotate */}
+          <div
+            className="absolute left-1/2 -translate-x-1/2 z-20"
+            style={{
+              top: '-2%',
+              filter: `drop-shadow(0 0 10px ${glowColor}) drop-shadow(0 2px 6px rgba(0,0,0,0.8))`,
+            }}
+          >
+            <svg width="32" height="52" viewBox="0 0 32 52">
+              {/* Shadow */}
+              <polygon points="16,50 1,2 31,2" fill="#000" opacity="0.4" transform="translate(2,2)" />
+              {/* Body */}
+              <polygon points="16,50 1,2 31,2" fill={glowColor} />
+              {/* Highlight */}
+              <polygon points="16,50 1,2 16,2" fill="white" opacity="0.2" />
+              {/* Border */}
+              <polygon points="16,50 1,2 31,2" fill="none" stroke="white" strokeWidth="1.5" opacity="0.6" />
+              {/* Tip circle */}
+              <circle cx="16" cy="6" r="4" fill="white" opacity="0.9" />
+            </svg>
+          </div>
         </div>
-        </div>{/* end wheel inner */}
 
         {/* Right Christmas lights */}
-        <div className="flex-shrink-0 flex items-center justify-center" style={{ height: SIZE }}>
+        <div
+          className="absolute right-0 top-1/2 -translate-y-1/2 flex-shrink-0 flex items-center justify-center z-10"
+          style={{ height: 'clamp(200px, 60vw, 420px)' }}
+        >
           <WheelSideLights tick={lightTick + 3} side="right" />
         </div>
       </div>
@@ -444,7 +560,7 @@ function RouletteWheel({
             <p className="text-slate-400 text-xs uppercase tracking-widest">Landed on</p>
             <p
               className="font-black font-mono text-5xl"
-              style={{ color: glowColor, textShadow: `0 0 24px ${glowColor}` }}
+              style={{ color: glowColor, textShadow: `0 0 32px ${glowColor}, 0 0 64px ${glowColor}55` }}
             >
               #{padTicket(landingNum, max)}
             </p>
@@ -452,7 +568,7 @@ function RouletteWheel({
         ) : running ? (
           <p
             className="font-black text-xl uppercase tracking-widest animate-pulse"
-            style={{ color: glowColor }}
+            style={{ color: glowColor, textShadow: `0 0 16px ${glowColor}` }}
           >
             {slowdown > 0.7 ? '🔥 Almost…' : slowdown > 0.3 ? '⏳ Slowing…' : '🎡 Spinning…'}
           </p>

@@ -94,51 +94,15 @@ function ActivityLog({ eventId }: { eventId: string }) {
 const SEGMENTS = 16; // number of wheel segments
 const TWO_PI   = Math.PI * 2;
 
-// Christmas light colors (same palette as Countdown)
+// Christmas light colors for the rim ring
 const XMAS_BULB_COLORS = [
-  { on: '#ef4444', off: '#7f1d1d', shadow: 'rgba(239,68,68,0.95)' },
-  { on: '#22c55e', off: '#14532d', shadow: 'rgba(34,197,94,0.95)' },
-  { on: '#facc15', off: '#713f12', shadow: 'rgba(250,204,21,0.95)' },
-  { on: '#3b82f6', off: '#1e3a5f', shadow: 'rgba(59,130,246,0.95)' },
-  { on: '#f97316', off: '#7c2d12', shadow: 'rgba(249,115,22,0.95)' },
-  { on: '#ec4899', off: '#831843', shadow: 'rgba(236,72,153,0.95)' },
+  { on: '#ef4444', off: '#7f1d1d', glow: 'rgba(239,68,68,0.9)' },
+  { on: '#22c55e', off: '#14532d', glow: 'rgba(34,197,94,0.9)' },
+  { on: '#facc15', off: '#713f12', glow: 'rgba(250,204,21,0.9)' },
+  { on: '#3b82f6', off: '#1e3a5f', glow: 'rgba(59,130,246,0.9)' },
+  { on: '#f97316', off: '#7c2d12', glow: 'rgba(249,115,22,0.9)' },
+  { on: '#ec4899', off: '#831843', glow: 'rgba(236,72,153,0.9)' },
 ];
-
-function WheelSideLights({ tick, side }: { tick: number; side: 'left' | 'right' }) {
-  const NUM = 12;
-  return (
-    <div className="flex flex-col items-center gap-0" aria-hidden="true">
-      {/* Top wire cap */}
-      <div className="w-px flex-none" style={{ height: 8, background: 'rgba(150,150,150,0.4)' }} />
-      {Array.from({ length: NUM }).map((_, i) => {
-        const c = XMAS_BULB_COLORS[i % XMAS_BULB_COLORS.length]!;
-        const isOn = (tick + i) % 3 !== 0;
-        return (
-          <div key={i} className="flex flex-col items-center">
-            {/* Wire segment */}
-            <div className="w-px" style={{ height: 14, background: 'rgba(150,150,150,0.4)' }} />
-            {/* Bulb cap */}
-            <div className="rounded-t-sm" style={{ width: 6, height: 4, background: '#555' }} />
-            {/* Bulb body */}
-            <div
-              className="rounded-b-full rounded-t-sm transition-all duration-200"
-              style={{
-                width: 10,
-                height: 14,
-                background: isOn ? c.on : c.off,
-                boxShadow: isOn
-                  ? `0 0 6px 3px ${c.shadow}, 0 0 14px 5px ${c.shadow}`
-                  : 'none',
-              }}
-            />
-          </div>
-        );
-      })}
-      {/* Bottom wire cap */}
-      <div className="w-px flex-none" style={{ height: 8, background: 'rgba(150,150,150,0.4)' }} />
-    </div>
-  );
-}
 
 function padTicket(n: number, max: number) {
   const digits = max >= 10000 ? 5 : 4;
@@ -205,7 +169,7 @@ function RouletteWheel({
   const [snapping, setSnapping]         = useState(false);
 
   useEffect(() => {
-    const id = setInterval(() => setLightTick((n) => n + 1), 400);
+    const id = setInterval(() => setLightTick((n) => n + 1), 350);
     return () => clearInterval(id);
   }, []);
 
@@ -326,8 +290,13 @@ function RouletteWheel({
   const glowSpread  = Math.round(10 + slowdown * 30);
   const glowOpacity = 0.25 + slowdown * 0.55;
 
-  // Outer decorative rim radius
-  const RIM = R + 18;
+  // Outer decorative rim radius — bulbs extend ~16px beyond this
+  const RIM = R + 14;
+  // SVG canvas needs extra room for the bulbs
+  const CANVAS = SIZE + 80;
+  const OFFSET = 40; // shift CX/CY to center in larger canvas
+  const CCX = CX + OFFSET;
+  const CCY = CY + OFFSET;
 
   return (
     <div className="flex flex-col items-center gap-4 w-full">
@@ -338,27 +307,14 @@ function RouletteWheel({
         )}
       </p>
 
-      {/* Responsive wrapper: clamp wheel size */}
+      {/* Wheel container — square, responsive, centered */}
       <div
-        className="relative flex items-center justify-center"
-        style={{ width: '100%', maxWidth: SIZE + 60 }}
+        className="relative mx-auto"
+        style={{
+          width:  'clamp(280px, 80vw, 500px)',
+          height: 'clamp(280px, 80vw, 500px)',
+        }}
       >
-        {/* Left Christmas lights */}
-        <div
-          className="absolute left-0 top-1/2 -translate-y-1/2 flex-shrink-0 flex items-center justify-center z-10"
-          style={{ height: 'clamp(200px, 60vw, 420px)' }}
-        >
-          <WheelSideLights tick={lightTick} side="left" />
-        </div>
-
-        {/* Wheel container — square, responsive */}
-        <div
-          className="relative mx-auto"
-          style={{
-            width:  'clamp(260px, 72vw, 460px)',
-            height: 'clamp(260px, 72vw, 460px)',
-          }}
-        >
           {/* Outer animated glow ring */}
           <div
             className="absolute inset-0 rounded-full pointer-events-none transition-all duration-300"
@@ -371,7 +327,7 @@ function RouletteWheel({
           {/* Rotating decorative outer rim (studs + arcs) — separate SVG so it can spin independently */}
           <svg
             className="absolute inset-0 w-full h-full pointer-events-none"
-            viewBox={`0 0 ${SIZE} ${SIZE}`}
+            viewBox={`0 0 ${CANVAS} ${CANVAS}`}
             style={{
               animation: running ? `spin-rim ${Math.max(0.4, 2 - slowdown * 1.6)}s linear infinite` : 'none',
             }}
@@ -384,25 +340,34 @@ function RouletteWheel({
               </radialGradient>
             </defs>
             {/* Outer decorative ring fill */}
-            <circle cx={CX} cy={CY} r={RIM} fill="url(#rimRingGrad)" />
+            <circle cx={CCX} cy={CCY} r={RIM} fill="url(#rimRingGrad)" />
             {/* Outer border */}
-            <circle cx={CX} cy={CY} r={RIM} fill="none" stroke="#fbbf24" strokeWidth="3" opacity="0.9" />
-            <circle cx={CX} cy={CY} r={RIM + 5} fill="none" stroke="#f59e0b" strokeWidth="1" opacity="0.35" />
-            {/* Decorative studs on outer rim — alternating gold/white */}
-            {Array.from({ length: SEGMENTS * 2 }).map((_, i) => {
-              const a  = (i / (SEGMENTS * 2)) * TWO_PI - Math.PI / 2;
-              const sr = RIM + 1;
-              const sx = CX + sr * Math.cos(a);
-              const sy = CY + sr * Math.sin(a);
-              const isGold = i % 2 === 0;
+            <circle cx={CCX} cy={CCY} r={RIM} fill="none" stroke="#fbbf24" strokeWidth="3" opacity="0.9" />
+            <circle cx={CCX} cy={CCY} r={RIM + 5} fill="none" stroke="#f59e0b" strokeWidth="1" opacity="0.35" />
+            {/* Christmas bulbs around the rim circle — 32 bulbs */}
+            {Array.from({ length: 32 }).map((_, i) => {
+              const a      = (i / 32) * TWO_PI - Math.PI / 2;
+              const wireR  = RIM + 2;
+              const capR   = RIM + 8;
+              const bodyR  = RIM + 16;
+              const wx = CCX + wireR * Math.cos(a);
+              const wy = CCY + wireR * Math.sin(a);
+              const cx2 = CCX + capR  * Math.cos(a);
+              const cy2 = CCY + capR  * Math.sin(a);
+              const bx  = CCX + bodyR * Math.cos(a);
+              const by  = CCY + bodyR * Math.sin(a);
+              const c   = XMAS_BULB_COLORS[i % XMAS_BULB_COLORS.length]!;
+              const isOn = (lightTick + i) % 3 !== 0;
+              const rot  = (a * 180) / Math.PI + 90;
               return (
-                <circle
-                  key={i}
-                  cx={sx} cy={sy} r={isGold ? 5 : 3.5}
-                  fill={isGold ? '#fbbf24' : '#ffffff'}
-                  opacity={isGold ? 0.95 : 0.7}
-                  style={isGold ? { filter: 'drop-shadow(0 0 4px #fbbf24)' } : undefined}
-                />
+                <g key={i}>
+                  <line x1={wx} y1={wy} x2={cx2} y2={cy2} stroke="rgba(180,180,180,0.45)" strokeWidth="1" />
+                  <rect x={cx2 - 2.5} y={cy2 - 2} width={5} height={4} fill="#555" rx="1"
+                    transform={`rotate(${rot},${cx2},${cy2})`} />
+                  <ellipse cx={bx} cy={by} rx={5} ry={7} fill={isOn ? c.on : c.off}
+                    transform={`rotate(${rot},${bx},${by})`}
+                    style={isOn ? { filter: `drop-shadow(0 0 5px ${c.glow}) drop-shadow(0 0 10px ${c.glow})` } : undefined} />
+                </g>
               );
             })}
           </svg>
@@ -410,7 +375,7 @@ function RouletteWheel({
           {/* Main wheel SVG — rotates with displayAngle */}
           <svg
             className="absolute inset-0 w-full h-full"
-            viewBox={`0 0 ${SIZE} ${SIZE}`}
+            viewBox={`0 0 ${CANVAS} ${CANVAS}`}
             style={{ transform: `rotate(${displayAngle}rad)`, willChange: 'transform' }}
           >
             <defs>
@@ -433,59 +398,29 @@ function RouletteWheel({
             {nums.map((num, i) => {
               const startA = i * segAngle - Math.PI / 2;
               const endA   = startA + segAngle;
-              const x1 = CX + R * Math.cos(startA);
-              const y1 = CY + R * Math.sin(startA);
-              const x2 = CX + R * Math.cos(endA);
-              const y2 = CY + R * Math.sin(endA);
+              const x1 = CCX + R * Math.cos(startA);
+              const y1 = CCY + R * Math.sin(startA);
+              const x2 = CCX + R * Math.cos(endA);
+              const y2 = CCY + R * Math.sin(endA);
               const midA = startA + segAngle / 2;
               const tR = R * 0.66;
-              const tx = CX + tR * Math.cos(midA);
-              const ty = CY + tR * Math.sin(midA);
+              const tx = CCX + tR * Math.cos(midA);
+              const ty = CCY + tR * Math.sin(midA);
               const segColor = SEG_COLORS[i] ?? '#dc2626';
               const textColor = SEG_TEXT[segColor] ?? '#fef3c7';
-
-              // Inner lighter arc for 3-D depth
               const iR = R * 0.35;
-              const ix1 = CX + iR * Math.cos(startA);
-              const iy1 = CY + iR * Math.sin(startA);
-              const ix2 = CX + iR * Math.cos(endA);
-              const iy2 = CY + iR * Math.sin(endA);
-
+              const ix1 = CCX + iR * Math.cos(startA);
+              const iy1 = CCY + iR * Math.sin(startA);
+              const ix2 = CCX + iR * Math.cos(endA);
+              const iy2 = CCY + iR * Math.sin(endA);
               return (
                 <g key={i}>
-                  {/* Main segment */}
-                  <path
-                    d={`M ${CX} ${CY} L ${x1} ${y1} A ${R} ${R} 0 0 1 ${x2} ${y2} Z`}
-                    fill={segColor}
-                    stroke="#000"
-                    strokeWidth="1.5"
-                  />
-                  {/* Inner lighter wedge for depth */}
-                  <path
-                    d={`M ${CX} ${CY} L ${ix1} ${iy1} A ${iR} ${iR} 0 0 1 ${ix2} ${iy2} Z`}
-                    fill="white"
-                    opacity="0.07"
-                  />
-                  {/* Gold divider line */}
-                  <line
-                    x1={CX} y1={CY}
-                    x2={x1} y2={y1}
-                    stroke="#fbbf24"
-                    strokeWidth="1"
-                    opacity="0.5"
-                  />
-                  {/* Ticket number */}
-                  <text
-                    x={tx} y={ty}
-                    textAnchor="middle"
-                    dominantBaseline="middle"
-                    fontSize="12"
-                    fontFamily="monospace"
-                    fontWeight="bold"
-                    fill={textColor}
-                    filter="url(#segShadow)"
-                    transform={`rotate(${(midA * 180) / Math.PI + 90}, ${tx}, ${ty})`}
-                  >
+                  <path d={`M ${CCX} ${CCY} L ${x1} ${y1} A ${R} ${R} 0 0 1 ${x2} ${y2} Z`} fill={segColor} stroke="#000" strokeWidth="1.5" />
+                  <path d={`M ${CCX} ${CCY} L ${ix1} ${iy1} A ${iR} ${iR} 0 0 1 ${ix2} ${iy2} Z`} fill="white" opacity="0.07" />
+                  <line x1={CCX} y1={CCY} x2={x1} y2={y1} stroke="#fbbf24" strokeWidth="1" opacity="0.5" />
+                  <text x={tx} y={ty} textAnchor="middle" dominantBaseline="middle" fontSize="12"
+                    fontFamily="monospace" fontWeight="bold" fill={textColor} filter="url(#segShadow)"
+                    transform={`rotate(${(midA * 180) / Math.PI + 90}, ${tx}, ${ty})`}>
                     {padTicket(num, max)}
                   </text>
                 </g>
@@ -493,32 +428,28 @@ function RouletteWheel({
             })}
 
             {/* Inner gold ring border */}
-            <circle cx={CX} cy={CY} r={R} fill="none" stroke="#fbbf24" strokeWidth="4" opacity="0.95" />
+            <circle cx={CCX} cy={CCY} r={R} fill="none" stroke="#fbbf24" strokeWidth="4" opacity="0.95" />
 
             {/* Gold divider dots at segment boundaries */}
             {Array.from({ length: SEGMENTS }).map((_, i) => {
               const a  = i * segAngle - Math.PI / 2;
-              const dx = CX + (R - 3) * Math.cos(a);
-              const dy = CY + (R - 3) * Math.sin(a);
+              const dx = CCX + (R - 3) * Math.cos(a);
+              const dy = CCY + (R - 3) * Math.sin(a);
               return <circle key={i} cx={dx} cy={dy} r="5" fill="#fbbf24" opacity="0.95" style={{ filter: 'drop-shadow(0 0 3px #fbbf24)' }} />;
             })}
 
-            {/* Hub outer ring */}
-            <circle cx={CX} cy={CY} r="52" fill="url(#hubGrad2)" stroke="#fbbf24" strokeWidth="4" />
-            {/* Hub shine overlay */}
-            <circle cx={CX} cy={CY} r="52" fill="url(#hubInner)" />
-            {/* Hub inner dark circle */}
-            <circle cx={CX} cy={CY} r="26" fill="#0a0500" stroke="#f59e0b" strokeWidth="2.5" />
-            {/* Hub star bolts */}
+            {/* Hub */}
+            <circle cx={CCX} cy={CCY} r="52" fill="url(#hubGrad2)" stroke="#fbbf24" strokeWidth="4" />
+            <circle cx={CCX} cy={CCY} r="52" fill="url(#hubInner)" />
+            <circle cx={CCX} cy={CCY} r="26" fill="#0a0500" stroke="#f59e0b" strokeWidth="2.5" />
             {Array.from({ length: 6 }).map((_, i) => {
               const a  = (i / 6) * TWO_PI;
-              const bx = CX + 38 * Math.cos(a);
-              const by = CY + 38 * Math.sin(a);
+              const bx = CCX + 38 * Math.cos(a);
+              const by = CCY + 38 * Math.sin(a);
               return <circle key={i} cx={bx} cy={by} r="4" fill="#fbbf24" opacity="0.9" />;
             })}
-            {/* Hub center dot */}
-            <circle cx={CX} cy={CY} r="8" fill="#fbbf24" />
-            <circle cx={CX} cy={CY} r="4" fill="#fff" opacity="0.6" />
+            <circle cx={CCX} cy={CCY} r="8" fill="#fbbf24" />
+            <circle cx={CCX} cy={CCY} r="4" fill="#fff" opacity="0.6" />
           </svg>
 
           {/* Pointer needle — fixed, does NOT rotate */}
@@ -542,15 +473,6 @@ function RouletteWheel({
               <circle cx="16" cy="6" r="4" fill="white" opacity="0.9" />
             </svg>
           </div>
-        </div>
-
-        {/* Right Christmas lights */}
-        <div
-          className="absolute right-0 top-1/2 -translate-y-1/2 flex-shrink-0 flex items-center justify-center z-10"
-          style={{ height: 'clamp(200px, 60vw, 420px)' }}
-        >
-          <WheelSideLights tick={lightTick + 3} side="right" />
-        </div>
       </div>
 
       {/* Landing number display */}

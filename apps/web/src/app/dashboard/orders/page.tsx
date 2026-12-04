@@ -33,17 +33,16 @@ const HOLD_MINUTES = 10;
 function PendingOrderBanner({ order, onRetry }: { order: Order; onRetry: (id: string) => void }) {
   const createdAt   = new Date(order.createdAt).getTime();
   const expiresAt   = createdAt + HOLD_MINUTES * 60 * 1000;
-  const msLeft      = Math.max(0, expiresAt - Date.now());
-  const minsLeft    = Math.floor(msLeft / 60000);
-  const secsLeft    = Math.floor((msLeft % 60000) / 1000);
-  const [, tick]    = useState(0);
+  const [msLeft, setMsLeft] = useState(() => Math.max(0, expiresAt - Date.now()));
 
   useEffect(() => {
-    const t = setInterval(() => tick((n) => n + 1), 1000);
+    const t = setInterval(() => setMsLeft(Math.max(0, expiresAt - Date.now())), 1000);
     return () => clearInterval(t);
-  }, []);
+  }, [expiresAt]);
 
-  const expired = msLeft === 0;
+  const minsLeft = Math.floor(msLeft / 60000);
+  const secsLeft = Math.floor((msLeft % 60000) / 1000);
+  const expired  = msLeft === 0;
 
   return (
     <div className={`rounded-2xl border p-4 space-y-3 ${expired
@@ -112,7 +111,12 @@ export default function MyOrdersPage() {
     finally { setLoading(false); }
   }
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    // Poll every 30s so released/cancelled orders disappear automatically
+    const id = setInterval(load, 30_000);
+    return () => clearInterval(id);
+  }, []);
 
   // Re-fetch HitPay payment URL for a PENDING order and redirect
   async function handleRetryPayment(orderId: string) {

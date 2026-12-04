@@ -135,8 +135,16 @@ export class OrderService {
     const subtotalCents  = ticketPriceCents * newSlots.length;
     const discountCents  = await this.discounts.calcDiscount(dto.raffleId, newSlots.length, subtotalCents);
     const discountedSub  = subtotalCents - discountCents;
+    // Fixed fee is charged once per transaction, not per slot
     const feeCents       = calcFee(discountedSub, feePercent, newSlots.length > 0 ? feeFixedCents : 0);
     const grandTotal     = discountedSub + feeCents;
+
+    // Guard: if grand total is below ₱1 (100 cents) after discount, reject early
+    if (grandTotal < 100) {
+      throw new BadRequestException(
+        'Payment could not be initiated — total amount after discount is below the minimum charge. Please contact support.',
+      );
+    }
 
     // Create one order per slot in a transaction (each slot = one ticket)
     const orders = await this.prisma.$transaction(async (tx) => {
@@ -147,11 +155,9 @@ export class OrderService {
         const slotDiscount = i === newSlots.length - 1
           ? discountCents - Math.round((discountCents / newSlots.length) * i)
           : Math.round(discountCents / newSlots.length);
-        const slotAmount = ticketPriceCents - slotDiscount;
-        // Distribute fee proportionally across slots (last slot gets remainder)
-        const slotFee = i === newSlots.length - 1
-          ? feeCents - Math.round((feeCents / newSlots.length) * i)
-          : Math.round(feeCents / newSlots.length);
+        const slotAmount = Math.max(0, ticketPriceCents - slotDiscount);
+        // Fee is on the last slot only (single transaction fee)
+        const slotFee = i === newSlots.length - 1 ? feeCents : 0;
 
         const o = await tx.order.create({
           data: {
@@ -430,19 +436,30 @@ export class OrderService {
 
   // ── Reconciliation cron ───────────────────────────────────────────────────────
 
-  @Cron(CronExpression.EVERY_5_MINUTES)
+  @Cron(CronExpression.EVERY_MINUTE)
   async reconcilePendingOrders(): Promise<void> {
     const staleAt = new Date(Date.now() - 10 * 60 * 1000);
+    // Also cancel PENDING orders whose slot reservation is no longer RESERVED/CONFIRMED
+    // (covers the case where user removes slot from cart before paying)
     const stale = await this.prisma.order.findMany({
       where: { status: 'PENDING', createdAt: { lt: staleAt } },
       select: { id: true },
     });
-    if (!stale.length) return;
+    // Find PENDING orders whose reservation was released/expired (slot removed from cart)
+    const releasedSlots = await this.prisma.order.findMany({
+      where: {
+        status: 'PENDING',
+        slotReservation: { state: { in: ['EXPIRED', 'RELEASED'] } },
+      },
+      select: { id: true },
+    });
+    const allIds = [...new Set([...stale.map((o) => o.id), ...releasedSlots.map((o) => o.id)])];
+    if (!allIds.length) return;
     await this.prisma.order.updateMany({
-      where: { id: { in: stale.map((o) => o.id) } },
+      where: { id: { in: allIds } },
       data: { status: 'FAILED', cancelledAt: new Date() },
     });
-    this.logger.warn(`Reconciliation: marked ${stale.length} stale PENDING order(s) as FAILED`);
+    this.logger.warn(`Reconciliation: cancelled ${allIds.length} stale/released PENDING order(s)`);
   }
 
   // ── Internal helpers ──────────────────────────────────────────────────────────

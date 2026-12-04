@@ -94,6 +94,52 @@ function ActivityLog({ eventId }: { eventId: string }) {
 const SEGMENTS = 16; // number of wheel segments
 const TWO_PI   = Math.PI * 2;
 
+// Christmas light colors (same palette as Countdown)
+const XMAS_BULB_COLORS = [
+  { on: '#ef4444', off: '#7f1d1d', shadow: 'rgba(239,68,68,0.95)' },
+  { on: '#22c55e', off: '#14532d', shadow: 'rgba(34,197,94,0.95)' },
+  { on: '#facc15', off: '#713f12', shadow: 'rgba(250,204,21,0.95)' },
+  { on: '#3b82f6', off: '#1e3a5f', shadow: 'rgba(59,130,246,0.95)' },
+  { on: '#f97316', off: '#7c2d12', shadow: 'rgba(249,115,22,0.95)' },
+  { on: '#ec4899', off: '#831843', shadow: 'rgba(236,72,153,0.95)' },
+];
+
+function WheelSideLights({ tick, side }: { tick: number; side: 'left' | 'right' }) {
+  const NUM = 12;
+  return (
+    <div className="flex flex-col items-center gap-0" aria-hidden="true">
+      {/* Top wire cap */}
+      <div className="w-px flex-none" style={{ height: 8, background: 'rgba(150,150,150,0.4)' }} />
+      {Array.from({ length: NUM }).map((_, i) => {
+        const c = XMAS_BULB_COLORS[i % XMAS_BULB_COLORS.length]!;
+        const isOn = (tick + i) % 3 !== 0;
+        return (
+          <div key={i} className="flex flex-col items-center">
+            {/* Wire segment */}
+            <div className="w-px" style={{ height: 14, background: 'rgba(150,150,150,0.4)' }} />
+            {/* Bulb cap */}
+            <div className="rounded-t-sm" style={{ width: 6, height: 4, background: '#555' }} />
+            {/* Bulb body */}
+            <div
+              className="rounded-b-full rounded-t-sm transition-all duration-200"
+              style={{
+                width: 10,
+                height: 14,
+                background: isOn ? c.on : c.off,
+                boxShadow: isOn
+                  ? `0 0 6px 3px ${c.shadow}, 0 0 14px 5px ${c.shadow}`
+                  : 'none',
+              }}
+            />
+          </div>
+        );
+      })}
+      {/* Bottom wire cap */}
+      <div className="w-px flex-none" style={{ height: 8, background: 'rgba(150,150,150,0.4)' }} />
+    </div>
+  );
+}
+
 function padTicket(n: number, max: number) {
   const digits = max >= 10000 ? 5 : 4;
   return String(n).padStart(digits, '0');
@@ -128,9 +174,16 @@ function RouletteWheel({
   const velRef      = useRef(TWO_PI * 4);
   const rafRef      = useRef<number>(0);
   const lastTRef    = useRef<number>(0);
-  const reshuffleRef = useRef<number>(0); // tracks time since last reshuffle
+  const reshuffleRef = useRef<number>(0);
   const [displayAngle, setDisplayAngle] = useState(0);
   const [landingNum, setLandingNum]     = useState<number | null>(null);
+  const [lightTick, setLightTick]       = useState(0);
+
+  // Light blink ticker — independent of wheel animation
+  useEffect(() => {
+    const id = setInterval(() => setLightTick((n) => n + 1), 400);
+    return () => clearInterval(id);
+  }, []);
 
   // Reset on new scramble
   useEffect(() => {
@@ -210,7 +263,14 @@ function RouletteWheel({
         )}
       </p>
 
-      <div className="relative" style={{ width: SIZE, height: SIZE, maxWidth: '90vw' }}>
+      <div className="relative flex items-center gap-3" style={{ width: SIZE, maxWidth: '90vw' }}>
+        {/* Left Christmas lights */}
+        <div className="flex-shrink-0 flex items-center justify-center" style={{ height: SIZE }}>
+          <WheelSideLights tick={lightTick} side="left" />
+        </div>
+
+        {/* Wheel + pointer */}
+        <div className="relative flex-1" style={{ height: SIZE }}>
         {/* Outer glow ring */}
         <div
           className="absolute inset-0 rounded-full transition-all duration-300"
@@ -221,8 +281,8 @@ function RouletteWheel({
         />
 
         <svg
-          width={SIZE}
-          height={SIZE}
+          width="100%"
+          height="100%"
           viewBox={`0 0 ${SIZE} ${SIZE}`}
           style={{ transform: `rotate(${displayAngle}rad)`, willChange: 'transform' }}
         >
@@ -317,6 +377,12 @@ function RouletteWheel({
             <polygon points="14,42 2,0 26,0" fill={glowColor} opacity="0.95" />
             <polygon points="14,42 2,0 26,0" fill="none" stroke="white" strokeWidth="1.5" opacity="0.5" />
           </svg>
+        </div>
+        </div>{/* end wheel inner */}
+
+        {/* Right Christmas lights */}
+        <div className="flex-shrink-0 flex items-center justify-center" style={{ height: SIZE }}>
+          <WheelSideLights tick={lightTick + 3} side="right" />
         </div>
       </div>
 

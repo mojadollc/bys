@@ -175,7 +175,7 @@ export class AdminController {
   }
 
   @Post('env/rebuild-web') @HttpCode(200)
-  rebuildWeb() {
+  async rebuildWeb() {
     // Runs in background — client polls health to know when done
     const { execSync } = await import('child_process');
     setTimeout(() => {

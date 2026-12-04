@@ -216,7 +216,7 @@ export class AdminController {
   }
 
   // ── Stats ─────────────────────────────────────────────────────────────────────
-  @Get('stats') @RequirePermission('users') stats() { return this.admin.getStats(); }
+  @Get('stats') @RequirePermission('any') stats() { return this.admin.getStats(); }
 
   // ── Audit log ─────────────────────────────────────────────────────────────────
   @Get('audit') @RequirePermission('audit')

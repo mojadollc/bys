@@ -57,9 +57,11 @@ function RegisterForm() {
   const inputCls = "w-full bg-[#161616] border border-[#2a2a2a] rounded-2xl px-4 py-4 text-white text-base placeholder-[#444] focus:outline-none focus:border-[#f97316]/60 focus:ring-2 focus:ring-[#f97316]/15 transition-all";
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] flex flex-col">
+    <div className="min-h-screen bg-[#0a0a0a] flex flex-col md:items-center md:justify-center md:py-8">
+      <div className="w-full md:max-w-md md:bg-[#111] md:border md:border-[#2a2a2a] md:rounded-3xl md:shadow-2xl flex flex-col">
+
       {/* Header */}
-      <div className="flex items-center justify-between px-5 pt-12 pb-4">
+      <div className="flex items-center justify-between px-5 pt-12 pb-4 md:pt-8">
         <Link href="/" className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#f97316] to-[#ea6c0a] flex items-center justify-center shadow-[0_4px_12px_rgba(249,115,22,0.4)]">
             <Ticket className="w-5 h-5 text-white" />
@@ -88,7 +90,7 @@ function RegisterForm() {
       </div>
 
       {/* Content */}
-      <div className="flex-1 flex flex-col px-5">
+      <div className="flex-1 flex flex-col px-5 pb-8">
         <div className="mb-6">
           <h1 className="text-3xl font-black text-white mb-1.5">Create account</h1>
           <p className="text-[#666] text-base">Start winning today — it&apos;s free</p>
@@ -160,6 +162,8 @@ function RegisterForm() {
             <Link href="/auth/login" className="text-[#f97316] font-bold">Sign in</Link>
           </p>
         </div>
+      </div>
+
       </div>
     </div>
   );

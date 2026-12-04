@@ -34,9 +34,11 @@ function LoginForm() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] flex flex-col">
+    <div className="min-h-screen bg-[#0a0a0a] flex flex-col md:items-center md:justify-center">
+      <div className="w-full md:max-w-md md:bg-[#111] md:border md:border-[#2a2a2a] md:rounded-3xl md:shadow-2xl flex flex-col">
+
       {/* Header */}
-      <div className="flex items-center justify-between px-5 pt-12 pb-6">
+      <div className="flex items-center justify-between px-5 pt-12 pb-6 md:pt-8">
         <Link href="/" className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#f97316] to-[#ea6c0a] flex items-center justify-center shadow-[0_4px_12px_rgba(249,115,22,0.4)]">
             <Ticket className="w-5 h-5 text-white" />
@@ -49,7 +51,7 @@ function LoginForm() {
       </div>
 
       {/* Content */}
-      <div className="flex-1 flex flex-col px-5 pt-4">
+      <div className="flex-1 flex flex-col px-5 pb-8">
         <div className="mb-8">
           <h1 className="text-3xl font-black text-white mb-1.5">Welcome back 👋</h1>
           <p className="text-[#666] text-base">Sign in to your BYS account</p>
@@ -61,7 +63,7 @@ function LoginForm() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4 flex-1">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-[#aaa] text-sm font-medium mb-2">Email address</label>
             <input
@@ -113,6 +115,8 @@ function LoginForm() {
             <Link href="/auth/register" className="text-[#f97316] font-bold">Create one free</Link>
           </p>
         </div>
+      </div>
+
       </div>
     </div>
   );

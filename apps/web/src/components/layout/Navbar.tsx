@@ -58,10 +58,10 @@ export function Navbar() {
     >
       <div className="container-bys h-full flex items-center justify-between">
 
-        {/* Logo — full wordmark on desktop, icon only on mobile */}
+        {/* Logo — wordmark on desktop, icon + text on mobile */}
         <Link href="/" className="flex items-center gap-2.5 group flex-shrink-0">
-          {/* Icon mark */}
-          <div className="relative w-9 h-9 flex-shrink-0 group-hover:scale-105 transition-transform">
+          {/* Mobile: icon mark */}
+          <div className="relative w-9 h-9 flex-shrink-0 group-hover:scale-105 transition-transform sm:hidden">
             <Image
               src="/icons/logo-icon.png"
               alt="MyLuckyWheels icon"
@@ -70,8 +70,12 @@ export function Navbar() {
               priority
             />
           </div>
-          {/* Full wordmark — hidden on very small screens */}
-          <div className="hidden sm:block relative h-8 w-44">
+          {/* Mobile: text fallback */}
+          <span className="sm:hidden text-base font-black text-slate-900 tracking-tight">
+            MyLucky<span className="text-brand-500">Wheels</span>
+          </span>
+          {/* Desktop: full wordmark only */}
+          <div className="hidden sm:block relative h-14 w-72 group-hover:scale-105 transition-transform">
             <Image
               src="/logo.png"
               alt="MyLuckyWheels"
@@ -80,10 +84,6 @@ export function Navbar() {
               priority
             />
           </div>
-          {/* Fallback text brand on xs screens where wordmark is hidden */}
-          <span className="sm:hidden text-base font-black text-slate-900 tracking-tight">
-            MyLucky<span className="text-brand-500">Wheels</span>
-          </span>
         </Link>
 
         {/* Desktop nav links */}

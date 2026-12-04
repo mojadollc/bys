@@ -447,7 +447,7 @@ export class OrderService {
     });
     // Find PENDING orders whose reservation was released/expired (slot removed from cart)
     const releasedReservations = await this.prisma.slotReservation.findMany({
-      where: { state: { in: ['EXPIRED', 'RELEASED'] } },
+      where: { state: 'EXPIRED' },
       select: { raffleId: true, slotNumber: true },
     });
     const releasedSlots = releasedReservations.length

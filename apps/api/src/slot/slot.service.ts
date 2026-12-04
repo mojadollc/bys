@@ -52,13 +52,13 @@ export class SlotService {
       const live = liveSlots.get(n);
 
       if (db?.state === 'CONFIRMED') {
+        const isOwn = db.userId === requestingUserId;
         cells.push({
           slotNumber: n,
-          // CONFIRMED own slots stay CONFIRMED — not MINE — so frontend won't show remove button
-          state: 'CONFIRMED',
-          buyerInitial: db.buyerInitial,
+          state: isOwn ? 'MINE' : 'CONFIRMED',
+          buyerInitial: isOwn ? null : db.buyerInitial,
           expiresAt: null,
-          isOwn: db.userId === requestingUserId,
+          isOwn,
         });
       } else if (live) {
         // Redis says reserved — show as reserved regardless of DB lag
@@ -88,6 +88,12 @@ export class SlotService {
     if (raffle.status !== 'ACTIVE') throw new BadRequestException('Raffle is not active');
     if (dto.slotNumber < 1 || dto.slotNumber > raffle.maxTickets)
       throw new BadRequestException(`Slot must be between 1 and ${raffle.maxTickets}`);
+
+    // Check if user already holds an active reservation in this raffle
+    const existing = await this.prisma.slotReservation.findFirst({
+      where: { raffleId: dto.raffleId, userId, state: 'RESERVED' },
+    });
+    if (existing) throw new ConflictException('You already have an active reservation in this raffle');
 
     // Atomic Redis claim
     const result = await this.redis.claimSlot(dto.raffleId, dto.slotNumber, userId, RESERVATION_TTL_SECONDS);

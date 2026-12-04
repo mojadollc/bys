@@ -4,6 +4,9 @@ import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
 import { PrismaService } from '../common/prisma.service';
+import { FirebaseService } from '../common/firebase.service';
+
+jest.mock('../common/firebase.service');
 
 const mockPrisma = {
   user: { findUnique: jest.fn(), create: jest.fn(), update: jest.fn() },
@@ -17,6 +20,7 @@ const mockPrisma = {
 
 const mockJwt = { sign: jest.fn().mockReturnValue('mock-access-token') };
 const mockConfig = { get: jest.fn().mockReturnValue('test-secret') };
+const mockFirebase = { verifyIdToken: jest.fn() };
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -28,6 +32,7 @@ describe('AuthService', () => {
         { provide: PrismaService,  useValue: mockPrisma },
         { provide: JwtService,     useValue: mockJwt },
         { provide: ConfigService,  useValue: mockConfig },
+        { provide: FirebaseService, useValue: mockFirebase },
       ],
     }).compile();
     service = module.get(AuthService);

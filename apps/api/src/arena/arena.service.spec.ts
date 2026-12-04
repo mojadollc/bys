@@ -195,6 +195,7 @@ describe('ArenaService', () => {
       mechanic: { legalAuthRef: 'AUTH-001', mechanicDesc: 'Random draw' },
       witnesses: [{ id: 'w1', status: 'APPROVED' }],
       snapshots: [{ id: 'snap1', createdAt: new Date() }],
+      liveDrawPicks: [],
     };
 
     it('blocks execution when no mechanic recorded', async () => {

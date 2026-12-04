@@ -21,7 +21,7 @@ const mockPrisma = {
   refund:     { create: jest.fn() },
   slotReservation: { updateMany: jest.fn() },
   refreshToken: { deleteMany: jest.fn() },
-  auditLog:   { create: jest.fn(), findMany: jest.fn() },
+  auditLog:   { create: jest.fn(), findMany: jest.fn(), findFirst: jest.fn() },
   $transaction: jest.fn(),
 };
 
@@ -325,7 +325,9 @@ describe('RBAC data isolation', () => {
 
   it('AdminService.getUser: returns full profile only for admin callers (service does not filter by caller)', async () => {
     // The guard enforces admin-only at HTTP layer; service returns data unconditionally
-    mockPrisma.user.findUnique.mockResolvedValue({ id: USER_ID, email: 'u@test.com', orders: [], rewards: [], fraudFlags: [] });
+    mockPrisma.user.findUnique.mockResolvedValue({ id: USER_ID, email: 'u@test.com', orders: [], rewards: [], fraudFlags: [], tickets: [], slotReservations: [], referralsMade: [] });
+    mockPrisma.auditLog.findFirst.mockResolvedValue(null);
+    mockPrisma.order.groupBy.mockResolvedValue([]);
     const module = await Test.createTestingModule({
       providers: [
         AdminService,

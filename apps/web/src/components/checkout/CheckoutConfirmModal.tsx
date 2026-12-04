@@ -8,6 +8,7 @@ interface Props {
   defaultName: string;
   defaultEmail: string;
   raffleTitle?: string;
+  isGuest?: boolean;
   onConfirm: (name: string, email: string) => void;
   onClose: () => void;
   loading: boolean;
@@ -19,7 +20,7 @@ function fmt(cents: number) {
 
 export function CheckoutConfirmModal({
   slots, totalCents, defaultName, defaultEmail,
-  raffleTitle, onConfirm, onClose, loading,
+  raffleTitle, isGuest, onConfirm, onClose, loading,
 }: Props) {
   const [name,  setName]  = useState(defaultName);
   const [email, setEmail] = useState(defaultEmail);
@@ -111,6 +112,16 @@ export function CheckoutConfirmModal({
               />
             </div>
           </div>
+
+          {/* Guest note — only shown when no account */}
+          {isGuest && (
+            <div className="flex items-start gap-2.5 bg-brand-50 border border-brand-200 rounded-2xl px-4 py-3">
+              <Mail className="w-4 h-4 text-brand-500 flex-shrink-0 mt-0.5" />
+              <p className="text-slate-600 text-xs leading-relaxed">
+                Just your name and email — buy tickets instantly. We&apos;ll email your ticket confirmation.
+              </p>
+            </div>
+          )}
 
           {/* Security note */}
           <div className="flex items-center gap-2 text-slate-400 text-xs">

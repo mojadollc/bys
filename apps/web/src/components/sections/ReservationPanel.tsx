@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import {
-  Clock, CheckCircle2, XCircle, Ticket, Lock, ShoppingCart,
+  Clock, CheckCircle2, XCircle, Ticket, ShoppingCart,
   Trash2, AlertTriangle, Info, Tag,
 } from 'lucide-react';
 import type { SlotReservation } from '@bys/types';
@@ -31,11 +31,6 @@ interface CartPanelProps {
 function formatSeconds(s: number) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
-function urgencyColor(s: number) {
-  if (s > 180) return 'text-emerald-400';
-  if (s > 60)  return 'text-amber-400';
-  return 'text-red-400';
-}
 function fmt(cents: number) {
   return `₱${(cents / 100).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
 }
@@ -47,7 +42,7 @@ export function ReservationPanel({
   onConfirmAll, onRemove, onClearCart,
   isAuthenticated, onLoginPrompt,
 }: CartPanelProps) {
-  const { user } = useAuth();
+  const { user, guestLogin } = useAuth();
   const [paying, setPaying]           = useState(false);
   const [error, setError]             = useState('');
   const [paidSlots, setPaidSlots]     = useState<number[]>([]);
@@ -75,8 +70,11 @@ export function ReservationPanel({
     setPaying(true);
     setShowConfirm(false);
     try {
-      // If user edited their name/email in the modal, update profile silently
-      if (name && email && user && (name !== user.name || email !== user.email)) {
+      // Guest: create/login guest account with provided name+email
+      if (!isAuthenticated && name && email) {
+        await guestLogin(name.trim(), email.trim());
+      } else if (name && email && user && (name !== user.name || email !== user.email)) {
+        // Authenticated: silently update profile if details changed
         await authApi.updateProfile({ name, email }).catch(() => {});
       }
       const idempotencyKey = `${raffleId}-${pendingInCart.slice().sort((a, b) => a - b).join('-')}`;
@@ -99,19 +97,8 @@ export function ReservationPanel({
     }
   }
 
-  // ── Not authenticated ─────────────────────────────────────────────────────
-  if (!isAuthenticated) {
-    return (
-      <div className="card p-6 space-y-4">
-        <div className="flex items-center gap-3">
-          <Lock className="w-5 h-5 text-brand-500" />
-          <h3 className="text-slate-900 font-bold">Your Cart</h3>
-        </div>
-        <p className="text-slate-600 text-sm">Enter your name and email to reserve slots — no account needed.</p>
-        <Button onClick={onLoginPrompt} className="w-full">Continue to Checkout</Button>
-      </div>
-    );
-  }
+  // ── Not authenticated — show full cart, gate only at Pay ─────────────────
+  // (falls through to the cart-with-items render below)
 
   // ── Payment success ───────────────────────────────────────────────────────
   if (paidSlots.length > 0) {
@@ -183,13 +170,13 @@ export function ReservationPanel({
       {/* Timer */}
       {activeReservations.length > 0 && (
         <div className={cn('flex items-center gap-2 text-xs px-3 py-2 rounded-lg border', isExpiring
-          ? 'bg-red-500/10 border-red-500/20 text-red-400'
-          : 'bg-dark-700 border-dark-500 text-dark-200'
+          ? 'bg-red-50 border-red-200 text-red-600'
+          : 'bg-slate-50 border-slate-200 text-slate-600'
         )}>
           <Clock className="w-3.5 h-3.5 flex-shrink-0" />
           <span>
             {isExpiring ? '⚠️ Expiring soon! ' : 'Slots held for '}
-            <span className={cn('font-black tabular-nums', urgencyColor(secondsLeft))}>
+            <span className={cn('font-black tabular-nums', isExpiring ? 'text-red-600' : secondsLeft > 60 ? 'text-emerald-600' : 'text-amber-600')}>
               {formatSeconds(secondsLeft)}
             </span>
           </span>
@@ -283,7 +270,7 @@ export function ReservationPanel({
           : `Pay ${fmt(pendingTotal)} · ${pendingInCart.length} slot${pendingInCart.length > 1 ? 's' : ''}`}
       </Button>
 
-      <p className="text-dark-400 text-[10px] text-center">
+      <p className="text-slate-400 text-[10px] text-center">
         Slots auto-release when timer reaches 0:00
       </p>
 
@@ -294,6 +281,7 @@ export function ReservationPanel({
           defaultName={user?.name ?? ''}
           defaultEmail={user?.email ?? ''}
           raffleTitle={raffleTitle}
+          isGuest={!isAuthenticated || !!user?.isGuest}
           onConfirm={handlePayAll}
           onClose={() => setShowConfirm(false)}
           loading={paying}

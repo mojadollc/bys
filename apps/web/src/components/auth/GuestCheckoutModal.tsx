@@ -62,13 +62,6 @@ export function GuestCheckoutModal({ onClose, onSuccess, raffleTitle }: Props) {
         </div>
 
         <div className="px-5 pb-6 pt-5 space-y-4">
-          {/* No-account callout */}
-          <div className="bg-[#f97316]/8 border border-[#f97316]/15 rounded-2xl px-4 py-3">
-            <p className="text-[#f97316] font-bold text-sm">⚡ No account needed</p>
-            <p className="text-gray-500 text-xs mt-0.5">
-              Just your name and email — buy tickets instantly. We'll email your ticket confirmation.
-            </p>
-          </div>
 
           {error && (
             <div className="bg-red-500/10 border border-red-500/20 rounded-2xl px-4 py-3 text-red-400 text-sm">{error}</div>

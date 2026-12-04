@@ -156,12 +156,17 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
     && new Date(scrambleStartedAt).getTime() > lastRevealedAt;
 
   const autoPickFiredRef = useRef<string>('');
+  const [autoPickPending, setAutoPickPending] = useState(false);
   useEffect(() => {
     if (scrambleWasStarted && !scrambleActive && activePickIdx >= 0) {
       const key = `${event.id}-${activePickIdx}-${scrambleStartedAt}`;
       if (autoPickFiredRef.current !== key) {
         autoPickFiredRef.current = key;
-        adminApi.pickPrize(event.id, activePickIdx).then(onRefresh).catch(() => {});
+        setAutoPickPending(true);
+        adminApi.pickPrize(event.id, activePickIdx)
+          .then(onRefresh)
+          .catch(() => {})
+          .finally(() => setAutoPickPending(false));
       }
     }
   }, [scrambleWasStarted, scrambleActive, activePickIdx, event.id, scrambleStartedAt, onRefresh]);
@@ -222,6 +227,16 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
                   {scrambleActive ? `🎲 Spinning… ${scrambleRemaining.toFixed(1)}s` : '▶ Spin the Wheel'}
                 </button>
                 {scrambleActive && <p className="text-xs text-indigo-300 text-center animate-pulse">Winner auto-selected when wheel stops</p>}
+                {!scrambleActive && scrambleWasStarted && autoPickPending && (
+                  <div className="space-y-2">
+                    <p className="text-xs text-amber-400 text-center animate-pulse">⏳ Selecting winner…</p>
+                    <button onClick={() => act(`pick-${activePickIdx}`, () => adminApi.pickPrize(event.id, activePickIdx))}
+                      disabled={!!busy} className={`w-full ${btnAmber}`}>
+                      {busy === `pick-${activePickIdx}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <Ticket className="w-4 h-4" />}
+                      Pick Winner Now
+                    </button>
+                  </div>
+                )}
               </>
             )}
             {pendingRevealPick && !pendingRevealPick.isRevealed && (

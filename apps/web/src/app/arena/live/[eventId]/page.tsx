@@ -390,7 +390,7 @@ function RouletteWheel({
                   {/* Radial gold divider line */}
                   <line x1={CCX} y1={CCY} x2={x1} y2={y1} stroke="#fbbf24" strokeWidth="1.5" opacity="0.7" />
                   <text x={tx} y={ty} textAnchor="middle" dominantBaseline="middle"
-                    fontSize="13" fontFamily="monospace" fontWeight="900" fill={textColor}
+                    fontSize="19" fontFamily="monospace" fontWeight="900" fill={textColor}
                     filter="url(#txtShadow)"
                     transform={`rotate(${(midA * 180) / Math.PI + 90},${tx},${ty})`}>
                     {padTicket(num, max)}

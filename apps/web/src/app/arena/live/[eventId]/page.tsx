@@ -89,100 +89,238 @@ function ActivityLog({ eventId }: { eventId: string }) {
   );
 }
 
-// ── Scramble Grid ─────────────────────────────────────────────────────────────
-// Always shows 4 rows × 10 cols = 40 cells of random ticket numbers.
-// Numbers are drawn from the real pool range (up to 15,000+).
-// During scramble: each tick replaces ~6 slots with new randoms + swaps 4 pairs.
+// ── Roulette Wheel ────────────────────────────────────────────────────────────
 
-const GRID_COLS_MOBILE = 5;
-const GRID_COLS_DESK   = 8;
-const GRID_ROWS = 4;
-const DISPLAY   = GRID_COLS_DESK * GRID_ROWS; // 32
+const SEGMENTS = 16; // number of wheel segments
+const TWO_PI   = Math.PI * 2;
 
 function padTicket(n: number, max: number) {
   const digits = max >= 10000 ? 5 : 4;
   return String(n).padStart(digits, '0');
 }
 
-function makePool(max: number): number[] {
+// Segment colors — alternating dark palette
+const SEG_COLORS = [
+  '#1e1b4b', '#312e81', '#1e1b4b', '#312e81',
+  '#1a1a2e', '#16213e', '#1a1a2e', '#16213e',
+  '#1e1b4b', '#312e81', '#1e1b4b', '#312e81',
+  '#1a1a2e', '#16213e', '#1a1a2e', '#16213e',
+];
+
+function buildWheelNums(max: number): number[] {
   const set = new Set<number>();
-  while (set.size < DISPLAY) set.add(Math.floor(Math.random() * max) + 1);
+  while (set.size < SEGMENTS) set.add(Math.floor(Math.random() * max) + 1);
   return Array.from(set);
 }
 
-function ScrambleGrid({ ticketCount, running, slowdown, onTick }: { ticketCount: number; running: boolean; slowdown: number; onTick?: (isSlow: boolean) => void }) {
-  const max = Math.max(ticketCount, DISPLAY + 1);
-  const [nums, setNums]   = useState<number[]>(() => makePool(max));
-  const [flash, setFlash] = useState<Set<number>>(new Set());
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+function RouletteWheel({
+  ticketCount, running, slowdown, onTick,
+}: {
+  ticketCount: number;
+  running: boolean;
+  slowdown: number;
+  onTick?: (isSlow: boolean) => void;
+}) {
+  const max = Math.max(ticketCount, SEGMENTS + 1);
+  const [nums, setNums] = useState<number[]>(() => buildWheelNums(max));
 
+  // Rotation state kept in refs to avoid re-render on every frame
+  const angleRef    = useRef(0);          // current rotation in radians
+  const velRef      = useRef(TWO_PI * 4); // radians/sec — full speed
+  const rafRef      = useRef<number>(0);
+  const lastTRef    = useRef<number>(0);
+  const [displayAngle, setDisplayAngle] = useState(0);
+  const [landingNum, setLandingNum]     = useState<number | null>(null);
+
+  // Reshuffle numbers when a new scramble starts
   useEffect(() => {
-    if (running) { setNums(makePool(max)); setFlash(new Set()); }
-    else setFlash(new Set());
+    if (running) {
+      setNums(buildWheelNums(max));
+      velRef.current = TWO_PI * 4;
+      setLandingNum(null);
+    }
   }, [running, max]);
 
   useEffect(() => {
     if (!running) {
-      if (intervalRef.current) clearInterval(intervalRef.current);
+      cancelAnimationFrame(rafRef.current);
       return;
     }
-    // slowdown: 0 = full speed, 1 = fully stopped
-    // interval: 110ms → 900ms, changes per tick: 6 → 1
-    const interval = Math.round(110 + slowdown * 790);
-    const changes  = Math.max(1, Math.round(6 - slowdown * 5));
-    const swaps    = slowdown > 0.5 ? 0 : Math.max(0, Math.round(4 - slowdown * 8));
 
-    if (intervalRef.current) clearInterval(intervalRef.current);
-    intervalRef.current = setInterval(() => {
+    lastTRef.current = performance.now();
+
+    function frame(now: number) {
+      const dt = Math.min((now - lastTRef.current) / 1000, 0.05); // cap at 50ms
+      lastTRef.current = now;
+
+      // Target velocity: full speed (4 rev/s) → near-zero, driven by slowdown
+      const targetVel = TWO_PI * 4 * Math.max(0, 1 - slowdown);
+      // Ease velocity toward target
+      velRef.current += (targetVel - velRef.current) * Math.min(dt * 3, 1);
+
+      angleRef.current = (angleRef.current + velRef.current * dt) % TWO_PI;
+      setDisplayAngle(angleRef.current);
+
       onTick?.(slowdown > 0.3);
-      setNums((prev) => {
-        const next = [...prev];
-        const lit  = new Set<number>();
-        for (let k = 0; k < changes; k++) {
-          const i = Math.floor(Math.random() * DISPLAY);
-          next[i] = Math.floor(Math.random() * max) + 1;
-          lit.add(i);
-        }
-        for (let k = 0; k < swaps; k++) {
-          const i = Math.floor(Math.random() * DISPLAY);
-          const j = Math.floor(Math.random() * DISPLAY);
-          lit.add(i); lit.add(j);
-          [next[i], next[j]] = [next[j], next[i]];
-        }
-        setFlash(lit);
-        return next;
-      });
-    }, interval);
-    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
-  }, [running, max, slowdown]);
 
-  // Color shifts from brand-orange → amber → red as slowdown increases
-  const cellActive = slowdown > 0.7
-    ? 'bg-red-500 text-white scale-125 shadow-xl shadow-red-500/50 text-xs'
-    : slowdown > 0.3
-    ? 'bg-amber-500 text-white scale-115 shadow-lg shadow-amber-500/40 text-xs'
-    : 'bg-brand-500 text-white scale-110 shadow-lg shadow-brand-500/40 text-xs';
+      rafRef.current = requestAnimationFrame(frame);
+    }
+
+    rafRef.current = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(rafRef.current);
+  }, [running, slowdown, onTick]);
+
+  // When wheel stops, compute which segment is under the pointer (top = 270°)
+  useEffect(() => {
+    if (!running && nums.length > 0) {
+      const segAngle = TWO_PI / SEGMENTS;
+      // pointer is at top (−π/2). Find which segment index is there.
+      const normalized = ((angleRef.current % TWO_PI) + TWO_PI) % TWO_PI;
+      const pointerAngle = (TWO_PI * 3) / 4; // 270° = top
+      const relative = ((pointerAngle - normalized) % TWO_PI + TWO_PI) % TWO_PI;
+      const idx = Math.floor(relative / segAngle) % SEGMENTS;
+      setLandingNum(nums[idx]);
+    }
+  }, [running, nums]);
+
+  const SIZE   = 280;
+  const CX     = SIZE / 2;
+  const CY     = SIZE / 2;
+  const R      = SIZE / 2 - 8;
+  const segAngle = TWO_PI / SEGMENTS;
+
+  // Glow color based on slowdown
+  const glowColor = slowdown > 0.7 ? '#ef4444' : slowdown > 0.3 ? '#f59e0b' : '#f97316';
+  const glowOpacity = 0.15 + slowdown * 0.45;
 
   return (
-    <div className="space-y-2 w-full">
-      <div className="flex items-center justify-between px-1">
-        <p className="text-dark-400 text-xs font-mono">
-          Pool: <span className="text-dark-200 font-bold">{ticketCount.toLocaleString()}</span> tickets
-        </p>
+    <div className="flex flex-col items-center gap-4 w-full">
+      <p className="text-dark-400 text-xs font-mono">
+        Pool: <span className="text-dark-200 font-bold">{ticketCount.toLocaleString()}</span> tickets
+      </p>
+
+      <div className="relative" style={{ width: SIZE, height: SIZE }}>
+        {/* Outer glow ring */}
+        <div
+          className="absolute inset-0 rounded-full transition-all duration-300"
+          style={{
+            boxShadow: `0 0 ${Math.round(20 + slowdown * 60)}px ${Math.round(8 + slowdown * 24)}px ${glowColor}`,
+            opacity: glowOpacity,
+          }}
+        />
+
+        <svg
+          width={SIZE}
+          height={SIZE}
+          viewBox={`0 0 ${SIZE} ${SIZE}`}
+          style={{ transform: `rotate(${displayAngle}rad)`, willChange: 'transform' }}
+        >
+          <defs>
+            <radialGradient id="hubGrad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#6366f1" />
+              <stop offset="100%" stopColor="#312e81" />
+            </radialGradient>
+            <filter id="segGlow">
+              <feGaussianBlur stdDeviation="2" result="blur" />
+              <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+            </filter>
+          </defs>
+
+          {/* Segments */}
+          {nums.map((num, i) => {
+            const startA = i * segAngle - Math.PI / 2;
+            const endA   = startA + segAngle;
+            const x1 = CX + R * Math.cos(startA);
+            const y1 = CY + R * Math.sin(startA);
+            const x2 = CX + R * Math.cos(endA);
+            const y2 = CY + R * Math.sin(endA);
+            const midA = startA + segAngle / 2;
+            const tR = R * 0.68;
+            const tx = CX + tR * Math.cos(midA);
+            const ty = CY + tR * Math.sin(midA);
+            const isEven = i % 2 === 0;
+
+            return (
+              <g key={i}>
+                <path
+                  d={`M ${CX} ${CY} L ${x1} ${y1} A ${R} ${R} 0 0 1 ${x2} ${y2} Z`}
+                  fill={SEG_COLORS[i]}
+                  stroke="#0f0f1a"
+                  strokeWidth="1.5"
+                />
+                {/* Accent arc on outer edge */}
+                <path
+                  d={`M ${x1} ${y1} A ${R} ${R} 0 0 1 ${x2} ${y2}`}
+                  fill="none"
+                  stroke={isEven ? '#6366f1' : '#4f46e5'}
+                  strokeWidth="2"
+                  opacity="0.6"
+                />
+                <text
+                  x={tx}
+                  y={ty}
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  fontSize="9"
+                  fontFamily="monospace"
+                  fontWeight="bold"
+                  fill={isEven ? '#a5b4fc' : '#c7d2fe'}
+                  transform={`rotate(${(midA * 180) / Math.PI + 90}, ${tx}, ${ty})`}
+                >
+                  {padTicket(num, max)}
+                </text>
+              </g>
+            );
+          })}
+
+          {/* Outer ring border */}
+          <circle cx={CX} cy={CY} r={R} fill="none" stroke="#4f46e5" strokeWidth="3" opacity="0.8" />
+
+          {/* Divider dots on rim */}
+          {Array.from({ length: SEGMENTS }).map((_, i) => {
+            const a = i * segAngle - Math.PI / 2;
+            const dx = CX + (R - 2) * Math.cos(a);
+            const dy = CY + (R - 2) * Math.sin(a);
+            return <circle key={i} cx={dx} cy={dy} r="3" fill="#6366f1" opacity="0.9" />;
+          })}
+
+          {/* Hub */}
+          <circle cx={CX} cy={CY} r="28" fill="url(#hubGrad)" stroke="#818cf8" strokeWidth="2" />
+          <circle cx={CX} cy={CY} r="10" fill="#1e1b4b" stroke="#6366f1" strokeWidth="1.5" />
+        </svg>
+
+        {/* Pointer needle — fixed, does NOT rotate */}
+        <div
+          className="absolute left-1/2 -translate-x-1/2 -top-1 z-10"
+          style={{ filter: `drop-shadow(0 0 6px ${glowColor})` }}
+        >
+          <svg width="20" height="32" viewBox="0 0 20 32">
+            <polygon points="10,30 2,0 18,0" fill={glowColor} opacity="0.95" />
+            <polygon points="10,30 2,0 18,0" fill="none" stroke="white" strokeWidth="1" opacity="0.5" />
+          </svg>
+        </div>
       </div>
-      {/* 5 cols on mobile, 8 cols on sm+ */}
-      <div className="grid grid-cols-5 sm:grid-cols-8 gap-1.5">
-        {nums.slice(0, DISPLAY).map((n, i) => (
-          <div
-            key={i}
-            className={`rounded-xl text-center py-2.5 font-mono font-bold transition-all text-sm ${
-              running && flash.has(i) ? cellActive : 'bg-dark-700 text-dark-200 border border-dark-600'
-            }`}
-            style={{ transitionDuration: running && flash.has(i) ? '80ms' : `${Math.round(80 + slowdown * 400)}ms` }}
+
+      {/* Landing number display */}
+      <div className="text-center space-y-1 min-h-[3.5rem]">
+        {!running && landingNum !== null ? (
+          <>
+            <p className="text-dark-400 text-xs uppercase tracking-widest">Landed on</p>
+            <p
+              className="font-black font-mono text-4xl"
+              style={{ color: glowColor, textShadow: `0 0 20px ${glowColor}` }}
+            >
+              #{padTicket(landingNum, max)}
+            </p>
+          </>
+        ) : running ? (
+          <p
+            className="font-black text-lg uppercase tracking-widest animate-pulse"
+            style={{ color: glowColor }}
           >
-            {padTicket(n, max)}
-          </div>
-        ))}
+            {slowdown > 0.7 ? '🔥 Almost…' : slowdown > 0.3 ? '⏳ Slowing…' : '🎡 Spinning…'}
+          </p>
+        ) : null}
       </div>
     </div>
   );
@@ -636,7 +774,7 @@ export default function LiveDrawPage() {
                 {currentPrize && <p className="text-white font-semibold">Drawing for: {currentPrize.label}</p>}
               </div>
               <ScrambleCountdown startedAt={state.scrambleStartedAt!} durationSec={state.scrambleDurationSec!} onSlowdown={setScrambleSlowdown} />
-              <ScrambleGrid ticketCount={totalTickets} running={true} slowdown={scrambleSlowdown} onTick={handleTick} />
+              <RouletteWheel ticketCount={totalTickets} running={true} slowdown={scrambleSlowdown} onTick={handleTick} />
               {allRevealed.length > 0 && <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} />}
             </div>
           )}
@@ -645,7 +783,7 @@ export default function LiveDrawPage() {
           {isBetweenPrizes && (
             <div className="w-full max-w-lg text-center space-y-6">
               <WaitingNextPrizeCard nextPrizeLabel={state.prizes[activePrizeIdx]?.label ?? `Prize ${activePrizeIdx + 1}`} nextPrizeNumber={activePrizeIdx + 1} />
-              <ScrambleGrid ticketCount={totalTickets} running={false} slowdown={0} />
+              <RouletteWheel ticketCount={totalTickets} running={false} slowdown={0} />
               {allRevealed.length > 0 && <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} />}
             </div>
           )}
@@ -655,7 +793,7 @@ export default function LiveDrawPage() {
             <div className="w-full max-w-lg text-center space-y-6">
               <p className="text-brand-400 font-bold text-lg uppercase tracking-widest">{currentPrize?.label}</p>
               <WaitingForPickCard status="scrambled" />
-              <ScrambleGrid ticketCount={totalTickets} running={false} slowdown={0} />
+              <RouletteWheel ticketCount={totalTickets} running={false} slowdown={0} />
               {allRevealed.length > 0 && <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} />}
             </div>
           )}

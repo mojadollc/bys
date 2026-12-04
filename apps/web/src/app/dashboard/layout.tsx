@@ -32,7 +32,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-dark-900 flex items-center justify-center">
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
         <Loader2 className="w-8 h-8 text-brand-500 animate-spin" />
       </div>
     );
@@ -41,13 +41,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   if (!user) return null;
 
   return (
-    <div className="min-h-screen bg-dark-900 flex pt-[var(--nav-height)]">
+    <div className="min-h-screen bg-slate-50 flex pt-[var(--nav-height)]">
       {/* Desktop sidebar */}
       <div className="hidden lg:flex">
         <DashboardSidebar unreadCount={unread} />
       </div>
 
-      {/* Main — reserve space for mobile tab bar + safe-area inset */}
+      {/* Main */}
       <div className="flex-1 overflow-auto pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
         <div className="p-4 lg:p-8 max-w-5xl space-y-4">
           <GuestUpgradeBanner />

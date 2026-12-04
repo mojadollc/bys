@@ -183,10 +183,10 @@ function RouletteWheel({
     }
   }, [running, nums]);
 
-  const SIZE   = 280;
+  const SIZE   = 420;
   const CX     = SIZE / 2;
   const CY     = SIZE / 2;
-  const R      = SIZE / 2 - 8;
+  const R      = SIZE / 2 - 10;
   const segAngle = TWO_PI / SEGMENTS;
 
   // Glow color based on slowdown
@@ -199,7 +199,7 @@ function RouletteWheel({
         Pool: <span className="text-dark-200 font-bold">{ticketCount.toLocaleString()}</span> tickets
       </p>
 
-      <div className="relative" style={{ width: SIZE, height: SIZE }}>
+      <div className="relative" style={{ width: SIZE, height: SIZE, maxWidth: '90vw' }}>
         {/* Outer glow ring */}
         <div
           className="absolute inset-0 rounded-full transition-all duration-300"
@@ -261,7 +261,7 @@ function RouletteWheel({
                   y={ty}
                   textAnchor="middle"
                   dominantBaseline="middle"
-                  fontSize="9"
+                  fontSize="11"
                   fontFamily="monospace"
                   fontWeight="bold"
                   fill={isEven ? '#a5b4fc' : '#c7d2fe'}
@@ -285,37 +285,37 @@ function RouletteWheel({
           })}
 
           {/* Hub */}
-          <circle cx={CX} cy={CY} r="28" fill="url(#hubGrad)" stroke="#818cf8" strokeWidth="2" />
-          <circle cx={CX} cy={CY} r="10" fill="#1e1b4b" stroke="#6366f1" strokeWidth="1.5" />
+          <circle cx={CX} cy={CY} r="36" fill="url(#hubGrad)" stroke="#818cf8" strokeWidth="2" />
+          <circle cx={CX} cy={CY} r="14" fill="#1e1b4b" stroke="#6366f1" strokeWidth="1.5" />
         </svg>
 
         {/* Pointer needle — fixed, does NOT rotate */}
         <div
-          className="absolute left-1/2 -translate-x-1/2 -top-1 z-10"
-          style={{ filter: `drop-shadow(0 0 6px ${glowColor})` }}
+          className="absolute left-1/2 -translate-x-1/2 -top-2 z-10"
+          style={{ filter: `drop-shadow(0 0 8px ${glowColor})` }}
         >
-          <svg width="20" height="32" viewBox="0 0 20 32">
-            <polygon points="10,30 2,0 18,0" fill={glowColor} opacity="0.95" />
-            <polygon points="10,30 2,0 18,0" fill="none" stroke="white" strokeWidth="1" opacity="0.5" />
+          <svg width="28" height="44" viewBox="0 0 28 44">
+            <polygon points="14,42 2,0 26,0" fill={glowColor} opacity="0.95" />
+            <polygon points="14,42 2,0 26,0" fill="none" stroke="white" strokeWidth="1.5" opacity="0.5" />
           </svg>
         </div>
       </div>
 
       {/* Landing number display */}
-      <div className="text-center space-y-1 min-h-[3.5rem]">
+      <div className="text-center space-y-1 min-h-[4rem]">
         {!running && landingNum !== null ? (
           <>
-            <p className="text-dark-400 text-xs uppercase tracking-widest">Landed on</p>
+            <p className="text-slate-400 text-xs uppercase tracking-widest">Landed on</p>
             <p
-              className="font-black font-mono text-4xl"
-              style={{ color: glowColor, textShadow: `0 0 20px ${glowColor}` }}
+              className="font-black font-mono text-5xl"
+              style={{ color: glowColor, textShadow: `0 0 24px ${glowColor}` }}
             >
               #{padTicket(landingNum, max)}
             </p>
           </>
         ) : running ? (
           <p
-            className="font-black text-lg uppercase tracking-widest animate-pulse"
+            className="font-black text-xl uppercase tracking-widest animate-pulse"
             style={{ color: glowColor }}
           >
             {slowdown > 0.7 ? '🔥 Almost…' : slowdown > 0.3 ? '⏳ Slowing…' : '🎡 Spinning…'}
@@ -438,15 +438,17 @@ function WaitingForPickCard({ status }: { status: 'scrambled' | 'starting'; priz
         <div className={`text-5xl transition-all duration-700 ${blink ? 'scale-110' : 'scale-100'}`}>
           {isStarting ? '⏳' : '🎲'}
         </div>
-        <div className="space-y-1">
-          <p className={`font-black text-lg uppercase tracking-wide transition-all duration-700 ${
+        <div className="space-y-2">
+          <p className={`font-black text-2xl uppercase tracking-wide transition-all duration-700 ${
             blink
               ? (isStarting ? 'text-indigo-300' : 'text-brand-300')
               : (isStarting ? 'text-indigo-500' : 'text-brand-500')
           }`}>
             {isStarting ? 'Get Ready!' : 'Tickets Shuffled!'}
           </p>
-          <p className="text-dark-300 text-sm">
+          <p className={`font-semibold text-base transition-all duration-700 ${
+            blink ? 'text-slate-300' : 'text-slate-400'
+          }`}>
             {isStarting
               ? 'Waiting for host to scramble the tickets'
               : 'Waiting for host to pick a winner…'}

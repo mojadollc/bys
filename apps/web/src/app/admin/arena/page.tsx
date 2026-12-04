@@ -140,6 +140,18 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
     !picks.find((p) => p.prizeIndex === activePickIdx) &&
     new Date(scrambleStartedAt).getTime() > lastRevealedAt;
 
+  // Auto-pick when scramble ends
+  const autoPickFiredRef = useRef<string>('');
+  useEffect(() => {
+    if (scrambleWasStarted && !scrambleActive && activePickIdx >= 0) {
+      const key = `${event.id}-${activePickIdx}-${scrambleStartedAt}`;
+      if (autoPickFiredRef.current !== key) {
+        autoPickFiredRef.current = key;
+        adminApi.pickPrize(event.id, activePickIdx).then(onRefresh).catch(() => {});
+      }
+    }
+  }, [scrambleWasStarted, scrambleActive, activePickIdx, event.id, scrambleStartedAt, onRefresh]);
+
   async function act(label: string, fn: () => Promise<unknown>) {
     setBusy(label); setErr('');
     try { await fn(); onRefresh(); }
@@ -194,7 +206,7 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
           </div>
           <div className="p-4 space-y-3">
 
-            {/* Scramble + Pick */}
+            {/* Scramble */}
             {!pendingRevealPick && activePickIdx >= 0 && (
               <>
                 <div className="space-y-2">
@@ -210,39 +222,35 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
                     ))}
                   </div>
                 </div>
-
                 <button
                   onClick={() => act('scramble', () => adminApi.startScramble(event.id, scrambleSec))}
                   disabled={!!busy || !!scrambleActive}
                   className={btnPrimary}
                 >
                   {busy === 'scramble' ? <Loader2 className="w-5 h-5 animate-spin" /> : <Play className="w-5 h-5" />}
-                  {scrambleActive ? `🎲 Scrambling… ${scrambleRemaining.toFixed(1)}s` : '▶ Start Scramble'}
+                  {scrambleActive ? `🎲 Spinning… ${scrambleRemaining.toFixed(1)}s` : '▶ Spin the Wheel'}
                 </button>
-
-                {scrambleWasStarted && !scrambleActive && (
-                  <button
-                    onClick={() => act(`pick-${activePickIdx}`, () => adminApi.pickPrize(event.id, activePickIdx))}
-                    disabled={!!busy}
-                    className={btnAmber}
-                  >
-                    {busy === `pick-${activePickIdx}` ? <Loader2 className="w-5 h-5 animate-spin" /> : <Trophy className="w-5 h-5" />}
-                    🎫 Pick a Ticket
-                  </button>
+                {scrambleActive && (
+                  <p className="text-xs text-indigo-300 text-center animate-pulse">
+                    Wheel spinning — winner will be auto-selected when it stops
+                  </p>
                 )}
               </>
             )}
 
-            {/* Reveal */}
+            {/* Auto-pick fires when scramble ends — only Reveal is shown */}
             {pendingRevealPick && !pendingRevealPick.isRevealed && (
-              <button
-                onClick={() => act(`reveal-${pendingRevealPick.prizeIndex}`, () => adminApi.revealPrize(event.id, pendingRevealPick.prizeIndex))}
-                disabled={!!busy}
-                className={`${btnDanger} animate-pulse`}
-              >
-                {busy === `reveal-${pendingRevealPick.prizeIndex}` ? <Loader2 className="w-5 h-5 animate-spin" /> : <Eye className="w-5 h-5" />}
-                👁️ Reveal Winner!
-              </button>
+              <>
+                <p className="text-xs text-amber-300 text-center">🎯 Wheel stopped — winning ticket selected. Ready to reveal!</p>
+                <button
+                  onClick={() => act(`reveal-${pendingRevealPick.prizeIndex}`, () => adminApi.revealPrize(event.id, pendingRevealPick.prizeIndex))}
+                  disabled={!!busy}
+                  className={`${btnDanger} animate-pulse`}
+                >
+                  {busy === `reveal-${pendingRevealPick.prizeIndex}` ? <Loader2 className="w-5 h-5 animate-spin" /> : <Eye className="w-5 h-5" />}
+                  👁️ Reveal Winner!
+                </button>
+              </>
             )}
           </div>
         </div>

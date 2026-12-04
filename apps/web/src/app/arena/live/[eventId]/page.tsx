@@ -804,24 +804,18 @@ export default function LiveDrawPage() {
           {state.status === 'LIVE' && activePick && !activePick.isRevealed && (
             <div className="w-full max-w-lg text-center space-y-6">
               <p className="text-brand-400 font-bold text-lg uppercase tracking-widest">{currentPrize?.label}</p>
-              <div className="flex flex-col items-center gap-6 animate-pop-in" style={{ animationDuration: '0.8s' }}>
-                <div className="relative">
-                  <div className="absolute inset-0 rounded-3xl bg-amber-500/20 blur-2xl scale-110" />
-                  <div className="relative bg-dark-800 border-2 border-amber-500/60 rounded-3xl px-5 py-6 flex flex-col items-center gap-4 shadow-2xl shadow-amber-500/20">
-                    <div className="text-6xl select-none animate-bounce" style={{ animationDuration: '1.2s' }}>✋</div>
-                    <div className="space-y-1 text-center">
-                      <p className="text-amber-300 font-black text-xl uppercase tracking-wide">Ticket Picked!</p>
-                      <p className="text-dark-300 text-sm">A winning ticket has been selected</p>
-                    </div>
-                    <div className="bg-dark-700 border-2 border-amber-500/40 rounded-2xl px-6 py-3">
-                      <span className="text-4xl font-black font-mono text-dark-500 tracking-widest select-none">#?????</span>
-                    </div>
-                    <div className="flex gap-2">
-                      {[0,1,2,3,4].map((i) => (
-                        <div key={i} className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse" style={{ animationDelay: `${i * 0.15}s` }} />
-                      ))}
-                    </div>
-                    <p className="text-amber-400/70 text-xs uppercase tracking-widest">Waiting for host to reveal…</p>
+              {/* Wheel stopped — pointer covers the winning segment */}
+              <RouletteWheel ticketCount={totalTickets} running={false} slowdown={1} />
+              <div className="flex flex-col items-center gap-3 animate-pop-in" style={{ animationDuration: '0.6s' }}>
+                <div className="bg-dark-800 border border-amber-500/40 rounded-2xl px-6 py-4 flex flex-col items-center gap-3">
+                  <p className="text-amber-300 font-black text-lg uppercase tracking-wide animate-pulse">
+                    🎯 Wheel Stopped!
+                  </p>
+                  <p className="text-dark-300 text-sm">Waiting for host to reveal the winner…</p>
+                  <div className="flex gap-2">
+                    {[0,1,2,3,4].map((i) => (
+                      <div key={i} className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse" style={{ animationDelay: `${i * 0.15}s` }} />
+                    ))}
                   </div>
                 </div>
               </div>

@@ -35,9 +35,15 @@ export class SlotService {
     });
     if (!raffle) throw new NotFoundException('Raffle not found');
 
-    // DB confirmed/reserved rows
+    // DB confirmed/reserved rows (only non-expired reserved)
     const dbRows = await this.prisma.slotReservation.findMany({
-      where: { raffleId, state: { in: ['RESERVED', 'CONFIRMED'] } },
+      where: {
+        raffleId,
+        OR: [
+          { state: 'CONFIRMED' },
+          { state: 'RESERVED', expiresAt: { gt: new Date() } },
+        ],
+      },
       select: { slotNumber: true, state: true, buyerInitial: true, userId: true, expiresAt: true },
     });
 
@@ -89,16 +95,26 @@ export class SlotService {
     if (dto.slotNumber < 1 || dto.slotNumber > raffle.maxTickets)
       throw new BadRequestException(`Slot must be between 1 and ${raffle.maxTickets}`);
 
-    // Check if user already holds an active reservation in this raffle
-    const existing = await this.prisma.slotReservation.findFirst({
-      where: { raffleId: dto.raffleId, userId, state: 'RESERVED' },
+    // Inline-sweep any expired reservations for this user in this raffle before checking
+    const now = new Date();
+    const expiredOwn = await this.prisma.slotReservation.findMany({
+      where: { raffleId: dto.raffleId, userId, state: 'RESERVED', expiresAt: { lt: now } },
+      select: { id: true, slotNumber: true },
     });
-    if (existing) throw new ConflictException('You already have an active reservation in this raffle');
+    if (expiredOwn.length) {
+      for (const row of expiredOwn) {
+        await this.redis.releaseSlot(dto.raffleId, row.slotNumber, userId);
+        await this.redis.publishGridUpdate(dto.raffleId, { event: 'EXPIRED', slotNumber: row.slotNumber });
+      }
+      await this.prisma.slotReservation.updateMany({
+        where: { id: { in: expiredOwn.map((r) => r.id) } },
+        data: { state: 'EXPIRED', releasedAt: now },
+      });
+    }
 
     // Atomic Redis claim
     const result = await this.redis.claimSlot(dto.raffleId, dto.slotNumber, userId, RESERVATION_TTL_SECONDS);
     if (result === 0) throw new ConflictException('Slot is already taken. Please choose another.');
-    // result === 2 means caller already owns it (shouldn't reach here due to DB check above)
 
     const expiresAt = new Date(Date.now() + RESERVATION_TTL_SECONDS * 1000);
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { name: true } });
@@ -190,7 +206,7 @@ export class SlotService {
 
   getMyReservations(raffleId: string, userId: string) {
     return this.prisma.slotReservation.findMany({
-      where: { raffleId, userId, state: 'RESERVED' },
+      where: { raffleId, userId, state: 'RESERVED', expiresAt: { gt: new Date() } },
     });
   }
 

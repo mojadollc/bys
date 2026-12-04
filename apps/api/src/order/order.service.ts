@@ -98,8 +98,16 @@ export class OrderService {
       if (res.userId !== userId) throw new ForbiddenException(`You do not own slot #${slot}`);
       if (res.state !== 'RESERVED' && res.state !== 'CONFIRMED')
         throw new BadRequestException(`Slot #${slot} is not in a payable state`);
-      if (res.state === 'RESERVED' && res.expiresAt < new Date())
-        throw new BadRequestException(`Slot #${slot} reservation has expired`);
+      if (res.state === 'RESERVED' && res.expiresAt < new Date()) {
+        // Release it immediately so it's available to others
+        await this.redis.releaseSlot(dto.raffleId, slot, userId);
+        await this.redis.publishGridUpdate(dto.raffleId, { event: 'EXPIRED', slotNumber: slot });
+        await this.prisma.slotReservation.update({
+          where: { id: res.id },
+          data: { state: 'EXPIRED', releasedAt: new Date() },
+        });
+        throw new BadRequestException(`Slot #${slot} reservation expired — please re-select it`);
+      }
     }
 
     // Skip slots that already have a PENDING/PAID order

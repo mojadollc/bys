@@ -2,10 +2,10 @@
 CREATE TYPE "EventStatus" AS ENUM ('DRAFT', 'PUBLISHED', 'CANCELLED');
 CREATE TYPE "EventCategory" AS ENUM ('SHOWCASE', 'DRAW', 'VIP', 'COMMUNITY', 'OTHER');
 
--- AlterEnum
-ALTER TYPE "AuditAction" ADD VALUE 'EVENT_CREATED';
-ALTER TYPE "AuditAction" ADD VALUE 'EVENT_UPDATED';
-ALTER TYPE "AuditAction" ADD VALUE 'EVENT_DELETED';
+-- AlterEnum (safe for both fresh and pre-existing DBs)
+DO $$ BEGIN ALTER TYPE "AuditAction" ADD VALUE 'EVENT_CREATED'; EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN ALTER TYPE "AuditAction" ADD VALUE 'EVENT_UPDATED'; EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN ALTER TYPE "AuditAction" ADD VALUE 'EVENT_DELETED'; EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- CreateTable
 CREATE TABLE "site_events" (

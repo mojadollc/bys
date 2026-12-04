@@ -21,6 +21,7 @@ export function MobileNav() {
 
   if (pathname.startsWith('/admin')) return null;
   if (pathname.startsWith('/dashboard')) return null;
+  if (pathname.startsWith('/arena/live')) return null;
 
   // Replace last tab with Install when app is installable and not yet installed
   const showInstall = canInstall && !isInstalled;
@@ -28,8 +29,7 @@ export function MobileNav() {
 
   return (
     <nav
-      className="fixed bottom-0 left-0 right-0 z-50 md:hidden"
-      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+      className="fixed bottom-0 left-0 right-0 z-50 md:hidden admin-bottom-nav"
     >
       <div className="bg-dark-900/95 backdrop-blur-xl border-t border-dark-500/80 shadow-[0_-4px_24px_rgba(0,0,0,0.5)]">
         <div className={cn('grid h-16', showInstall ? 'grid-cols-5' : 'grid-cols-5')}>

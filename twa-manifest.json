@@ -1,60 +1,92 @@
 {
-  "packageId": "com.bys.raffle",
+  "packageId": "app.beegoo.bys.twa",
   "host": "bys.beegoo.app",
-  "name": "BYS Raffle",
+  "name": "BYS — Build Your Success",
   "launcherName": "BYS Raffle",
   "display": "standalone",
-  "orientation": "portrait",
-  "themeColor": "#f97316",
-  "navigationColor": "#0a0a0a",
-  "navigationColorDark": "#0a0a0a",
-  "navigationDividerColor": "#1a1a1a",
-  "navigationDividerColorDark": "#1a1a1a",
-  "backgroundColor": "#0a0a0a",
+  "themeColor": "#F97316",
+  "themeColorDark": "#000000",
+  "navigationColor": "#000000",
+  "navigationColorDark": "#000000",
+  "navigationDividerColor": "#000000",
+  "navigationDividerColorDark": "#000000",
+  "backgroundColor": "#0A0A0A",
   "enableNotifications": true,
-  "startUrl": "/?source=twa",
+  "startUrl": "/?source=pwa",
   "iconUrl": "https://bys.beegoo.app/icons/icon-512.png",
   "maskableIconUrl": "https://bys.beegoo.app/icons/icon-512.png",
-  "monochromeIconUrl": "https://bys.beegoo.app/icons/icon-512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
-    "path": "./android.keystore",
-    "alias": "bys-raffle"
+    "path": "D:\\BYS-BuildYourSuccess\\android.keystore",
+    "alias": "android"
   },
-  "appVersionCode": 2,
-  "appVersionName": "1.1.0",
+  "appVersionName": "1",
+  "appVersionCode": 1,
   "shortcuts": [
     {
       "name": "Browse Raffles",
       "shortName": "Raffles",
-      "url": "/raffles?source=shortcut",
-      "icons": [{ "src": "https://bys.beegoo.app/icons/icon-96.png", "sizes": "96x96" }]
+      "url": "https://bys.beegoo.app/raffles?source=shortcut",
+      "chosenIconUrl": "https://bys.beegoo.app/icons/icon-96.png"
     },
     {
-      "name": "My Tickets",
-      "shortName": "Tickets",
-      "url": "/dashboard?source=shortcut",
-      "icons": [{ "src": "https://bys.beegoo.app/icons/icon-96.png", "sizes": "96x96" }]
+      "name": "My Dashboard",
+      "shortName": "Dashboard",
+      "url": "https://bys.beegoo.app/dashboard?source=shortcut",
+      "chosenIconUrl": "https://bys.beegoo.app/icons/icon-96.png"
     },
     {
       "name": "Live Arena",
       "shortName": "Arena",
-      "url": "/arena?source=shortcut",
-      "icons": [{ "src": "https://bys.beegoo.app/icons/icon-96.png", "sizes": "96x96" }]
+      "url": "https://bys.beegoo.app/arena?source=shortcut",
+      "chosenIconUrl": "https://bys.beegoo.app/icons/icon-96.png"
+    },
+    {
+      "name": "Admin Console",
+      "shortName": "Admin",
+      "url": "https://bys.beegoo.app/admin?source=shortcut",
+      "chosenIconUrl": "https://bys.beegoo.app/icons/icon-96.png"
     }
   ],
   "generatorApp": "bubblewrap-cli",
   "webManifestUrl": "https://bys.beegoo.app/manifest.webmanifest",
   "fallbackType": "customtabs",
   "features": {
-    "locationDelegation": { "enabled": false },
-    "playBilling": { "enabled": false }
+    "playBilling": {
+      "enabled": true
+    },
+    "locationDelegation": {
+      "enabled": true
+    }
   },
-  "alphaDependencies": { "enabled": false },
+  "alphaDependencies": {
+    "enabled": false
+  },
   "enableSiteSettingsShortcut": true,
   "isChromeOSOnly": false,
   "isMetaQuest": false,
   "fullScopeUrl": "https://bys.beegoo.app/",
-  "minSdkVersion": 21,
-  "fingerprints": []
+  "minSdkVersion": 24,
+  "shareTarget": {
+    "action": "https://bys.beegoo.app/share-target",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  },
+  "orientation": "portrait",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "protocolHandlers": [],
+  "fileHandlers": [],
+  "launchHandlerClientMode": "",
+  "displayOverride": [
+    "window-controls-overlay",
+    "standalone",
+    "minimal-ui"
+  ],
+  "appVersion": "1"
 }

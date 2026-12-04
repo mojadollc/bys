@@ -75,51 +75,83 @@ export default function AdminOrdersPage() {
           <p className="text-slate-500 text-sm">No orders found</p>
         </div>
       ) : (
-        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-slate-100 bg-slate-50">
-                  <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">User</th>
-                  <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Raffle / Slot</th>
-                  <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Amount</th>
-                  <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
-                  <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Date</th>
-                  <th className="px-5 py-3" />
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-50">
-                {orders.map((o) => (
-                  <tr key={o.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="px-5 py-4">
-                      <p className="font-medium text-slate-900">{o.user?.name ?? '—'}</p>
-                      <p className="text-slate-400 text-xs">{o.user?.email}</p>
-                    </td>
-                    <td className="px-5 py-4">
-                      <p className="text-slate-700">{o.raffle?.title ?? o.raffleId}</p>
-                      <p className="text-indigo-600 font-mono text-xs">#{o.slotNumber}</p>
-                    </td>
-                    <td className="px-5 py-4 font-semibold text-slate-900">₱{(o.amountCents / 100).toLocaleString('en-PH', { minimumFractionDigits: 2 })}</td>
-                    <td className="px-5 py-4">
-                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ring-1 ${STATUS_STYLE[o.status] ?? 'bg-slate-100 text-slate-600 ring-slate-200'}`}>
-                        {o.status}
-                      </span>
-                    </td>
-                    <td className="px-5 py-4 text-slate-500 text-xs">{formatDate(o.createdAt)}</td>
-                    <td className="px-5 py-4 text-right">
-                      {o.status === 'PAID' && (
-                        <button onClick={() => handleRefund(o)} disabled={acting === o.id}
-                          className="text-xs text-red-500 hover:text-red-700 font-medium disabled:opacity-40">
-                          {acting === o.id ? '…' : 'Refund'}
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <>
+          {/* Mobile card list */}
+          <div className="space-y-2 lg:hidden">
+            {orders.map((o) => (
+              <div key={o.id} className="bg-white border border-slate-200 rounded-2xl px-4 py-3.5 space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-slate-900 truncate">{o.user?.name ?? '—'}</p>
+                    <p className="text-slate-400 text-xs truncate">{o.user?.email}</p>
+                  </div>
+                  <span className={`text-xs font-bold px-2.5 py-1 rounded-full ring-1 flex-shrink-0 ${STATUS_STYLE[o.status] ?? 'bg-slate-100 text-slate-600 ring-slate-200'}`}>
+                    {o.status}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-slate-700 truncate">{o.raffle?.title ?? o.raffleId}</p>
+                    <p className="text-indigo-600 font-mono text-xs">#{o.slotNumber} · {formatDate(o.createdAt)}</p>
+                  </div>
+                  <div className="text-right flex-shrink-0">
+                    <p className="font-bold text-slate-900">₱{(o.amountCents / 100).toLocaleString('en-PH', { minimumFractionDigits: 2 })}</p>
+                    {o.status === 'PAID' && (
+                      <button onClick={() => handleRefund(o)} disabled={acting === o.id}
+                        className="text-xs text-red-500 font-medium disabled:opacity-40 touch-manipulation">
+                        {acting === o.id ? '…' : 'Refund'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
-        </div>
+          {/* Desktop table */}
+          <div className="hidden lg:block bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-slate-100 bg-slate-50">
+                    <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">User</th>
+                    <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Raffle / Slot</th>
+                    <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Amount</th>
+                    <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
+                    <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Date</th>
+                    <th className="px-5 py-3" />
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  {orders.map((o) => (
+                    <tr key={o.id} className="hover:bg-slate-50 transition-colors">
+                      <td className="px-5 py-4">
+                        <p className="font-medium text-slate-900">{o.user?.name ?? '—'}</p>
+                        <p className="text-slate-400 text-xs">{o.user?.email}</p>
+                      </td>
+                      <td className="px-5 py-4">
+                        <p className="text-slate-700">{o.raffle?.title ?? o.raffleId}</p>
+                        <p className="text-indigo-600 font-mono text-xs">#{o.slotNumber}</p>
+                      </td>
+                      <td className="px-5 py-4 font-semibold text-slate-900">₱{(o.amountCents / 100).toLocaleString('en-PH', { minimumFractionDigits: 2 })}</td>
+                      <td className="px-5 py-4">
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ring-1 ${STATUS_STYLE[o.status] ?? 'bg-slate-100 text-slate-600 ring-slate-200'}`}>{o.status}</span>
+                      </td>
+                      <td className="px-5 py-4 text-slate-500 text-xs">{formatDate(o.createdAt)}</td>
+                      <td className="px-5 py-4 text-right">
+                        {o.status === 'PAID' && (
+                          <button onClick={() => handleRefund(o)} disabled={acting === o.id}
+                            className="text-xs text-red-500 hover:text-red-700 font-medium disabled:opacity-40">
+                            {acting === o.id ? '…' : 'Refund'}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
       )}
     </div>
   );

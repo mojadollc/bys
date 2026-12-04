@@ -370,10 +370,10 @@ export default function AdminUsersPage() {
         </button>
       </div>
 
-      <div className="relative max-w-sm">
+      <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
         <input
-          className="w-full pl-9 pr-4 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+          className="w-full pl-9 pr-4 py-2.5 text-sm bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
           placeholder="Search by name or email…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -391,59 +391,74 @@ export default function AdminUsersPage() {
           <p className="text-slate-500 text-sm">No users found</p>
         </div>
       ) : (
-        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-100 bg-slate-50">
-                <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">User</th>
-                <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Role</th>
-                <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Verified</th>
-                <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Points</th>
-                <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Joined</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-50">
-              {users.map((u) => (
-                <tr
-                  key={u.id}
-                  onClick={() => setSelectedId(u.id)}
-                  className="hover:bg-indigo-50/50 transition-colors cursor-pointer"
-                >
-                  <td className="px-5 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 text-xs font-bold flex-shrink-0">
-                        {u.name.charAt(0).toUpperCase()}
-                      </div>
-                      <div>
-                        <p className="font-medium text-slate-900">{u.name}</p>
-                        <p className="text-slate-400 text-xs">{u.email}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-5 py-4">
-                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ring-1 ${u.role === 'ADMIN' ? 'bg-indigo-50 text-indigo-700 ring-indigo-200' : 'bg-slate-100 text-slate-600 ring-slate-200'}`}>
-                      {u.role}
-                    </span>
-                  </td>
-                  <td className="px-5 py-4">
-                    <div className="flex items-center gap-1.5">
-                      {u.isEmailVerified
-                        ? <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                        : <XCircle className="w-4 h-4 text-amber-400" />}
-                      {u.phone
-                        ? <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                        : <XCircle className="w-4 h-4 text-slate-300" />}
-                    </div>
-                  </td>
-                  <td className="px-5 py-4">
-                    <span className="text-violet-700 font-semibold">{u.rewardPoints}</span>
-                  </td>
-                  <td className="px-5 py-4 text-slate-500 text-xs">{formatDate(u.createdAt)}</td>
+        <>
+          {/* Mobile card list */}
+          <div className="space-y-2 lg:hidden">
+            {users.map((u) => (
+              <button key={u.id} onClick={() => setSelectedId(u.id)}
+                className="w-full text-left bg-white border border-slate-200 rounded-2xl px-4 py-3.5 flex items-center gap-3 active:bg-slate-50 transition-colors">
+                <div className="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 text-sm font-black flex-shrink-0">
+                  {u.name.charAt(0).toUpperCase()}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-slate-900 truncate">{u.name}</p>
+                  <p className="text-slate-400 text-xs truncate">{u.email}</p>
+                </div>
+                <div className="flex flex-col items-end gap-1 flex-shrink-0">
+                  <span className={`text-xs font-bold px-2 py-0.5 rounded-full ring-1 ${
+                    u.role === 'ADMIN' ? 'bg-indigo-50 text-indigo-700 ring-indigo-200' : 'bg-slate-100 text-slate-600 ring-slate-200'
+                  }`}>{u.role}</span>
+                  <div className="flex items-center gap-1">
+                    {u.isEmailVerified ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> : <XCircle className="w-3.5 h-3.5 text-amber-400" />}
+                    <span className="text-xs text-violet-600 font-semibold">{u.rewardPoints}pts</span>
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
+          {/* Desktop table */}
+          <div className="hidden lg:block bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-slate-100 bg-slate-50">
+                  <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">User</th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Role</th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Verified</th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Points</th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Joined</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-slate-50">
+                {users.map((u) => (
+                  <tr key={u.id} onClick={() => setSelectedId(u.id)} className="hover:bg-indigo-50/50 transition-colors cursor-pointer">
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 text-xs font-bold flex-shrink-0">
+                          {u.name.charAt(0).toUpperCase()}
+                        </div>
+                        <div>
+                          <p className="font-medium text-slate-900">{u.name}</p>
+                          <p className="text-slate-400 text-xs">{u.email}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-5 py-4">
+                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ring-1 ${u.role === 'ADMIN' ? 'bg-indigo-50 text-indigo-700 ring-indigo-200' : 'bg-slate-100 text-slate-600 ring-slate-200'}`}>{u.role}</span>
+                    </td>
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-1.5">
+                        {u.isEmailVerified ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <XCircle className="w-4 h-4 text-amber-400" />}
+                        {u.phone ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <XCircle className="w-4 h-4 text-slate-300" />}
+                      </div>
+                    </td>
+                    <td className="px-5 py-4"><span className="text-violet-700 font-semibold">{u.rewardPoints}</span></td>
+                    <td className="px-5 py-4 text-slate-500 text-xs">{formatDate(u.createdAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       {selectedId && (

@@ -671,15 +671,15 @@ export default function AdminArenaPage() {
   return (
     <div className="space-y-4 pb-8">
 
-      {/* Live banner — sticky on mobile */}
+      {/* Live banner — sticky below top bar on mobile */}
       {liveEvent && (
-        <div className="sticky top-0 z-10 -mx-4 px-4 py-3 bg-red-600 flex items-center justify-between gap-3 shadow-lg">
+        <div className="sticky top-12 z-10 -mx-4 px-4 py-3 bg-red-600 flex items-center justify-between gap-3 shadow-lg">
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-white animate-pulse" />
-            <span className="text-white font-bold text-sm">LIVE: {liveEvent.title}</span>
+            <span className="text-white font-bold text-sm truncate">LIVE: {liveEvent.title}</span>
           </div>
           <Link href={`/arena/live/${liveEvent.id}`} target="_blank"
-            className="flex items-center gap-1.5 text-xs font-bold text-white bg-white/20 px-3 py-1.5 rounded-lg touch-manipulation">
+            className="flex items-center gap-1.5 text-xs font-bold text-white bg-white/20 px-3 py-1.5 rounded-lg touch-manipulation flex-shrink-0">
             <ExternalLink className="w-3.5 h-3.5" /> View
           </Link>
         </div>

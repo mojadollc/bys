@@ -7,7 +7,7 @@
  *   - Push notifications: show notification with action buttons
  */
 
-const CACHE_VERSION = 'bys-v4';
+const CACHE_VERSION = 'bys-v5';
 const STATIC_CACHE  = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
@@ -18,6 +18,7 @@ const PRECACHE_URLS = [
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
+  '/admin',         // sub-admin shortcut
 ];
 
 // ── Install ───────────────────────────────────────────────────────────────────

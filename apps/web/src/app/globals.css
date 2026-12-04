@@ -33,6 +33,14 @@
     --mobile-nav-height: calc(4rem + env(safe-area-inset-bottom));
   }
 
+  /* In standalone PWA/TWA the status bar is inside the app chrome,
+     so nav-height must include the safe-area-inset-top */
+  @media (display-mode: standalone), (display-mode: minimal-ui) {
+    :root {
+      --nav-height: calc(72px + env(safe-area-inset-top));
+    }
+  }
+
   * {
     box-sizing: border-box;
   }
@@ -235,16 +243,26 @@
   font-size: 0.7rem;
 }
 
+/* ── PWA / TWA display-mode utilities ─────────────────────────────────────── */
+
 /* Push page content up so ticker doesn't overlap footer.
-   On mobile the bottom nav adds extra space via the main padding in RootShell.
    In PWA/TWA standalone mode there is no ticker, so remove the padding. */
 body {
   padding-bottom: 2.75rem;
 }
 
+/* Standalone = PWA installed / TWA — remove ticker body padding */
 @media (display-mode: standalone), (display-mode: minimal-ui) {
   body {
     padding-bottom: 0;
+  }
+  /* Hide elements that only make sense in browser context */
+  .browser-only {
+    display: none !important;
+  }
+  /* Ensure safe-area padding is always applied in standalone */
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
   }
 }
 
@@ -261,6 +279,19 @@ body {
     .xmas-ticker-wrap {
       bottom: 0;
     }
+  }
+
+  /* Admin bottom nav safe area — used by admin layout */
+  .admin-bottom-nav {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+/* ── Standalone: hide browser chrome helpers ───────────────────────────── */
+/* In TWA/PWA the OS provides back navigation — hide in-app back-to-site links */
+@media (display-mode: standalone), (display-mode: minimal-ui) {
+  .standalone-hide {
+    display: none !important;
   }
 }
 

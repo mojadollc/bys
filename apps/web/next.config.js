@@ -39,7 +39,7 @@ const nextConfig = {
             value: [
               "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://www.google.com https://recaptcha.google.com https://accounts.google.com;",
               // Allow TWA to load the app inside Android WebView
-              "frame-ancestors 'self' android-app://com.bys.raffle;",
+              "frame-ancestors 'self' android-app://app.beegoo.bys.twa;",
             ].join(' '),
           },
         ],

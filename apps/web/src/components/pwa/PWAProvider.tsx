@@ -101,7 +101,7 @@ export function PWAInstallBanner({ children }: { children?: React.ReactNode }) {
         <div
           className="fixed right-4 z-[9999] md:hidden"
           style={{
-            bottom: 'calc(5rem + env(safe-area-inset-bottom))',
+            bottom: 'calc(var(--mobile-nav-height) + 0.5rem)',
             animation: 'pwaSheetUp 0.4s cubic-bezier(0.32,0.72,0,1) forwards',
           }}
           role="dialog"

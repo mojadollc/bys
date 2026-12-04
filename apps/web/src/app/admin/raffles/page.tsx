@@ -224,54 +224,87 @@ export default function AdminRafflesPage() {
           <p className="text-slate-500 text-sm">No raffles yet</p>
         </div>
       ) : (
-        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-100 bg-slate-50">
-                <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Raffle</th>
-                <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Slots</th>
-                <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Price</th>
-                <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Draw Date</th>
-                <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
-                <th className="px-5 py-3" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-50">
-              {raffles.map((r) => (
-                <tr key={r.id} className="hover:bg-slate-50 transition-colors">
-                  <td className="px-5 py-4">
-                    <p className="font-medium text-slate-900">{r.title}</p>
-                    <p className="text-slate-400 text-xs truncate max-w-[200px]">{r.prizeDescription}</p>
-                    {r.mechanics?.length ? (
-                      <p className="text-indigo-400 text-xs mt-0.5">{r.mechanics.length} mechanic steps</p>
-                    ) : (
-                      <p className="text-amber-400 text-xs mt-0.5">No mechanics set</p>
-                    )}
-                  </td>
-                  <td className="px-5 py-4">
-                    <p className="font-medium text-slate-900">{r.soldTickets} / {r.maxTickets}</p>
-                    <div className="w-24 h-1.5 bg-slate-100 rounded-full mt-1">
+        <>
+          {/* Mobile card list */}
+          <div className="space-y-2 lg:hidden">
+            {raffles.map((r) => (
+              <div key={r.id} className="bg-white border border-slate-200 rounded-2xl px-4 py-3.5 space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-slate-900 truncate">{r.title}</p>
+                    <p className="text-slate-400 text-xs truncate">{r.prizeDescription}</p>
+                  </div>
+                  <span className={`text-xs font-bold px-2.5 py-1 rounded-full ring-1 flex-shrink-0 ${STATUS_STYLE[r.status] ?? 'bg-slate-100 text-slate-600 ring-slate-200'}`}>
+                    {r.status}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs text-slate-500">{r.soldTickets}/{r.maxTickets} slots · ₱{Number(r.ticketPrice).toLocaleString('en-PH')}</p>
+                    <div className="w-32 h-1.5 bg-slate-100 rounded-full mt-1">
                       <div className="h-1.5 bg-indigo-500 rounded-full" style={{ width: `${Math.min(100, (r.soldTickets / r.maxTickets) * 100)}%` }} />
                     </div>
-                  </td>
-                  <td className="px-5 py-4 font-semibold text-slate-900">₱{Number(r.ticketPrice).toLocaleString('en-PH')}</td>
-                  <td className="px-5 py-4 text-slate-500 text-xs">{formatDate(r.drawDate)}</td>
-                  <td className="px-5 py-4">
-                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ring-1 ${STATUS_STYLE[r.status] ?? 'bg-slate-100 text-slate-600 ring-slate-200'}`}>
-                      {r.status}
-                    </span>
-                  </td>
-                  <td className="px-5 py-4">
-                    <div className="flex items-center gap-3 justify-end">
-                      <button onClick={() => openEdit(r)} className="text-slate-400 hover:text-indigo-600 transition-colors"><Pencil className="w-4 h-4" /></button>
-                      <button onClick={() => handleDelete(r)} className="text-slate-400 hover:text-red-600 transition-colors"><Trash2 className="w-4 h-4" /></button>
-                    </div>
-                  </td>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <button onClick={() => openEdit(r)} className="p-2 rounded-xl text-slate-400 active:text-indigo-600 active:bg-indigo-50 transition-colors touch-manipulation">
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    <button onClick={() => handleDelete(r)} className="p-2 rounded-xl text-slate-400 active:text-red-600 active:bg-red-50 transition-colors touch-manipulation">
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+          {/* Desktop table */}
+          <div className="hidden lg:block bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-slate-100 bg-slate-50">
+                  <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Raffle</th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Slots</th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Price</th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Draw Date</th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
+                  <th className="px-5 py-3" />
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-slate-50">
+                {raffles.map((r) => (
+                  <tr key={r.id} className="hover:bg-slate-50 transition-colors">
+                    <td className="px-5 py-4">
+                      <p className="font-medium text-slate-900">{r.title}</p>
+                      <p className="text-slate-400 text-xs truncate max-w-[200px]">{r.prizeDescription}</p>
+                      {r.mechanics?.length ? (
+                        <p className="text-indigo-400 text-xs mt-0.5">{r.mechanics.length} mechanic steps</p>
+                      ) : (
+                        <p className="text-amber-400 text-xs mt-0.5">No mechanics set</p>
+                      )}
+                    </td>
+                    <td className="px-5 py-4">
+                      <p className="font-medium text-slate-900">{r.soldTickets} / {r.maxTickets}</p>
+                      <div className="w-24 h-1.5 bg-slate-100 rounded-full mt-1">
+                        <div className="h-1.5 bg-indigo-500 rounded-full" style={{ width: `${Math.min(100, (r.soldTickets / r.maxTickets) * 100)}%` }} />
+                      </div>
+                    </td>
+                    <td className="px-5 py-4 font-semibold text-slate-900">₱{Number(r.ticketPrice).toLocaleString('en-PH')}</td>
+                    <td className="px-5 py-4 text-slate-500 text-xs">{formatDate(r.drawDate)}</td>
+                    <td className="px-5 py-4">
+                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ring-1 ${STATUS_STYLE[r.status] ?? 'bg-slate-100 text-slate-600 ring-slate-200'}`}>{r.status}</span>
+                    </td>
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-3 justify-end">
+                        <button onClick={() => openEdit(r)} className="text-slate-400 hover:text-indigo-600 transition-colors"><Pencil className="w-4 h-4" /></button>
+                        <button onClick={() => handleDelete(r)} className="text-slate-400 hover:text-red-600 transition-colors"><Trash2 className="w-4 h-4" /></button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       <Modal open={modal.open} onClose={closeModal} title={modal.editing ? 'Edit Raffle' : 'New Raffle'} maxWidth="max-w-2xl">

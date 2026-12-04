@@ -69,8 +69,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       </div>
 
       {/* Mobile bottom tab bar */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-dark-900/95 backdrop-blur-md border-t border-dark-600"
-           style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-dark-900/95 backdrop-blur-md border-t border-dark-600 admin-bottom-nav">
         <div className="flex items-stretch h-16">
           {BOTTOM_NAV.map(({ href, icon: Icon, label, staff }) => {
             const active = href === '/dashboard' ? pathname === '/dashboard' : pathname.startsWith(href);

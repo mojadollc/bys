@@ -13,6 +13,15 @@ import { Loader2 } from 'lucide-react';
 import { adminApi } from '@/lib/auth/admin-api';
 import { AdminTour } from '@/components/tour/AdminTour';
 
+// Bottom nav items shown on mobile (most-used pages)
+const BOTTOM_NAV: Array<{ href: string; icon: React.ElementType; label: string; isMore?: boolean }> = [
+  { href: '/admin',        icon: LayoutDashboard, label: 'Home' },
+  { href: '/admin/orders', icon: ShoppingBag,     label: 'Orders' },
+  { href: '/admin/arena',  icon: Radio,           label: 'Arena' },
+  { href: '/admin/users',  icon: Users,           label: 'Users' },
+  { href: '/admin/more',   icon: Menu,            label: 'More',  isMore: true },
+];
+
 // Permission key → nav href mapping (used to filter sub-admin nav)
 const PERM_HREF: Record<string, string> = {
   users:         '/admin/users',
@@ -173,8 +182,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const { user, loading, logout } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [subAdminPerms, setSubAdminPerms] = useState<string[] | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   useEffect(() => {
     if (!loading && (!user || (user.role !== 'ADMIN' && user.role !== 'SUB_ADMIN'))) {
@@ -192,7 +201,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }, [user]);
 
   // Close mobile nav on route change
-  useEffect(() => { setMobileOpen(false); }, [pathname]);
+  useEffect(() => { setMobileOpen(false); setMoreOpen(false); }, [pathname]);
 
   if (loading || !user || (user.role !== 'ADMIN' && user.role !== 'SUB_ADMIN')) {
     return (
@@ -204,6 +213,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   const currentPage = ALL_NAV.find((n) => isActive(n.href, pathname))?.label ?? 'Admin';
 
+  // Visible bottom nav items filtered by permissions
+  const visibleBottomNav = BOTTOM_NAV.filter(({ href, isMore }) => {
+    if (isMore) return true;
+    if (user.role === 'ADMIN') return true;
+    if (ALWAYS_VISIBLE.has(href)) return true;
+    const permKey = Object.entries(PERM_HREF).find(([, h]) => h === href)?.[0];
+    return permKey ? subAdminPerms?.includes(permKey) : false;
+  });
+
   return (
     <div className="min-h-screen bg-gray-900 flex">
       {/* Desktop sidebar */}
@@ -211,44 +229,113 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <Sidebar pathname={pathname} user={user} logout={logout} subAdminPerms={subAdminPerms} />
       </aside>
 
-      {/* Mobile overlay */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
-          <aside className="absolute left-0 top-0 bottom-0 w-64 z-50">
-            <Sidebar pathname={pathname} user={user} logout={logout} subAdminPerms={subAdminPerms} onClose={() => setMobileOpen(false)} />
-          </aside>
+      {/* Mobile full-screen drawer ("More" menu) */}
+      {moreOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setMoreOpen(false)} />
+          <div className="absolute bottom-0 left-0 right-0 bg-gray-950 rounded-t-3xl overflow-hidden" style={{ maxHeight: '85dvh' }}>
+            {/* Handle */}
+            <div className="flex justify-center pt-3 pb-1">
+              <div className="w-10 h-1 rounded-full bg-gray-700" />
+            </div>
+            {/* Brand row */}
+            <div className="flex items-center justify-between px-5 py-3 border-b border-gray-800">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-xl bg-indigo-600 flex items-center justify-center">
+                  <Shield className="w-4 h-4 text-white" />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-white">BYS Admin</p>
+                  <p className="text-xs text-gray-500">{user.email}</p>
+                </div>
+              </div>
+              <button onClick={() => setMoreOpen(false)} className="p-2 rounded-xl text-gray-500 active:bg-gray-800">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            {/* Nav groups */}
+            <div className="overflow-y-auto px-4 py-4 space-y-5" style={{ maxHeight: 'calc(85dvh - 120px)' }}>
+              {NAV_GROUPS.map((group) => {
+                const items = group.items.filter(({ href }) => {
+                  if (user.role === 'ADMIN') return true;
+                  if (ALWAYS_VISIBLE.has(href)) return true;
+                  const permKey = Object.entries(PERM_HREF).find(([, h]) => h === href)?.[0];
+                  return permKey ? subAdminPerms?.includes(permKey) : false;
+                });
+                if (!items.length) return null;
+                return (
+                  <div key={group.label}>
+                    <p className="text-xs font-bold text-gray-600 uppercase tracking-widest px-2 mb-2">{group.label}</p>
+                    <div className="grid grid-cols-3 gap-2">
+                      {items.map(({ href, icon: Icon, label }) => {
+                        const active = isActive(href, pathname);
+                        return (
+                          <Link key={href} href={href}
+                            className={`flex flex-col items-center gap-1.5 px-2 py-3 rounded-2xl text-center transition-colors ${
+                              active ? 'bg-indigo-600 text-white' : 'bg-gray-800/60 text-gray-400 active:bg-gray-700'
+                            }`}>
+                            <Icon className="w-5 h-5" />
+                            <span className="text-xs font-semibold leading-tight">{label}</span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+              {/* Sign out */}
+              <button onClick={logout}
+                className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl text-sm font-bold text-red-400 bg-red-500/10 border border-red-500/20 active:bg-red-500/20 transition-colors">
+                <LogOut className="w-4 h-4" /> Sign Out
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
       {/* Main */}
       <div className="flex-1 lg:ml-60 flex flex-col min-h-screen">
         {/* Top bar */}
-        <header className="sticky top-0 z-20 bg-gray-900/95 backdrop-blur border-b border-gray-800 px-4 lg:px-6 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setMobileOpen(true)}
-              className="lg:hidden p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 transition-colors"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
-            <h1 className="text-sm font-semibold text-white">{currentPage}</h1>
+        <header className="sticky top-0 z-20 bg-gray-900/95 backdrop-blur border-b border-gray-800 px-4 lg:px-6 h-12 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="lg:hidden w-7 h-7 rounded-lg bg-indigo-600 flex items-center justify-center flex-shrink-0">
+              <Shield className="w-3.5 h-3.5 text-white" />
+            </div>
+            <h1 className="text-sm font-bold text-white">{currentPage}</h1>
           </div>
-          <Link
-            href="/"
-            className="text-xs text-gray-500 hover:text-gray-300 transition-colors"
-          >
-            ← Back to site
-          </Link>
+          <Link href="/" className="text-xs text-gray-500 active:text-gray-300 transition-colors standalone-hide">← Site</Link>
         </header>
 
-        {/* Page content */}
-        <main className="flex-1 p-4 lg:p-6 xl:p-8 pb-safe">
+        {/* Page content — extra bottom padding on mobile for bottom nav */}
+        <main className="flex-1 p-4 lg:p-6 xl:p-8 pb-24 lg:pb-8">
           <div className="max-w-7xl mx-auto">
             {children}
           </div>
         </main>
       </div>
+
+      {/* Mobile bottom tab bar */}
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-gray-950/95 backdrop-blur border-t border-gray-800 admin-bottom-nav">
+        <div className="flex items-stretch">
+          {visibleBottomNav.map(({ href, icon: Icon, label, isMore }) => {
+            const active = isMore ? moreOpen : (!moreOpen && isActive(href, pathname));
+            return (
+              <button
+                key={href}
+                onClick={() => isMore ? setMoreOpen(true) : router.push(href)}
+                className={`flex-1 flex flex-col items-center justify-center gap-1 py-2.5 min-h-[56px] transition-colors touch-manipulation ${
+                  active ? 'text-indigo-400' : 'text-gray-600 active:text-gray-400'
+                }`}
+              >
+                <Icon className="w-5 h-5" />
+                <span className="text-[10px] font-semibold">{label}</span>
+                {active && !isMore && <span className="absolute bottom-0 w-8 h-0.5 bg-indigo-500 rounded-full" />}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
       <AdminTour />
     </div>
   );

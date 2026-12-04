@@ -571,7 +571,10 @@ export default function LiveDrawPage() {
       {/* ── MAIN: Draw Stage ── */}
       <div className="flex-1 flex flex-col overflow-y-auto overscroll-contain">
         {/* Top bar — mobile only */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-dark-800 lg:hidden flex-shrink-0">
+        <div
+          className="flex items-center justify-between px-4 py-3 border-b border-dark-800 lg:hidden flex-shrink-0"
+          style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}
+        >
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
             <span className="text-white font-bold text-sm truncate">{state.raffleTitle}</span>

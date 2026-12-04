@@ -50,7 +50,10 @@ export function Navbar() {
           ? 'bg-[#0a0a0a] border-b border-[#2d2d2d] shadow-lg'
           : 'bg-[#0a0a0a]/80 backdrop-blur-md border-b border-white/5',
       )}
-      style={{ height: 'var(--nav-height)' }}
+      style={{
+        height: 'var(--nav-height)',
+        paddingTop: 'env(safe-area-inset-top)',
+      }}
     >
       <div className="container-bys h-full flex items-center justify-between">
 

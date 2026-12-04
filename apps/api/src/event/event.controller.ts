@@ -2,7 +2,7 @@ import { Controller, Get, Post, Patch, Delete, Param, Body, UseGuards, Req } fro
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { EventService, EventDto } from './event.service';
-import { AdminGuard } from '../auth/roles.guard';
+import { AdminGuard, AdminOrSubAdminGuard, RequirePermission } from '../auth/roles.guard';
 
 function auditCtx(req: Request) {
   const user = req.user as { id: string };
@@ -23,7 +23,8 @@ export class EventController {
 // ── Admin ─────────────────────────────────────────────────────────────────────
 @ApiTags('admin')
 @ApiBearerAuth()
-@UseGuards(AdminGuard)
+@UseGuards(AdminOrSubAdminGuard)
+@RequirePermission('events')
 @Controller('admin/events')
 export class AdminEventController {
   constructor(private events: EventService) {}

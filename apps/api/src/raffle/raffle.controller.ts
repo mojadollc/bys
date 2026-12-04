@@ -2,7 +2,7 @@ import { Controller, Get, Post, Patch, Delete, Param, Body, UseGuards } from '@n
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { RaffleService } from './raffle.service';
 import { CreateRaffleDto, UpdateRaffleDto } from './raffle.dto';
-import { AdminGuard } from '../auth/roles.guard';
+import { AdminOrSubAdminGuard, RequirePermission } from '../auth/roles.guard';
 
 @ApiTags('raffles')
 @Controller('raffles')
@@ -13,17 +13,20 @@ export class RaffleController {
   @Get(':id') findOne(@Param('id') id: string) { return this.raffleService.findOne(id); }
 
   @Post()
-  @UseGuards(AdminGuard)
+  @UseGuards(AdminOrSubAdminGuard)
+  @RequirePermission('raffles')
   @ApiBearerAuth()
   create(@Body() dto: CreateRaffleDto) { return this.raffleService.create(dto); }
 
   @Patch(':id')
-  @UseGuards(AdminGuard)
+  @UseGuards(AdminOrSubAdminGuard)
+  @RequirePermission('raffles')
   @ApiBearerAuth()
   update(@Param('id') id: string, @Body() dto: UpdateRaffleDto) { return this.raffleService.update(id, dto); }
 
   @Delete(':id')
-  @UseGuards(AdminGuard)
+  @UseGuards(AdminOrSubAdminGuard)
+  @RequirePermission('raffles')
   @ApiBearerAuth()
   remove(@Param('id') id: string) { return this.raffleService.remove(id); }
 }

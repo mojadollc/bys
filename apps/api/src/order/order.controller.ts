@@ -8,7 +8,7 @@ import { OrderService } from './order.service';
 import { DiscountService, CreateDiscountDto, UpdateDiscountDto } from './discount.service';
 import { CreateOrderDto, RefundOrderDto } from './order.dto';
 import { JwtAuthGuard, CurrentUser } from '../auth/jwt-auth.guard';
-import { AdminGuard } from '../auth/roles.guard';
+import { AdminGuard, AdminOrSubAdminGuard, RequirePermission } from '../auth/roles.guard';
 import { PAYMENT_PROVIDER, type PaymentProvider } from '../payment/payment-provider.interface';
 import { Inject } from '@nestjs/common';
 
@@ -44,21 +44,24 @@ export class OrderController {
   // ── Admin discount CRUD ─────────────────────────────────────────────────────────────────
 
   @Post('discounts')
-  @UseGuards(AdminGuard)
+  @UseGuards(AdminOrSubAdminGuard)
+  @RequirePermission('orders')
   @ApiBearerAuth()
   createDiscount(@Body() dto: CreateDiscountDto) {
     return this.discountService.create(dto);
   }
 
   @Patch('discounts/:id')
-  @UseGuards(AdminGuard)
+  @UseGuards(AdminOrSubAdminGuard)
+  @RequirePermission('orders')
   @ApiBearerAuth()
   updateDiscount(@Param('id') id: string, @Body() dto: UpdateDiscountDto) {
     return this.discountService.update(id, dto);
   }
 
   @Delete('discounts/:id')
-  @UseGuards(AdminGuard)
+  @UseGuards(AdminOrSubAdminGuard)
+  @RequirePermission('orders')
   @ApiBearerAuth()
   @HttpCode(200)
   removeDiscount(@Param('id') id: string) {

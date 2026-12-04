@@ -54,7 +54,7 @@ function auditCtx(user: { id: string }, req: Request): AuditContext {
 
 @ApiTags('admin')
 @ApiBearerAuth()
-@UseGuards(AdminGuard)
+@UseGuards(AdminOrSubAdminGuard)
 @Controller('admin')
 export class AdminController {
   private readonly logger = new Logger(AdminController.name);
@@ -71,7 +71,7 @@ export class AdminController {
   ) {}
 
   // ── Sub-admin management (ADMIN only) ────────────────────────────────────────
-  @Get('sub-admins')
+  @Get('sub-admins') @UseGuards(AdminGuard)
   async listSubAdmins() {
     return this.admin.prisma.subAdminPermission.findMany({
       include: { user: { select: { id: true, name: true, email: true, role: true } } },
@@ -79,18 +79,18 @@ export class AdminController {
     });
   }
 
-  @Post('sub-admins') @HttpCode(200)
+  @Post('sub-admins') @HttpCode(200) @UseGuards(AdminGuard)
   async setSubAdmin(@Body() dto: SetSubAdminDto, @CurrentUser() u: { id: string }, @Req() req: Request) {
     return this.admin.setSubAdmin(dto.userId, dto.permissions, auditCtx(u, req));
   }
 
-  @Delete('sub-admins/:userId') @HttpCode(200)
+  @Delete('sub-admins/:userId') @HttpCode(200) @UseGuards(AdminGuard)
   async removeSubAdmin(@Param('userId') userId: string, @CurrentUser() u: { id: string }, @Req() req: Request) {
     return this.admin.removeSubAdmin(userId, auditCtx(u, req));
   }
 
-  // ── Env vars ──────────────────────────────────────────────────────────────────
-  @Get('env')
+  // ── Env vars (ADMIN only) ─────────────────────────────────────────────────────
+  @Get('env') @UseGuards(AdminGuard)
   getEnv() {
     const keys = [
       'R2_ACCOUNT_ID', 'R2_BUCKET', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_PUBLIC_URL',
@@ -110,7 +110,7 @@ export class AdminController {
     return Object.fromEntries(keys.map((k) => [k, process.env[k] ?? '']));
   }
 
-  @Post('env') @HttpCode(200)
+  @Post('env') @HttpCode(200) @UseGuards(AdminGuard)
   async saveEnv(@Body() body: Record<string, string>) {
     try {
       // 1. Apply to process.env immediately so in-process services pick up values
@@ -168,13 +168,13 @@ export class AdminController {
     }
   }
 
-  @Post('env/restart') @HttpCode(200)
+  @Post('env/restart') @HttpCode(200) @UseGuards(AdminGuard)
   restartApi() {
     setTimeout(() => process.exit(0), 300);
     return { message: 'Restarting…' };
   }
 
-  @Post('env/rebuild-web') @HttpCode(200)
+  @Post('env/rebuild-web') @HttpCode(200) @UseGuards(AdminGuard)
   async rebuildWeb() {
     // Runs in background — client polls health to know when done
     const { execSync } = await import('child_process');
@@ -189,7 +189,7 @@ export class AdminController {
     return { message: 'Web rebuild started…' };
   }
 
-  // ── R2 Upload (server-side, avoids CORS) ─────────────────────────────────────
+  // ── R2 Upload ─────────────────────────────────────────────────────────────────
   @Post('upload')
   @UseInterceptors(FilesInterceptor('files', 10, { limits: { fileSize: 10 * 1024 * 1024 } }))
   async uploadFiles(
@@ -203,34 +203,35 @@ export class AdminController {
   }
 
   // ── Arena Demo Mode ──────────────────────────────────────────────────────────
-  @Get('arena/demo-mode')
+  @Get('arena/demo-mode') @RequirePermission('arena')
   getDemoMode() {
     return { enabled: process.env['ARENA_DEMO_MODE'] === 'true' };
   }
 
-  @Post('arena/demo-mode') @HttpCode(200)
+  @Post('arena/demo-mode') @HttpCode(200) @RequirePermission('arena')
   setDemoMode(@Body() body: { enabled: boolean }) {
     process.env['ARENA_DEMO_MODE'] = body.enabled ? 'true' : 'false';
     return { enabled: body.enabled };
   }
 
   // ── Stats ─────────────────────────────────────────────────────────────────────
-  @Get('stats') stats() { return this.admin.getStats(); }
+  @Get('stats') @RequirePermission('users') stats() { return this.admin.getStats(); }
 
   // ── Audit log ─────────────────────────────────────────────────────────────────
-  @Get('audit')
+  @Get('audit') @RequirePermission('audit')
   @ApiQuery({ name: 'limit', required: false }) @ApiQuery({ name: 'offset', required: false })
   getAudit(@Query('limit') limit?: string, @Query('offset') offset?: string) {
     return this.audit.findAll(limit ? +limit : 100, offset ? +offset : 0);
   }
 
   // ── Users ─────────────────────────────────────────────────────────────────────
-  @Get('users') @ApiQuery({ name: 'search', required: false })
+  @Get('users') @RequirePermission('users') @ApiQuery({ name: 'search', required: false })
   listUsers(@Query('search') search?: string) { return this.admin.listUsers(search); }
 
-  @Get('users/:id') getUser(@Param('id') id: string) { return this.admin.getUser(id); }
+  @Get('users/:id') @RequirePermission('users')
+  getUser(@Param('id') id: string) { return this.admin.getUser(id); }
 
-  @Get('users/:id/ip-location')
+  @Get('users/:id/ip-location') @RequirePermission('users')
   async getIpLocation(@Param('id') id: string) {
     const user = await this.admin.getUser(id);
     const ip = (user as { lastIp?: string | null }).lastIp;
@@ -243,83 +244,84 @@ export class AdminController {
     } catch { return { ip, location: null }; }
   }
 
-  @Patch('users/:id/role')
+  @Patch('users/:id/role') @RequirePermission('users')
   changeRole(@Param('id') id: string, @Body() dto: ChangeRoleDto, @CurrentUser() u: { id: string }, @Req() req: Request) {
     return this.admin.changeUserRole(id, dto.role, auditCtx(u, req));
   }
 
-  @Post('users/:id/ban') @HttpCode(200)
+  @Post('users/:id/ban') @HttpCode(200) @RequirePermission('users')
   banUser(@Param('id') id: string, @CurrentUser() u: { id: string }, @Req() req: Request) {
     return this.admin.banUser(id, auditCtx(u, req));
   }
 
   // ── Orders ────────────────────────────────────────────────────────────────────
-  @Get('orders') @ApiQuery({ name: 'status', required: false })
+  @Get('orders') @RequirePermission('orders') @ApiQuery({ name: 'status', required: false })
   listOrders(@Query('status') status?: string) { return this.admin.listOrders(status); }
 
-  @Post('orders/:id/refund') @HttpCode(200)
+  @Post('orders/:id/refund') @HttpCode(200) @RequirePermission('orders')
   adminRefund(@Param('id') id: string, @Body() dto: AdminRefundDto, @CurrentUser() u: { id: string }, @Req() req: Request) {
     return this.admin.adminRefund(id, dto.reason, auditCtx(u, req));
   }
 
   // ── Rewards ledger ────────────────────────────────────────────────────────────
-  @Get('users/:id/rewards') getLedger(@Param('id') id: string) { return this.admin.getRewardsLedger(id); }
+  @Get('users/:id/rewards') @RequirePermission('users')
+  getLedger(@Param('id') id: string) { return this.admin.getRewardsLedger(id); }
 
-  @Post('users/:id/rewards/credit')
+  @Post('users/:id/rewards/credit') @RequirePermission('users')
   credit(@Param('id') id: string, @Body() dto: RewardAdjustDto, @CurrentUser() u: { id: string }, @Req() req: Request) {
     return this.admin.creditReward(id, dto.points, dto.description, auditCtx(u, req));
   }
 
-  @Post('users/:id/rewards/debit')
+  @Post('users/:id/rewards/debit') @RequirePermission('users')
   debit(@Param('id') id: string, @Body() dto: RewardAdjustDto, @CurrentUser() u: { id: string }, @Req() req: Request) {
     return this.admin.debitReward(id, dto.points, dto.description, auditCtx(u, req));
   }
 
   // ── Vehicles ──────────────────────────────────────────────────────────────────
-  @Get('vehicles') listVehicles() { return this.vehicles.findAll(false); }
-  @Post('vehicles') createVehicle(@Body() dto: CreateVehicleDto, @CurrentUser() u: { id: string }, @Req() req: Request) {
+  @Get('vehicles') @RequirePermission('vehicles') listVehicles() { return this.vehicles.findAll(false); }
+  @Post('vehicles') @RequirePermission('vehicles') createVehicle(@Body() dto: CreateVehicleDto, @CurrentUser() u: { id: string }, @Req() req: Request) {
     return this.vehicles.create(dto, auditCtx(u, req));
   }
-  @Patch('vehicles/:id') updateVehicle(@Param('id') id: string, @Body() dto: UpdateVehicleDto, @CurrentUser() u: { id: string }, @Req() req: Request) {
+  @Patch('vehicles/:id') @RequirePermission('vehicles') updateVehicle(@Param('id') id: string, @Body() dto: UpdateVehicleDto, @CurrentUser() u: { id: string }, @Req() req: Request) {
     return this.vehicles.update(id, dto, auditCtx(u, req));
   }
-  @Delete('vehicles/:id') removeVehicle(@Param('id') id: string, @CurrentUser() u: { id: string }, @Req() req: Request) {
+  @Delete('vehicles/:id') @RequirePermission('vehicles') removeVehicle(@Param('id') id: string, @CurrentUser() u: { id: string }, @Req() req: Request) {
     return this.vehicles.remove(id, auditCtx(u, req));
   }
 
   // ── Campaigns ─────────────────────────────────────────────────────────────────
-  @Get('campaigns') listCampaigns() { return this.campaigns.findAll(false); }
-  @Post('campaigns') createCampaign(@Body() dto: CreateCampaignDto, @CurrentUser() u: { id: string }, @Req() req: Request) {
+  @Get('campaigns') @RequirePermission('campaigns') listCampaigns() { return this.campaigns.findAll(false); }
+  @Post('campaigns') @RequirePermission('campaigns') createCampaign(@Body() dto: CreateCampaignDto, @CurrentUser() u: { id: string }, @Req() req: Request) {
     return this.campaigns.create(dto, auditCtx(u, req));
   }
-  @Patch('campaigns/:id') updateCampaign(@Param('id') id: string, @Body() dto: UpdateCampaignDto, @CurrentUser() u: { id: string }, @Req() req: Request) {
+  @Patch('campaigns/:id') @RequirePermission('campaigns') updateCampaign(@Param('id') id: string, @Body() dto: UpdateCampaignDto, @CurrentUser() u: { id: string }, @Req() req: Request) {
     return this.campaigns.update(id, dto, auditCtx(u, req));
   }
-  @Delete('campaigns/:id') removeCampaign(@Param('id') id: string, @CurrentUser() u: { id: string }, @Req() req: Request) {
+  @Delete('campaigns/:id') @RequirePermission('campaigns') removeCampaign(@Param('id') id: string, @CurrentUser() u: { id: string }, @Req() req: Request) {
     return this.campaigns.remove(id, auditCtx(u, req));
   }
 
   // ── Fraud ─────────────────────────────────────────────────────────────────────
-  @Get('fraud') @ApiQuery({ name: 'status', required: false })
+  @Get('fraud') @RequirePermission('fraud') @ApiQuery({ name: 'status', required: false })
   listFlags(@Query('status') status?: string) { return this.fraud.listFlags(status); }
 
-  @Post('fraud/:id/resolve') @HttpCode(200)
+  @Post('fraud/:id/resolve') @HttpCode(200) @RequirePermission('fraud')
   resolveFlag(@Param('id') id: string, @Body() dto: ResolveFlagDto, @CurrentUser() u: { id: string }, @Req() req: Request) {
     return this.fraud.resolveFlag(id, dto.note, dto.dismiss ?? false, auditCtx(u, req));
   }
 
   // ── Referral links ────────────────────────────────────────────────────────────
-  @Get('referral-links') listReferralLinks() { return this.referralLinks.listAll(); }
+  @Get('referral-links') @RequirePermission('users') listReferralLinks() { return this.referralLinks.listAll(); }
 
   // ── Winner Stories ────────────────────────────────────────────────────────────
-  @Get('winner-stories') listWinnerStories() { return this.winnerStories.findAll(); }
-  @Post('winner-stories') createWinnerStory(@Body() dto: CreateWinnerStoryDto, @CurrentUser() u: { id: string }, @Req() req: Request) {
+  @Get('winner-stories') @RequirePermission('winner_stories') listWinnerStories() { return this.winnerStories.findAll(); }
+  @Post('winner-stories') @RequirePermission('winner_stories') createWinnerStory(@Body() dto: CreateWinnerStoryDto, @CurrentUser() u: { id: string }, @Req() req: Request) {
     return this.winnerStories.create(dto, auditCtx(u, req));
   }
-  @Patch('winner-stories/:id') updateWinnerStory(@Param('id') id: string, @Body() dto: UpdateWinnerStoryDto, @CurrentUser() u: { id: string }, @Req() req: Request) {
+  @Patch('winner-stories/:id') @RequirePermission('winner_stories') updateWinnerStory(@Param('id') id: string, @Body() dto: UpdateWinnerStoryDto, @CurrentUser() u: { id: string }, @Req() req: Request) {
     return this.winnerStories.update(id, dto, auditCtx(u, req));
   }
-  @Delete('winner-stories/:id') removeWinnerStory(@Param('id') id: string, @CurrentUser() u: { id: string }, @Req() req: Request) {
+  @Delete('winner-stories/:id') @RequirePermission('winner_stories') removeWinnerStory(@Param('id') id: string, @CurrentUser() u: { id: string }, @Req() req: Request) {
     return this.winnerStories.remove(id, auditCtx(u, req));
   }
 }

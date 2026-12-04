@@ -73,8 +73,6 @@ export function PWAInstallBanner({ children }: { children?: React.ReactNode }) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   function scheduleAutoShow() {
-    const dismissedAt = localStorage.getItem(DISMISS_KEY);
-    if (dismissedAt && Date.now() - Number(dismissedAt) < COOLDOWN_MS) return;
     setTimeout(() => setVisible(true), 2500);
   }
 
@@ -82,7 +80,6 @@ export function PWAInstallBanner({ children }: { children?: React.ReactNode }) {
 
   function dismiss() {
     setVisible(false);
-    localStorage.setItem(DISMISS_KEY, String(Date.now()));
   }
 
   async function handleInstall() {

@@ -184,11 +184,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   // Load sub-admin permissions if needed
   useEffect(() => {
     if (user?.role === 'SUB_ADMIN') {
-      adminApi.listSubAdmins()
-        .then((records) => {
-          const mine = records.find((r) => r.userId === user.id);
-          setSubAdminPerms(mine?.permissions ?? []);
-        })
+      adminApi.getMySubAdminPerms()
+        .then((r) => setSubAdminPerms(r.permissions ?? []))
         .catch(() => setSubAdminPerms([]));
     }
   }, [user]);
@@ -226,7 +223,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       {/* Main */}
       <div className="flex-1 lg:ml-60 flex flex-col min-h-screen">
         {/* Top bar */}
-        <header className="sticky top-0 z-20 bg-gray-900/80 backdrop-blur border-b border-gray-800 px-4 lg:px-6 h-14 flex items-center justify-between">
+        <header className="sticky top-0 z-20 bg-gray-900/95 backdrop-blur border-b border-gray-800 px-4 lg:px-6 h-14 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setMobileOpen(true)}
@@ -245,7 +242,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </header>
 
         {/* Page content */}
-        <main className="flex-1 p-4 lg:p-6 xl:p-8">
+        <main className="flex-1 p-4 lg:p-6 xl:p-8 pb-safe">
           <div className="max-w-7xl mx-auto">
             {children}
           </div>

@@ -10,6 +10,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Request } from 'express';
 import { writeFileSync, readFileSync, existsSync } from 'fs';
 import { join } from 'path';
+import { AuthGuard } from '@nestjs/passport';
 import { AdminGuard } from '../auth/roles.guard';
 import { AdminOrSubAdminGuard, RequirePermission } from '../auth/roles.guard';
 import { CurrentUser } from '../auth/jwt-auth.guard';
@@ -102,6 +103,30 @@ export class AdminController {
   @Delete('sub-admins/:userId') @HttpCode(200)
   async removeSubAdmin(@Param('userId') userId: string, @CurrentUser() u: { id: string }, @Req() req: Request) {
     return this.admin.removeSubAdmin(userId, auditCtx(u, req));
+  }
+
+  /**
+   * GET /admin/sub-admins/me
+   * Accessible by any authenticated user (ADMIN or SUB_ADMIN).
+   * Returns the caller's own sub-admin permission record so the frontend
+   * can filter the sidebar without needing full ADMIN access.
+   */
+  @Get('sub-admins/me')
+  @UseGuards(AuthGuard('jwt'))
+  async getMySubAdminPerms(@CurrentUser() u: { id: string; role: string }) {
+    if (u.role === 'ADMIN') return { permissions: null }; // ADMIN has all perms
+    try {
+      const record = await (this.admin.prisma as any).subAdminPermission.findUnique({
+        where: { userId: u.id },
+        select: { permissions: true },
+      });
+      return { permissions: record?.permissions ?? [] };
+    } catch {
+      const rows = await this.admin.prisma.$queryRaw<Array<{ permissions: string[] }>>`
+        SELECT permissions FROM sub_admin_permissions WHERE "userId" = ${u.id} LIMIT 1
+      `;
+      return { permissions: rows[0]?.permissions ?? [] };
+    }
   }
 
   // ── Env vars ──────────────────────────────────────────────────────────────────

@@ -124,9 +124,10 @@ export const adminApi = {
   deleteDiscount:  (id: string) => adminFetch(`/orders/discounts/${id}`, { method: 'DELETE' }),
 
   // ── Sub-admins ────────────────────────────────────────────────────────────────
-  listSubAdmins:   () => adminFetch<SubAdminRecord[]>('/admin/sub-admins'),
-  setSubAdmin:     (userId: string, permissions: string[]) => adminFetch<SubAdminRecord>('/admin/sub-admins', { method: 'POST', body: JSON.stringify({ userId, permissions }) }),
-  removeSubAdmin:  (userId: string) => adminFetch(`/admin/sub-admins/${userId}`, { method: 'DELETE' }),
+  listSubAdmins:      () => adminFetch<SubAdminRecord[]>('/admin/sub-admins'),
+  getMySubAdminPerms: () => adminFetch<{ permissions: string[] | null }>('/admin/sub-admins/me'),
+  setSubAdmin:        (userId: string, permissions: string[]) => adminFetch<SubAdminRecord>('/admin/sub-admins', { method: 'POST', body: JSON.stringify({ userId, permissions }) }),
+  removeSubAdmin:     (userId: string) => adminFetch(`/admin/sub-admins/${userId}`, { method: 'DELETE' }),
 
   // ── Winner Stories ───────────────────────────────────────────────────────────────────────────────
   listWinnerStories:  () => adminFetch<WinnerStory[]>('/admin/winner-stories'),

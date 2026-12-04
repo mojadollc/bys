@@ -78,7 +78,8 @@ self.addEventListener('fetch', (event) => {
         if (cached) return cached;
         return fetch(request).then((response) => {
           if (response.ok) {
-            caches.open(STATIC_CACHE).then((c) => c.put(request, response.clone()));
+            const toCache = response.clone();
+            caches.open(STATIC_CACHE).then((c) => c.put(request, toCache));
           }
           return response;
         });

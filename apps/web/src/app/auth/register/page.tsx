@@ -73,6 +73,17 @@ function RegisterForm() {
         </Link>
       </div>
 
+      {/* Guest checkout shortcut */}
+      <div className="mx-5 mb-4 bg-[#161616] border border-[#2a2a2a] rounded-2xl px-4 py-3.5 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-white text-sm font-bold">Just want to buy tickets?</p>
+          <p className="text-[#555] text-xs mt-0.5">No account needed — enter your name and email at checkout.</p>
+        </div>
+        <a href="/raffles" className="flex-shrink-0 text-xs font-black text-[#f97316] bg-[#f97316]/10 border border-[#f97316]/20 px-3 py-2 rounded-xl whitespace-nowrap">
+          Browse Raffles →
+        </a>
+      </div>
+
       {/* Social proof strip */}
       <div className="mx-5 mb-5 flex items-center gap-2 bg-[#f97316]/8 border border-[#f97316]/15 rounded-2xl px-4 py-3">
         <div className="flex -space-x-2 flex-shrink-0">

@@ -2,13 +2,12 @@
 import { useState } from 'react';
 import {
   Clock, CheckCircle2, XCircle, Ticket, Lock, ShoppingCart,
-  Trash2, AlertTriangle, Info, Mail, Phone, ArrowRight, Tag,
+  Trash2, AlertTriangle, Info, Tag,
 } from 'lucide-react';
 import type { SlotReservation } from '@bys/types';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/utils';
 import { authApi } from '@/lib/auth/api';
-import { useAuth } from '@/context/AuthContext';
 
 interface CartPanelProps {
   raffleId: string;
@@ -38,53 +37,6 @@ function fmt(cents: number) {
   return `₱${(cents / 100).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
 }
 
-// ── Inline profile verification gate ─────────────────────────────────────────
-function VerificationGate({ needsEmail, needsPhone }: { needsEmail: boolean; needsPhone: boolean }) {
-  const { user } = useAuth();
-
-  return (
-    <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 space-y-3">
-      <div className="flex items-start gap-2">
-        <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
-        <div>
-          <p className="text-amber-300 text-sm font-semibold">Profile verification required</p>
-          <p className="text-amber-400/80 text-xs mt-0.5">
-            To purchase tickets you must verify your{' '}
-            {[needsEmail && 'email address', needsPhone && 'phone number'].filter(Boolean).join(' and ')}.
-          </p>
-        </div>
-      </div>
-
-      {needsEmail && (
-        <div className="flex items-center gap-2 p-2.5 rounded-lg bg-dark-700 border border-dark-500">
-          <Mail className="w-4 h-4 text-brand-400 flex-shrink-0" />
-          <div className="flex-1 min-w-0">
-            <p className="text-white text-xs font-medium truncate">{user?.email}</p>
-            <p className="text-dark-300 text-xs">Not verified</p>
-          </div>
-          <a
-            href="/auth/verify-email"
-            className="flex items-center gap-1 text-xs font-semibold text-brand-400 hover:text-brand-300 transition-colors flex-shrink-0"
-          >
-            Verify <ArrowRight className="w-3 h-3" />
-          </a>
-        </div>
-      )}
-
-      {needsPhone && (
-        <a
-          href="/auth/verify-phone"
-          className="flex items-center gap-2 p-2.5 rounded-lg bg-dark-700 border border-dark-500 hover:border-brand-500/40 transition-colors"
-        >
-          <Phone className="w-4 h-4 text-brand-400 flex-shrink-0" />
-          <span className="flex-1 text-dark-200 text-xs">Add &amp; verify phone number</span>
-          <ArrowRight className="w-3.5 h-3.5 text-brand-400" />
-        </a>
-      )}
-    </div>
-  );
-}
-
 // ── Main component ────────────────────────────────────────────────────────────
 export function ReservationPanel({
   raffleId, cart, reservations, secondsLeft, ticketPrice,
@@ -92,7 +44,6 @@ export function ReservationPanel({
   onConfirmAll, onRemove, onClearCart,
   isAuthenticated, onLoginPrompt,
 }: CartPanelProps) {
-  const { user } = useAuth();
   const [paying, setPaying]       = useState(false);
   const [error, setError]         = useState('');
   const [paidSlots, setPaidSlots] = useState<number[]>([]);
@@ -101,7 +52,6 @@ export function ReservationPanel({
 
   const activeReservations = reservations.filter((r) => r.state === 'RESERVED');
   const isExpiring = secondsLeft > 0 && secondsLeft <= 60;
-  // reservations now only contains RESERVED ones (API fix) — confirmed = cart slots not in reservations
   const reservedSlotSet = new Set(reservations.map((r) => r.slotNumber));
   const confirmedInCart = cart.filter((s) => !reservedSlotSet.has(s));
   const pendingInCart   = cart.filter((s) => reservedSlotSet.has(s));
@@ -114,25 +64,17 @@ export function ReservationPanel({
     : 0;
   const pendingTotal    = discountedSub + pendingFee;
 
-  // ── Verification checks ───────────────────────────────────────────────────
-  const needsEmailVerification = isAuthenticated && user != null && !user.isEmailVerified;
-  const needsPhone             = isAuthenticated && user != null && !user.phone?.trim();
-  const isProfileIncomplete    = needsEmailVerification || needsPhone;
-
   async function handlePayAll() {
-    if (!pendingInCart.length || isProfileIncomplete) return;
+    if (!pendingInCart.length) return;
     setError('');
     setPaying(true);
     try {
-      // Stable key: same cart always maps to same key so idempotency works correctly.
-      // No Date.now() — that would create a new order on every click.
-      const idempotencyKey = `${raffleId}-${pendingInCart.slice().sort((a,b)=>a-b).join('-')}`;
+      const idempotencyKey = `${raffleId}-${pendingInCart.slice().sort((a, b) => a - b).join('-')}`;
       const result = await authApi.createOrder(raffleId, pendingInCart, idempotencyKey);
       if (result.paymentUrl) {
         window.location.href = result.paymentUrl;
         return;
       }
-      // Only treat null paymentUrl as success when mock provider confirmed the orders
       const allPaid = result.orders.every((o: { status: string }) => o.status === 'PAID');
       if (allPaid) {
         setPaidSlots(result.orders.map((o: { slotNumber: number }) => o.slotNumber));
@@ -155,8 +97,8 @@ export function ReservationPanel({
           <Lock className="w-5 h-5 text-brand-500" />
           <h3 className="text-white font-bold">Your Cart</h3>
         </div>
-        <p className="text-dark-100 text-sm">Sign in to select slots and purchase tickets.</p>
-        <Button onClick={onLoginPrompt} className="w-full">Sign In to Buy</Button>
+        <p className="text-dark-100 text-sm">Enter your name and email to reserve slots — no account needed.</p>
+        <Button onClick={onLoginPrompt} className="w-full">Continue to Checkout</Button>
       </div>
     );
   }
@@ -192,11 +134,6 @@ export function ReservationPanel({
           <ShoppingCart className="w-5 h-5 text-brand-500" />
           <h3 className="text-white font-bold">Your Cart</h3>
         </div>
-
-        {isProfileIncomplete && (
-          <VerificationGate needsEmail={needsEmailVerification} needsPhone={needsPhone} />
-        )}
-
         <p className="text-dark-100 text-sm">
           Click any <span className="text-white font-medium">available</span> slot to add it to your cart. You can select multiple.
         </p>
@@ -234,11 +171,6 @@ export function ReservationPanel({
           <Trash2 className="w-4 h-4" />
         </button>
       </div>
-
-      {/* Verification gate — shown above everything when profile is incomplete */}
-      {isProfileIncomplete && (
-        <VerificationGate needsEmail={needsEmailVerification} needsPhone={needsPhone} />
-      )}
 
       {/* Timer */}
       {activeReservations.length > 0 && (
@@ -332,28 +264,20 @@ export function ReservationPanel({
       <Button
         onClick={handlePayAll}
         loading={paying}
-        disabled={isProfileIncomplete || !pendingInCart.length || (secondsLeft === 0 && activeReservations.length > 0)}
+        disabled={!pendingInCart.length || (secondsLeft === 0 && activeReservations.length > 0)}
         className="w-full py-3"
       >
         <ShoppingCart className="w-4 h-4" />
-        {isProfileIncomplete
-          ? 'Complete Profile to Pay'
-          : paying
+        {paying
           ? 'Redirecting to HitPay…'
           : !pendingInCart.length
           ? 'All slots paid ✓'
           : `Pay ${fmt(pendingTotal)} · ${pendingInCart.length} slot${pendingInCart.length > 1 ? 's' : ''}`}
       </Button>
 
-      {isProfileIncomplete ? (
-        <p className="text-amber-400/70 text-[10px] text-center">
-          Verify your email and add a phone number to unlock payment.
-        </p>
-      ) : (
-        <p className="text-dark-400 text-[10px] text-center">
-          Slots auto-release when timer reaches 0:00
-        </p>
-      )}
+      <p className="text-dark-400 text-[10px] text-center">
+        Slots auto-release when timer reaches 0:00
+      </p>
     </div>
   );
 }

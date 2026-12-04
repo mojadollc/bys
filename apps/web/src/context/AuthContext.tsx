@@ -6,10 +6,12 @@ import { tokenStore } from '@/lib/auth/tokens';
 interface AuthState {
   user: AuthUser | null;
   loading: boolean;
-  login:    (email: string, password: string) => Promise<void>;
-  register: (data: { email: string; name: string; password: string; referralCode?: string }) => Promise<{ verifyToken: string }>;
-  logout:   () => Promise<void>;
-  refreshUser: () => Promise<void>;
+  login:        (email: string, password: string) => Promise<void>;
+  guestLogin:   (name: string, email: string) => Promise<void>;
+  upgradeGuest: (password: string) => Promise<void>;
+  register:     (data: { email: string; name: string; password: string; referralCode?: string }) => Promise<{ verifyToken: string }>;
+  logout:       () => Promise<void>;
+  refreshUser:  () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -37,6 +39,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [refreshUser]);
 
+  const guestLogin = useCallback(async (name: string, email: string) => {
+    const data = await authApi.guestLogin({ name, email });
+    tokenStore.setTokens(data.accessToken, data.refreshToken);
+    setUser(data.user);
+  }, []);
+
+  const upgradeGuest = useCallback(async (password: string) => {
+    const data = await authApi.upgradeGuest(password);
+    setUser(data.user);
+  }, []);
+
   const login = useCallback(async (email: string, password: string) => {
     const data = await authApi.login({ email, password });
     tokenStore.setTokens(data.accessToken, data.refreshToken);
@@ -58,7 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, refreshUser }}>
+    <AuthContext.Provider value={{ user, loading, login, guestLogin, upgradeGuest, register, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

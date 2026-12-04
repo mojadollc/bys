@@ -35,6 +35,12 @@ export const authApi = {
   register: (data: { email: string; name: string; password: string; referralCode?: string }) =>
     authFetch<{ user: AuthUser; accessToken: string; refreshToken: string; verifyToken: string }>('/auth/register', { method: 'POST', body: JSON.stringify(data) }),
 
+  guestLogin: (data: { name: string; email: string }) =>
+    authFetch<{ user: AuthUser & { isGuest: boolean }; accessToken: string; refreshToken: string; isNewGuest: boolean }>('/auth/guest', { method: 'POST', body: JSON.stringify(data) }),
+
+  upgradeGuest: (password: string) =>
+    authFetchWithToken<{ user: AuthUser & { isGuest: boolean }; message: string }>('/auth/upgrade-guest', { method: 'POST', body: JSON.stringify({ password }) }),
+
   login: (data: { email: string; password: string }) =>
     authFetch<{ user: AuthUser; accessToken: string; refreshToken: string }>('/auth/login', { method: 'POST', body: JSON.stringify(data) }),
 
@@ -232,6 +238,7 @@ export interface AuthUser {
   avatarUrl: string | null;
   isEmailVerified: boolean;
   isTwoFactorEnabled: boolean;
+  isGuest?: boolean;
   referralCode: string;
   rewardPoints: number;
   createdAt: string;

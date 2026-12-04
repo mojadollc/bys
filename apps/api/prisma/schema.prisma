@@ -148,6 +148,7 @@ model User {
   phone            String?
   avatarUrl        String?
   isEmailVerified  Boolean   @default(false)
+  isGuest          Boolean   @default(false)
   isTwoFactorEnabled Boolean @default(false)
   twoFactorSecret  String?
   referralCode     String    @unique @default(cuid())

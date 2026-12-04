@@ -1,10 +1,12 @@
 'use client';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { RefreshCw, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useSlotGrid } from '@/hooks/useSlotGrid';
 import { SlotGrid } from './SlotGrid';
 import { ReservationPanel } from './ReservationPanel';
+import { GuestCheckoutModal } from '@/components/auth/GuestCheckoutModal';
 import type { RaffleMechanic } from '@bys/types';
 
 interface SlotGridSectionProps {
@@ -17,6 +19,7 @@ export function SlotGridSection({ raffleId, ticketPrice, mechanics }: SlotGridSe
   const { user } = useAuth();
   const router   = useRouter();
   const isAuthenticated = !!user;
+  const [showGuestModal, setShowGuestModal] = useState(false);
 
   const {
     cells, loading, error,
@@ -28,14 +31,24 @@ export function SlotGridSection({ raffleId, ticketPrice, mechanics }: SlotGridSe
 
   async function handleToggle(slotNumber: number) {
     if (!isAuthenticated) {
-      router.push(`/auth/login?from=/raffles/${raffleId}`);
+      setShowGuestModal(true);
       return;
     }
     await toggleSlot(slotNumber);
   }
 
+  function handleLoginPrompt() {
+    setShowGuestModal(true);
+  }
+
   return (
     <div className="space-y-6">
+      {showGuestModal && (
+        <GuestCheckoutModal
+          onClose={() => setShowGuestModal(false)}
+          onSuccess={() => { setShowGuestModal(false); refresh(); }}
+        />
+      )}
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-xl font-bold text-white">Choose Your Slots</h2>
@@ -85,7 +98,7 @@ export function SlotGridSection({ raffleId, ticketPrice, mechanics }: SlotGridSe
             onRemove={removeFromCart}
             onClearCart={clearCart}
             isAuthenticated={isAuthenticated}
-            onLoginPrompt={() => router.push(`/auth/login?from=/raffles/${raffleId}`)}
+            onLoginPrompt={handleLoginPrompt}
           />
 
           {/* Draw Mechanics — below the cart */}

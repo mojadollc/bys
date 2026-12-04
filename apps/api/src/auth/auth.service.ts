@@ -11,7 +11,7 @@ import { randomBytes } from 'crypto';
 import {
   RegisterDto, LoginDto, RefreshTokenDto,
   VerifyEmailDto, ForgotPasswordDto, ResetPasswordDto, ChangePasswordDto,
-  FirebaseVerifyEmailDto, FirebaseVerifyPhoneDto,
+  FirebaseVerifyEmailDto, FirebaseVerifyPhoneDto, GuestLoginDto,
 } from './auth.dto';
 
 const SAFE_USER = {
@@ -29,6 +29,60 @@ export class AuthService {
     private config: ConfigService,
     private firebase: FirebaseService,
   ) {}
+
+  // ── Guest Login ─────────────────────────────────────────────────────────────
+  // Creates a guest account (or returns existing guest) with just name + email.
+  // Guest accounts have isGuest=true and a random password they never need to know.
+  // They can upgrade to a full account later by setting a password.
+
+  async guestLogin(dto: GuestLoginDto) {
+    const existing = await this.prisma.user.findUnique({ where: { email: dto.email } });
+
+    if (existing) {
+      // If a full account exists with this email, return a flag so frontend can prompt login
+      if (!existing.isGuest) {
+        throw new ConflictException('An account with this email already exists. Please sign in.');
+      }
+      // Returning guest — just issue new tokens
+      const safeUser = await this.prisma.user.findUnique({ where: { id: existing.id }, select: { ...SAFE_USER, isGuest: true } });
+      const tokens = await this.generateTokens(existing.id, existing.email, existing.role);
+      return { user: safeUser, ...tokens, isNewGuest: false };
+    }
+
+    // New guest — create account with random password
+    const passwordHash = await bcrypt.hash(randomBytes(32).toString('hex'), 10);
+    const user = await this.prisma.user.create({
+      data: { email: dto.email, name: dto.name, passwordHash, isGuest: true },
+      select: { ...SAFE_USER, isGuest: true },
+    });
+
+    const tokens = await this.generateTokens(user.id, user.email, user.role);
+    return { user, ...tokens, isNewGuest: true };
+  }
+
+  // ── Upgrade Guest → Full Account ────────────────────────────────────────────
+
+  async upgradeGuest(userId: string, password: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new NotFoundException('User not found');
+    if (!user.isGuest) throw new BadRequestException('Account is already a full account');
+    if (password.length < 8) throw new BadRequestException('Password must be at least 8 characters');
+
+    const passwordHash = await bcrypt.hash(password, 12);
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: { isGuest: false, passwordHash },
+      select: { ...SAFE_USER, isGuest: true },
+    });
+
+    // Welcome reward for upgrading
+    await this.prisma.reward.create({
+      data: { userId, type: 'WELCOME_BONUS', points: 50, description: 'Welcome to BYS! Account upgraded.' },
+    });
+    await this.prisma.user.update({ where: { id: userId }, data: { rewardPoints: { increment: 50 } } });
+
+    return { user: updated, message: 'Account upgraded successfully' };
+  }
 
   // ── Register ────────────────────────────────────────────────────────────────
 

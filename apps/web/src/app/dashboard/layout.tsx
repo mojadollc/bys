@@ -8,6 +8,7 @@ import { authApi } from '@/lib/auth/api';
 import { Loader2, Home, Ticket, ShoppingBag, Tv2, User, Settings } from 'lucide-react';
 import { UserTour } from '@/components/tour/UserTour';
 import { ChatWidget } from '@/components/support/ChatWidget';
+import { GuestUpgradeBanner } from '@/components/auth/GuestUpgradeBanner';
 import { cn } from '@/lib/utils';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -63,7 +64,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       {/* Main — add bottom padding on mobile for the tab bar */}
       <div className="flex-1 overflow-auto pb-20 lg:pb-0">
-        <div className="p-4 lg:p-8 max-w-5xl">
+        <div className="p-4 lg:p-8 max-w-5xl space-y-4">
+          <GuestUpgradeBanner />
           {children}
         </div>
       </div>

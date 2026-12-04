@@ -4,7 +4,7 @@ import { AuthService } from './auth.service';
 import {
   RegisterDto, LoginDto, RefreshTokenDto,
   VerifyEmailDto, ForgotPasswordDto, ResetPasswordDto, ChangePasswordDto,
-  FirebaseVerifyEmailDto, FirebaseVerifyPhoneDto,
+  FirebaseVerifyEmailDto, FirebaseVerifyPhoneDto, GuestLoginDto,
 } from './auth.dto';
 import { JwtAuthGuard, CurrentUser } from './jwt-auth.guard';
 
@@ -12,6 +12,20 @@ import { JwtAuthGuard, CurrentUser } from './jwt-auth.guard';
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
+
+  @Post('guest')
+  @HttpCode(HttpStatus.OK)
+  guestLogin(@Body() dto: GuestLoginDto) {
+    return this.authService.guestLogin(dto);
+  }
+
+  @Post('upgrade-guest')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.OK)
+  upgradeGuest(@CurrentUser() user: { id: string }, @Body() body: { password: string }) {
+    return this.authService.upgradeGuest(user.id, body.password);
+  }
 
   @Post('register')
   register(@Body() dto: RegisterDto) {

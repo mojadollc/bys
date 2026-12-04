@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
+// Guest users have tokens too — middleware just checks token presence, not isGuest flag.
+// The dashboard layout handles guest-specific UI (upgrade banner).
 const PROTECTED = ['/dashboard', '/admin'];
 const AUTH_PAGES = ['/auth/login', '/auth/register'];
 

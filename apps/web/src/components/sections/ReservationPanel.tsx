@@ -8,9 +8,12 @@ import type { SlotReservation } from '@bys/types';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/utils';
 import { authApi } from '@/lib/auth/api';
+import { CheckoutConfirmModal } from '@/components/checkout/CheckoutConfirmModal';
+import { useAuth } from '@/context/AuthContext';
 
 interface CartPanelProps {
   raffleId: string;
+  raffleTitle?: string;
   cart: number[];
   reservations: SlotReservation[];
   secondsLeft: number;
@@ -39,14 +42,16 @@ function fmt(cents: number) {
 
 // ── Main component ────────────────────────────────────────────────────────────
 export function ReservationPanel({
-  raffleId, cart, reservations, secondsLeft, ticketPrice,
+  raffleId, raffleTitle, cart, reservations, secondsLeft, ticketPrice,
   feePercent, feeFixedCents, calcDiscount,
   onConfirmAll, onRemove, onClearCart,
   isAuthenticated, onLoginPrompt,
 }: CartPanelProps) {
-  const [paying, setPaying]       = useState(false);
-  const [error, setError]         = useState('');
-  const [paidSlots, setPaidSlots] = useState<number[]>([]);
+  const { user } = useAuth();
+  const [paying, setPaying]           = useState(false);
+  const [error, setError]             = useState('');
+  const [paidSlots, setPaidSlots]     = useState<number[]>([]);
+  const [showConfirm, setShowConfirm] = useState(false);
 
   const subtotalCents = ticketPrice * 100 * cart.length;
 
@@ -64,11 +69,16 @@ export function ReservationPanel({
     : 0;
   const pendingTotal    = discountedSub + pendingFee;
 
-  async function handlePayAll() {
+  async function handlePayAll(name?: string, email?: string) {
     if (!pendingInCart.length) return;
     setError('');
     setPaying(true);
+    setShowConfirm(false);
     try {
+      // If user edited their name/email in the modal, update profile silently
+      if (name && email && user && (name !== user.name || email !== user.email)) {
+        await authApi.updateProfile({ name, email }).catch(() => {});
+      }
       const idempotencyKey = `${raffleId}-${pendingInCart.slice().sort((a, b) => a - b).join('-')}`;
       const result = await authApi.createOrder(raffleId, pendingInCart, idempotencyKey);
       if (result.paymentUrl) {
@@ -262,7 +272,7 @@ export function ReservationPanel({
       )}
 
       <Button
-        onClick={handlePayAll}
+        onClick={() => setShowConfirm(true)}
         loading={paying}
         disabled={!pendingInCart.length || (secondsLeft === 0 && activeReservations.length > 0)}
         className="w-full py-3"
@@ -278,6 +288,19 @@ export function ReservationPanel({
       <p className="text-dark-400 text-[10px] text-center">
         Slots auto-release when timer reaches 0:00
       </p>
+
+      {showConfirm && (
+        <CheckoutConfirmModal
+          slots={pendingInCart}
+          totalCents={pendingTotal}
+          defaultName={user?.name ?? ''}
+          defaultEmail={user?.email ?? ''}
+          raffleTitle={raffleTitle}
+          onConfirm={handlePayAll}
+          onClose={() => setShowConfirm(false)}
+          loading={paying}
+        />
+      )}
     </div>
   );
 }

@@ -94,9 +94,10 @@ function ActivityLog({ eventId }: { eventId: string }) {
 // Numbers are drawn from the real pool range (up to 15,000+).
 // During scramble: each tick replaces ~6 slots with new randoms + swaps 4 pairs.
 
-const GRID_COLS = 10;
+const GRID_COLS_MOBILE = 5;
+const GRID_COLS_DESK   = 8;
 const GRID_ROWS = 4;
-const DISPLAY   = GRID_COLS * GRID_ROWS; // 40
+const DISPLAY   = GRID_COLS_DESK * GRID_ROWS; // 32
 
 function padTicket(n: number, max: number) {
   const digits = max >= 10000 ? 5 : 4;
@@ -168,16 +169,14 @@ function ScrambleGrid({ ticketCount, running, slowdown, onTick }: { ticketCount:
         <p className="text-dark-400 text-xs font-mono">
           Pool: <span className="text-dark-200 font-bold">{ticketCount.toLocaleString()}</span> tickets
         </p>
-        <p className="text-dark-500 text-xs">{DISPLAY} shown</p>
       </div>
-      <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${GRID_COLS}, minmax(0, 1fr))` }}>
-        {nums.map((n, i) => (
+      {/* 5 cols on mobile, 8 cols on sm+ */}
+      <div className="grid grid-cols-5 sm:grid-cols-8 gap-1.5">
+        {nums.slice(0, DISPLAY).map((n, i) => (
           <div
             key={i}
-            className={`rounded-lg text-center py-2 font-mono font-bold transition-all ${
-              running && flash.has(i)
-                ? cellActive
-                : 'bg-dark-700 text-dark-300 border border-dark-600 text-xs'
+            className={`rounded-xl text-center py-2.5 font-mono font-bold transition-all text-sm ${
+              running && flash.has(i) ? cellActive : 'bg-dark-700 text-dark-200 border border-dark-600'
             }`}
             style={{ transitionDuration: running && flash.has(i) ? '80ms' : `${Math.round(80 + slowdown * 400)}ms` }}
           >
@@ -289,7 +288,7 @@ function WaitingForPickCard({ status }: { status: 'scrambled' | 'starting'; priz
           ? (isStarting ? 'bg-indigo-500/30 scale-105' : 'bg-brand-500/30 scale-105')
           : (isStarting ? 'bg-indigo-500/10 scale-100' : 'bg-brand-500/10 scale-100')
       }`} />
-      <div className={`relative border-2 rounded-3xl px-10 py-8 flex flex-col items-center gap-4 text-center transition-all duration-700 ${
+      <div className={`relative border-2 rounded-3xl px-5 py-6 flex flex-col items-center gap-4 text-center transition-all duration-700 ${
         blink
           ? (isStarting
               ? 'bg-dark-800 border-indigo-400/80 shadow-2xl shadow-indigo-500/30'
@@ -298,11 +297,11 @@ function WaitingForPickCard({ status }: { status: 'scrambled' | 'starting'; priz
               ? 'bg-dark-800 border-indigo-500/30 shadow-lg shadow-indigo-500/10'
               : 'bg-dark-800 border-brand-500/30 shadow-lg shadow-brand-500/10')
       }`}>
-        <div className={`text-6xl transition-all duration-700 ${blink ? 'scale-110' : 'scale-100'}`}>
+        <div className={`text-5xl transition-all duration-700 ${blink ? 'scale-110' : 'scale-100'}`}>
           {isStarting ? '⏳' : '🎲'}
         </div>
         <div className="space-y-1">
-          <p className={`font-black text-xl uppercase tracking-wide transition-all duration-700 ${
+          <p className={`font-black text-lg uppercase tracking-wide transition-all duration-700 ${
             blink
               ? (isStarting ? 'text-indigo-300' : 'text-brand-300')
               : (isStarting ? 'text-indigo-500' : 'text-brand-500')
@@ -342,14 +341,14 @@ function WaitingNextPrizeCard({ nextPrizeLabel, nextPrizeNumber }: { nextPrizeLa
       <div className={`absolute inset-0 rounded-3xl blur-2xl transition-all duration-700 ${
         blink ? 'bg-violet-500/25 scale-105' : 'bg-violet-500/8 scale-100'
       }`} />
-      <div className={`relative border-2 rounded-3xl px-10 py-8 flex flex-col items-center gap-4 text-center transition-all duration-700 ${
+      <div className={`relative border-2 rounded-3xl px-5 py-6 flex flex-col items-center gap-4 text-center transition-all duration-700 ${
         blink
           ? 'bg-dark-800 border-violet-400/70 shadow-2xl shadow-violet-500/25'
           : 'bg-dark-800 border-violet-500/25 shadow-lg shadow-violet-500/8'
       }`}>
-        <div className={`text-6xl transition-all duration-700 ${blink ? 'scale-110' : 'scale-100'}`}>🏅</div>
+        <div className={`text-5xl transition-all duration-700 ${blink ? 'scale-110' : 'scale-100'}`}>🏅</div>
         <div className="space-y-2">
-          <p className={`font-black text-xl uppercase tracking-wide transition-all duration-700 ${
+          <p className={`font-black text-lg uppercase tracking-wide transition-all duration-700 ${
             blink ? 'text-violet-300' : 'text-violet-500'
           }`}>Up Next</p>
           <p className="text-white font-bold text-base">{nextPrizeLabel}</p>
@@ -378,32 +377,26 @@ function WinnerCard({ pick }: { pick: LiveDrawState['picks'][0] }) {
   }, []);
 
   return (
-    <div className="w-full max-w-lg mx-auto animate-pop-in">
-      <div className="bg-gradient-to-b from-amber-500/30 via-brand-500/20 to-dark-800 border-2 border-amber-400/60 rounded-3xl p-8 space-y-5 shadow-2xl shadow-amber-500/20 text-center">
-        <div className="text-6xl">🏆</div>
-        <p className="text-amber-400 font-bold text-sm uppercase tracking-widest">{pick.prizeLabel}</p>
-
-        {/* Ticket number — big */}
-        <div className="text-6xl sm:text-8xl font-black font-mono text-white drop-shadow-[0_0_30px_rgba(249,115,22,0.6)]">
+    <div className="w-full max-w-lg mx-auto animate-pop-in px-1">
+      <div className="bg-gradient-to-b from-amber-500/30 via-brand-500/20 to-dark-800 border-2 border-amber-400/60 rounded-3xl p-6 space-y-4 shadow-2xl shadow-amber-500/20 text-center">
+        <div className="text-5xl">🏆</div>
+        <p className="text-amber-400 font-bold text-xs uppercase tracking-widest">{pick.prizeLabel}</p>
+        {/* Ticket number */}
+        <div className="text-5xl sm:text-7xl font-black font-mono text-white drop-shadow-[0_0_30px_rgba(249,115,22,0.6)] break-all">
           #{pad(pick.ticketNumber ?? 0)}
         </div>
-
         {/* Winner name */}
-        <div className="border-t border-dark-600 pt-5 space-y-2">
+        <div className="border-t border-dark-600 pt-4 space-y-1">
           <p className="text-dark-300 text-xs uppercase tracking-widest">Winner</p>
-          <p className="text-3xl sm:text-4xl font-black text-white">{pick.winnerName}</p>
+          <p className="text-2xl sm:text-3xl font-black text-white break-words">{pick.winnerName}</p>
         </div>
-
-        {/* Blinking congratulations */}
-        <div className={`rounded-2xl px-6 py-4 border transition-all duration-300 ${
-          blink
-            ? 'bg-amber-500/20 border-amber-400/60 shadow-lg shadow-amber-500/20'
-            : 'bg-amber-500/5 border-amber-400/20'
+        <div className={`rounded-2xl px-4 py-3 border transition-all duration-300 ${
+          blink ? 'bg-amber-500/20 border-amber-400/60 shadow-lg shadow-amber-500/20' : 'bg-amber-500/5 border-amber-400/20'
         }`}>
-          <p className={`font-black text-xl transition-all duration-300 ${blink ? 'text-amber-300' : 'text-amber-500'}`}>
+          <p className={`font-black text-lg transition-all duration-300 ${blink ? 'text-amber-300' : 'text-amber-500'}`}>
             🎉 Congratulations!
           </p>
-          <p className="text-amber-400/80 text-sm mt-1">
+          <p className="text-amber-400/80 text-sm mt-0.5">
             You won <span className="text-white font-bold">{pick.prizeLabel}</span>!
           </p>
         </div>
@@ -674,14 +667,14 @@ export default function LiveDrawPage() {
               <div className="flex flex-col items-center gap-6 animate-pop-in" style={{ animationDuration: '0.8s' }}>
                 <div className="relative">
                   <div className="absolute inset-0 rounded-3xl bg-amber-500/20 blur-2xl scale-110" />
-                  <div className="relative bg-dark-800 border-2 border-amber-500/60 rounded-3xl px-8 py-8 flex flex-col items-center gap-5 shadow-2xl shadow-amber-500/20">
-                    <div className="text-7xl select-none animate-bounce" style={{ animationDuration: '1.2s' }}>✋</div>
+                  <div className="relative bg-dark-800 border-2 border-amber-500/60 rounded-3xl px-5 py-6 flex flex-col items-center gap-4 shadow-2xl shadow-amber-500/20">
+                    <div className="text-6xl select-none animate-bounce" style={{ animationDuration: '1.2s' }}>✋</div>
                     <div className="space-y-1 text-center">
-                      <p className="text-amber-300 font-black text-2xl uppercase tracking-wide">Ticket Picked!</p>
+                      <p className="text-amber-300 font-black text-xl uppercase tracking-wide">Ticket Picked!</p>
                       <p className="text-dark-300 text-sm">A winning ticket has been selected</p>
                     </div>
-                    <div className="bg-dark-700 border-2 border-amber-500/40 rounded-2xl px-8 py-4">
-                      <span className="text-5xl font-black font-mono text-dark-500 tracking-widest select-none">#?????</span>
+                    <div className="bg-dark-700 border-2 border-amber-500/40 rounded-2xl px-6 py-3">
+                      <span className="text-4xl font-black font-mono text-dark-500 tracking-widest select-none">#?????</span>
                     </div>
                     <div className="flex gap-2">
                       {[0,1,2,3,4].map((i) => (
@@ -711,10 +704,10 @@ export default function LiveDrawPage() {
 
           {/* ── ALL DONE ── */}
           {isAllDone && !justRevealedPick && (
-            <div className="w-full max-w-lg text-center space-y-6">
-              <div className="text-6xl">🎊</div>
-              <h2 className="text-4xl font-black text-white">Draw Complete!</h2>
-              <p className="text-dark-200">All prizes have been awarded. Congratulations to all winners!</p>
+            <div className="w-full max-w-lg text-center space-y-4 px-2">
+              <div className="text-5xl">🎊</div>
+              <h2 className="text-2xl sm:text-4xl font-black text-white">Draw Complete!</h2>
+              <p className="text-dark-200 text-sm">All prizes have been awarded. Congratulations to all winners!</p>
               <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} drawnAt={new Date().toISOString()} />
             </div>
           )}

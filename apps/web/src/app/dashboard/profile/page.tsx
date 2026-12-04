@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   CheckCircle2, Save, AlertTriangle, Mail, Phone, ArrowRight,
-  LogOut, Star, Shield, Edit3, ChevronRight, Bell,
+  LogOut, Star, Shield, Edit3, ChevronRight, Bell, Settings,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { authApi } from '@/lib/auth/api';
@@ -125,6 +125,21 @@ export default function ProfilePage() {
       {/* ── Quick links ── */}
       {!editing && (
         <div className="card divide-y divide-dark-700">
+          {/* Admin Console — only for ADMIN / SUB_ADMIN */}
+          {(user?.role === 'ADMIN' || user?.role === 'SUB_ADMIN') && (
+            <Link href="/admin" className="flex items-center gap-3 px-4 py-3.5 active:bg-dark-700 transition-colors">
+              <div className="w-9 h-9 rounded-xl bg-indigo-500/10 flex items-center justify-center flex-shrink-0">
+                <Settings className="w-4 h-4 text-indigo-400" />
+              </div>
+              <div className="flex-1">
+                <span className="text-white text-sm font-medium">Admin Console</span>
+                <p className="text-indigo-400 text-xs">
+                  {user.role === 'ADMIN' ? 'Full admin access' : 'Sub-admin access'}
+                </p>
+              </div>
+              <ChevronRight className="w-4 h-4 text-dark-400" />
+            </Link>
+          )}
           <Link href="/dashboard/notifications" className="flex items-center gap-3 px-4 py-3.5 active:bg-dark-700 transition-colors">
             <div className="w-9 h-9 rounded-xl bg-brand-500/10 flex items-center justify-center flex-shrink-0">
               <Bell className="w-4 h-4 text-brand-400" />

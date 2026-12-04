@@ -414,7 +414,7 @@ export class OrderService {
       // Mock provider — confirm immediately
       await this.handlePaymentSuccess(order.id, charge.providerRef, totalCents, null);
       const finalOrder = await this.prisma.order.findUnique({ where: { id: orderId }, include: { paymentAttempts: true } });
-      return { paymentUrl: null, order: finalOrder };
+      return { paymentUrl: null };
     }
 
     return { paymentUrl: redirectUrl };

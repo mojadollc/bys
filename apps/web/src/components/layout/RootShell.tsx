@@ -38,8 +38,9 @@ function PromoStrip() {
 export function RootShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isAdmin = pathname.startsWith('/admin');
+  const isLiveArena = pathname.startsWith('/arena/live');
 
-  if (isAdmin) {
+  if (isAdmin || isLiveArena) {
     return <>{children}</>;
   }
 

@@ -385,7 +385,7 @@ function EventCard({ event }: { event: DrawEvent }) {
         {event.status === 'LIVE' && (
           <Link
             href={`/arena/live/${event.id}`}
-            className="flex-shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm font-semibold hover:bg-red-500/20 transition-colors"
+            className="flex-shrink-0 inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-red-500 text-white text-sm font-black shadow-lg shadow-red-500/30 active:bg-red-600 touch-manipulation"
           >
             <Radio className="w-4 h-4 animate-pulse" /> Watch Live
           </Link>
@@ -402,6 +402,14 @@ function EventCard({ event }: { event: DrawEvent }) {
       {event.youtubeVideoId && <YouTubeEmbed videoId={event.youtubeVideoId} />}
       {result && <DrawResultCard result={result} snapshot={snapshot ?? undefined} />}
       {event.status === 'COMPLETED' && !result && <p className="text-dark-200 text-sm text-center py-2">Result pending publication.</p>}
+      {event.status === 'LIVE' && (
+        <Link
+          href={`/arena/live/${event.id}`}
+          className="w-full flex items-center justify-center gap-2 bg-red-500 text-white font-black py-4 rounded-2xl text-base shadow-lg shadow-red-500/30 active:bg-red-600 touch-manipulation"
+        >
+          <Radio className="w-5 h-5 animate-pulse" /> Open Live Draw Arena
+        </Link>
+      )}
     </div>
   );
 }

@@ -456,6 +456,14 @@ function RevealedBoard({ picks, raffleTitle, drawnAt }: {
 export default function LiveDrawPage() {
   const { eventId } = useParams<{ eventId: string }>();
   const [state, setState] = useState<LiveDrawState | null>(null);
+  const [logOpen, setLogOpen] = useState(false);
+
+  // Scroll to top and lock body on mount
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = ''; };
+  }, []);
 
   // Derived display state — all driven by server data
   const [showConfetti, setShowConfetti]   = useState(false);
@@ -545,177 +553,197 @@ export default function LiveDrawPage() {
 
 
   return (
-    <div className="min-h-screen bg-dark-900 flex flex-col lg:flex-row relative overflow-hidden">
+    <div className="fixed inset-0 bg-dark-900 flex flex-col lg:flex-row overflow-hidden" style={{ zIndex: 9999 }}>
       {showConfetti && <Confetti />}
 
       <div className="pointer-events-none fixed inset-0">
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full bg-brand-500/5 blur-3xl" />
       </div>
 
-      {/* ── LEFT: Draw Stage ── */}
-      <div className="flex-1 flex flex-col items-center justify-center px-4 py-8 z-10 lg:min-h-screen gap-6">
-
-        {/* Header */}
-        <div className="text-center">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-red-500/10 border border-red-500/30 text-red-400 text-sm font-semibold mb-4">
-            <Radio className="w-4 h-4 animate-pulse" /> LIVE DRAW
+      {/* ── MAIN: Draw Stage ── */}
+      <div className="flex-1 flex flex-col overflow-y-auto overscroll-contain">
+        {/* Top bar — mobile only */}
+        <div className="flex items-center justify-between px-4 py-3 border-b border-dark-800 lg:hidden flex-shrink-0">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+            <span className="text-white font-bold text-sm truncate">{state.raffleTitle}</span>
           </div>
-          <h1 className="text-3xl sm:text-5xl font-black text-white">{state.raffleTitle}</h1>
-          <p className="text-dark-200 mt-2 text-sm">
-            {state.prizes.length} prize{state.prizes.length !== 1 ? 's' : ''} · Watch live
-          </p>
+          <button
+            onClick={() => setLogOpen(v => !v)}
+            className="flex items-center gap-1.5 text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1.5 rounded-full touch-manipulation"
+          >
+            <ShieldCheck className="w-3.5 h-3.5" />
+            Log
+          </button>
         </div>
 
-        {/* Prize progress pills */}
-        {state.prizes.length > 1 && (
-          <div className="flex flex-wrap justify-center gap-2">
-            {state.prizes.map((prize, i) => {
-              const pick = state.picks.find((p) => p.prizeIndex === i);
-              const isRevealed = pick?.isRevealed;
-              const isPicked   = !!pick && !isRevealed;
-              const isActive   = i === activePrizeIdx;
-              return (
-                <div key={i} className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
-                  isRevealed ? 'bg-green-500/15 border-green-500/40 text-green-400'
-                  : isPicked  ? 'bg-amber-500/15 border-amber-500/40 text-amber-400'
-                  : isActive  ? 'bg-brand-500/20 border-brand-500/60 text-brand-300 animate-pulse'
-                              : 'bg-dark-700 border-dark-600 text-dark-400'
-                }`}>
-                  {isRevealed ? '✅' : isPicked ? '🎯' : isActive ? '🎲' : '⏳'} {prize.label}
-                </div>
-              );
-            })}
-          </div>
-        )}
+        {/* Draw content — centered */}
+        <div className="flex-1 flex flex-col items-center justify-center px-4 py-6 gap-6 z-10">
 
-        {/* ── NOT LIVE YET ── */}
-        {state.status !== 'LIVE' && state.status !== 'COMPLETED' && (
-          <div className="text-center space-y-4">
-            <div className="w-20 h-20 rounded-2xl bg-dark-700 border border-dark-600 flex items-center justify-center mx-auto">
-              <Ticket className="w-10 h-10 text-dark-300" />
+          {/* Header */}
+          <div className="text-center">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-red-500/10 border border-red-500/30 text-red-400 text-sm font-semibold mb-4">
+              <Radio className="w-4 h-4 animate-pulse" /> LIVE DRAW
             </div>
-            <p className="text-dark-200 text-lg">Waiting for the draw to start…</p>
-            <p className="text-dark-400 text-sm">The host will begin shortly. Stay tuned!</p>
+            <h1 className="text-2xl sm:text-5xl font-black text-white">{state.raffleTitle}</h1>
+            <p className="text-dark-200 mt-2 text-sm">
+              {state.prizes.length} prize{state.prizes.length !== 1 ? 's' : ''} · Watch live
+            </p>
           </div>
-        )}
 
-        {/* ── LIVE: Scrambling ── */}
-        {state.status === 'LIVE' && scrambleActive && (
-          <div className="w-full max-w-2xl space-y-5">
-            <div className="text-center space-y-1">
-              <p className="text-brand-400 font-bold text-xl animate-pulse">🎲 Shuffling all tickets…</p>
-              {currentPrize && <p className="text-white font-semibold">Drawing for: {currentPrize.label}</p>}
+          {/* Prize progress pills */}
+          {state.prizes.length > 1 && (
+            <div className="flex flex-wrap justify-center gap-2">
+              {state.prizes.map((prize, i) => {
+                const pick = state.picks.find((p) => p.prizeIndex === i);
+                const isRevealed = pick?.isRevealed;
+                const isPicked   = !!pick && !isRevealed;
+                const isActive   = i === activePrizeIdx;
+                return (
+                  <div key={i} className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
+                    isRevealed ? 'bg-green-500/15 border-green-500/40 text-green-400'
+                    : isPicked  ? 'bg-amber-500/15 border-amber-500/40 text-amber-400'
+                    : isActive  ? 'bg-brand-500/20 border-brand-500/60 text-brand-300 animate-pulse'
+                                : 'bg-dark-700 border-dark-600 text-dark-400'
+                  }`}>
+                    {isRevealed ? '✅' : isPicked ? '🎯' : isActive ? '🎲' : '⏳'} {prize.label}
+                  </div>
+                );
+              })}
             </div>
-            <ScrambleCountdown
-              startedAt={state.scrambleStartedAt!}
-              durationSec={state.scrambleDurationSec!}
-              onSlowdown={setScrambleSlowdown}
-            />
-            <ScrambleGrid ticketCount={totalTickets} running={true} slowdown={scrambleSlowdown} />
-            {allRevealed.length > 0 && <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} />}
-          </div>
-        )}
+          )}
 
-        {/* ── LIVE: Between prizes — waiting for host to start next prize ── */}
-        {isBetweenPrizes && (
-          <div className="w-full max-w-lg text-center space-y-6">
-            <WaitingNextPrizeCard
-              nextPrizeLabel={state.prizes[activePrizeIdx]?.label ?? `Prize ${activePrizeIdx + 1}`}
-              nextPrizeNumber={activePrizeIdx + 1}
-            />
-            <ScrambleGrid ticketCount={totalTickets} running={false} slowdown={0} />
-            {allRevealed.length > 0 && <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} />}
-          </div>
-        )}
+          {/* ── NOT LIVE YET ── */}
+          {state.status !== 'LIVE' && state.status !== 'COMPLETED' && (
+            <div className="text-center space-y-4">
+              <div className="w-20 h-20 rounded-2xl bg-dark-700 border border-dark-600 flex items-center justify-center mx-auto">
+                <Ticket className="w-10 h-10 text-dark-300" />
+              </div>
+              <p className="text-dark-200 text-lg">Waiting for the draw to start…</p>
+              <p className="text-dark-400 text-sm">The host will begin shortly. Stay tuned!</p>
+            </div>
+          )}
 
-        {/* ── LIVE: Scramble done, waiting for admin to pick ── */}
-        {state.status === 'LIVE' && !scrambleActive && !activePick && activePrizeIdx >= 0 && scrambleBelongsToCurrentPrize && !isBetweenPrizes && (
-          <div className="w-full max-w-lg text-center space-y-6">
-            <p className="text-brand-400 font-bold text-lg uppercase tracking-widest">{currentPrize?.label}</p>
-            <WaitingForPickCard status="scrambled" />
-            <ScrambleGrid ticketCount={totalTickets} running={false} slowdown={0} />
-            {allRevealed.length > 0 && <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} />}
-          </div>
-        )}
+          {/* ── LIVE: Scrambling ── */}
+          {state.status === 'LIVE' && scrambleActive && (
+            <div className="w-full max-w-2xl space-y-5">
+              <div className="text-center space-y-1">
+                <p className="text-brand-400 font-bold text-xl animate-pulse">🎲 Shuffling all tickets…</p>
+                {currentPrize && <p className="text-white font-semibold">Drawing for: {currentPrize.label}</p>}
+              </div>
+              <ScrambleCountdown startedAt={state.scrambleStartedAt!} durationSec={state.scrambleDurationSec!} onSlowdown={setScrambleSlowdown} />
+              <ScrambleGrid ticketCount={totalTickets} running={true} slowdown={scrambleSlowdown} />
+              {allRevealed.length > 0 && <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} />}
+            </div>
+          )}
 
-        {/* ── LIVE: Winner picked, waiting for reveal ── */}
-        {state.status === 'LIVE' && activePick && !activePick.isRevealed && (
-          <div className="w-full max-w-lg text-center space-y-6">
-            <p className="text-brand-400 font-bold text-lg uppercase tracking-widest">{currentPrize?.label}</p>
+          {/* ── LIVE: Between prizes ── */}
+          {isBetweenPrizes && (
+            <div className="w-full max-w-lg text-center space-y-6">
+              <WaitingNextPrizeCard nextPrizeLabel={state.prizes[activePrizeIdx]?.label ?? `Prize ${activePrizeIdx + 1}`} nextPrizeNumber={activePrizeIdx + 1} />
+              <ScrambleGrid ticketCount={totalTickets} running={false} slowdown={0} />
+              {allRevealed.length > 0 && <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} />}
+            </div>
+          )}
 
-            {/* Big hand-pick card */}
-            <div className="flex flex-col items-center gap-6 animate-pop-in" style={{ animationDuration: '0.8s' }}>
-              <div className="relative">
-                {/* Outer glow */}
-                <div className="absolute inset-0 rounded-3xl bg-amber-500/20 blur-2xl scale-110" />
-                <div className="relative bg-dark-800 border-2 border-amber-500/60 rounded-3xl px-12 py-10 flex flex-col items-center gap-5 shadow-2xl shadow-amber-500/20">
-                  {/* Giant hand icon */}
-                  <div className="text-8xl select-none animate-bounce" style={{ animationDuration: '1.2s' }}>✋</div>
-                  <div className="space-y-1 text-center">
-                    <p className="text-amber-300 font-black text-2xl uppercase tracking-wide">Ticket Picked!</p>
-                    <p className="text-dark-300 text-sm">A winning ticket has been selected</p>
+          {/* ── LIVE: Scramble done, waiting for pick ── */}
+          {state.status === 'LIVE' && !scrambleActive && !activePick && activePrizeIdx >= 0 && scrambleBelongsToCurrentPrize && !isBetweenPrizes && (
+            <div className="w-full max-w-lg text-center space-y-6">
+              <p className="text-brand-400 font-bold text-lg uppercase tracking-widest">{currentPrize?.label}</p>
+              <WaitingForPickCard status="scrambled" />
+              <ScrambleGrid ticketCount={totalTickets} running={false} slowdown={0} />
+              {allRevealed.length > 0 && <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} />}
+            </div>
+          )}
+
+          {/* ── LIVE: Winner picked, waiting for reveal ── */}
+          {state.status === 'LIVE' && activePick && !activePick.isRevealed && (
+            <div className="w-full max-w-lg text-center space-y-6">
+              <p className="text-brand-400 font-bold text-lg uppercase tracking-widest">{currentPrize?.label}</p>
+              <div className="flex flex-col items-center gap-6 animate-pop-in" style={{ animationDuration: '0.8s' }}>
+                <div className="relative">
+                  <div className="absolute inset-0 rounded-3xl bg-amber-500/20 blur-2xl scale-110" />
+                  <div className="relative bg-dark-800 border-2 border-amber-500/60 rounded-3xl px-8 py-8 flex flex-col items-center gap-5 shadow-2xl shadow-amber-500/20">
+                    <div className="text-7xl select-none animate-bounce" style={{ animationDuration: '1.2s' }}>✋</div>
+                    <div className="space-y-1 text-center">
+                      <p className="text-amber-300 font-black text-2xl uppercase tracking-wide">Ticket Picked!</p>
+                      <p className="text-dark-300 text-sm">A winning ticket has been selected</p>
+                    </div>
+                    <div className="bg-dark-700 border-2 border-amber-500/40 rounded-2xl px-8 py-4">
+                      <span className="text-5xl font-black font-mono text-dark-500 tracking-widest select-none">#?????</span>
+                    </div>
+                    <div className="flex gap-2">
+                      {[0,1,2,3,4].map((i) => (
+                        <div key={i} className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse" style={{ animationDelay: `${i * 0.15}s` }} />
+                      ))}
+                    </div>
+                    <p className="text-amber-400/70 text-xs uppercase tracking-widest">Waiting for host to reveal…</p>
                   </div>
-                  {/* Hidden number */}
-                  <div className="bg-dark-700 border-2 border-amber-500/40 rounded-2xl px-8 py-4">
-                    <span className="text-5xl font-black font-mono text-dark-500 tracking-widest select-none">#?????</span>
-                  </div>
-                  {/* Pulsing dots */}
-                  <div className="flex gap-2">
-                    {[0,1,2,3,4].map((i) => (
-                      <div key={i} className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"
-                        style={{ animationDelay: `${i * 0.15}s` }} />
-                    ))}
-                  </div>
-                  <p className="text-amber-400/70 text-xs uppercase tracking-widest">Waiting for host to reveal the number…</p>
                 </div>
               </div>
+              {allRevealed.length > 0 && <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} />}
             </div>
+          )}
 
-            {allRevealed.length > 0 && <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} />}
-          </div>
-        )}
-
-        {/* ── Winner just revealed — big winner card ── */}
-        {justRevealedPick && (
-          <div className="w-full space-y-6">
-            <WinnerCard pick={justRevealedPick} />
-            {allRevealed.length > 1 && (
-              <RevealedBoard picks={state.picks.filter((p) => p.prizeIndex !== justRevealedPick.prizeIndex)} raffleTitle={state.raffleTitle} />
-            )}
-            {/* Next prize hint */}
-            {justRevealedPick.prizeIndex + 1 < state.prizes.length && !isAllDone && (
-              <p className="text-dark-400 text-sm text-center animate-pulse">
-                ⏳ Next up: {state.prizes[justRevealedPick.prizeIndex + 1]?.label}
-              </p>
-            )}
-          </div>
-        )}
-
-        {/* ── ALL DONE ── */}
-        {isAllDone && !justRevealedPick && (
-          <div className="w-full max-w-lg text-center space-y-6">
-            <div className="text-6xl">🎊</div>
-            <h2 className="text-4xl font-black text-white">Draw Complete!</h2>
-            <p className="text-dark-200">All prizes have been awarded. Congratulations to all winners!</p>
-            <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} drawnAt={new Date().toISOString()} />
-          </div>
-        )}
-
-        {/* Waiting for first action after going live */}
-        {state.status === 'LIVE' && !scrambleActive && activePrizeIdx === 0 && !activePick && !scrambleBelongsToCurrentPrize && (
-          <div className="w-full max-w-lg text-center space-y-6">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-red-500/10 border border-red-500/30 text-red-400 text-sm font-semibold">
-              <Radio className="w-4 h-4 animate-pulse" /> Draw is LIVE
+          {/* ── Winner just revealed ── */}
+          {justRevealedPick && (
+            <div className="w-full space-y-6">
+              <WinnerCard pick={justRevealedPick} />
+              {allRevealed.length > 1 && (
+                <RevealedBoard picks={state.picks.filter((p) => p.prizeIndex !== justRevealedPick.prizeIndex)} raffleTitle={state.raffleTitle} />
+              )}
+              {justRevealedPick.prizeIndex + 1 < state.prizes.length && !isAllDone && (
+                <p className="text-dark-400 text-sm text-center animate-pulse">⏳ Next up: {state.prizes[justRevealedPick.prizeIndex + 1]?.label}</p>
+              )}
             </div>
-            <WaitingForPickCard status="starting" />
-          </div>
-        )}
+          )}
+
+          {/* ── ALL DONE ── */}
+          {isAllDone && !justRevealedPick && (
+            <div className="w-full max-w-lg text-center space-y-6">
+              <div className="text-6xl">🎊</div>
+              <h2 className="text-4xl font-black text-white">Draw Complete!</h2>
+              <p className="text-dark-200">All prizes have been awarded. Congratulations to all winners!</p>
+              <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} drawnAt={new Date().toISOString()} />
+            </div>
+          )}
+
+          {/* Waiting for first action after going live */}
+          {state.status === 'LIVE' && !scrambleActive && activePrizeIdx === 0 && !activePick && !scrambleBelongsToCurrentPrize && (
+            <div className="w-full max-w-lg text-center space-y-6">
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-red-500/10 border border-red-500/30 text-red-400 text-sm font-semibold">
+                <Radio className="w-4 h-4 animate-pulse" /> Draw is LIVE
+              </div>
+              <WaitingForPickCard status="starting" />
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* ── RIGHT: Activity Log ── */}
-      <div className="w-full lg:w-80 xl:w-96 bg-dark-900 border-t lg:border-t-0 lg:border-l border-dark-700 flex flex-col lg:h-screen lg:sticky lg:top-0 z-10" style={{ maxHeight: '100vh' }}>
+      {/* ── DESKTOP: Activity Log sidebar ── */}
+      <div className="hidden lg:flex w-80 xl:w-96 bg-dark-900 border-l border-dark-700 flex-col h-full">
         <ActivityLog eventId={eventId} />
       </div>
+
+      {/* ── MOBILE: Activity Log bottom drawer ── */}
+      {logOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex flex-col justify-end" onClick={() => setLogOpen(false)}>
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
+          <div
+            className="relative bg-dark-900 border-t border-dark-700 rounded-t-3xl flex flex-col"
+            style={{ maxHeight: '70vh' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Drag handle */}
+            <div className="flex items-center justify-between px-4 py-3 flex-shrink-0">
+              <div className="w-10 h-1 rounded-full bg-dark-600 mx-auto" />
+            </div>
+            <div className="flex-1 min-h-0">
+              <ActivityLog eventId={eventId} />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

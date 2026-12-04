@@ -7,12 +7,13 @@
  *   - Push notifications: show notification with action buttons
  */
 
-const CACHE_VERSION = 'bys-v3';
+const CACHE_VERSION = 'bys-v4';
 const STATIC_CACHE  = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
 const PRECACHE_URLS = [
   '/',
+  '/?source=pwa',   // TWA start_url
   '/offline',
   '/manifest.webmanifest',
   '/icons/icon-192.png',

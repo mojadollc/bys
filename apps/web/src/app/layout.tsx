@@ -13,6 +13,11 @@ export const metadata: Metadata = {
   manifest: '/manifest.webmanifest',
   appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'BYS Raffle' },
   formatDetection: { telephone: false },
+  other: [
+    { name: 'mobile-web-app-capable', content: 'yes' },
+    { name: 'apple-mobile-web-app-capable', content: 'yes' },
+    { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' },
+  ],
   openGraph: {
     title: 'BYS — Win Your Dream Car',
     description: 'Enter our luxury vehicle raffles from just $25. Licensed, transparent, and fair.',
@@ -30,7 +35,10 @@ export const metadata: Metadata = {
       { url: '/icons/icon-72.png', sizes: '72x72', type: 'image/png' },
       { url: '/icons/icon-96.png', sizes: '96x96', type: 'image/png' },
     ],
-    apple: [{ url: '/icons/icon-152.png', sizes: '152x152', type: 'image/png' }],
+    apple: [
+      { url: '/icons/icon-152.png', sizes: '152x152', type: 'image/png' },
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+    ],
     other: [{ rel: 'mask-icon', url: '/icons/icon.svg', color: '#f97316' }],
   },
 };

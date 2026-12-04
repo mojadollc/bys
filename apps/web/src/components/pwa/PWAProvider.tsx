@@ -54,14 +54,19 @@ export function PWAInstallBanner({ children }: { children?: React.ReactNode }) {
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    // Already installed — never show
+    // Already installed (standalone / TWA) — never show
     if (
       window.matchMedia('(display-mode: standalone)').matches ||
+      window.matchMedia('(display-mode: minimal-ui)').matches ||
       (navigator as unknown as { standalone?: boolean }).standalone === true
     ) {
       setIsInstalled(true);
       return;
     }
+
+    // Only show on mobile devices
+    const isMobile = /android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent);
+    if (!isMobile) return;
 
     // iOS Safari — no beforeinstallprompt, show manual steps instead
     const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) &&

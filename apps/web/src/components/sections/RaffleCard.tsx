@@ -10,10 +10,10 @@ export function RaffleCard({ raffle }: { raffle: Raffle }) {
   const image = raffle.imageUrl || 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=800&q=80';
 
   return (
-    <div className="card flex flex-col">
+    <Link href={`/raffles/${raffle.id}`} className="card flex flex-col group">
       {/* Image */}
       <div className="relative aspect-[16/9] overflow-hidden bg-dark-700">
-        <Image src={image} alt={raffle.title} fill className="object-cover" sizes="(max-width: 768px) 100vw, 50vw" unoptimized />
+        <Image src={image} alt={raffle.title} fill className="object-cover group-hover:scale-105 transition-transform duration-500" sizes="(max-width: 768px) 100vw, 50vw" unoptimized />
         <div className="absolute inset-0 bg-card-gradient" />
         <div className="absolute top-3 left-3">
           <Badge
@@ -41,17 +41,11 @@ export function RaffleCard({ raffle }: { raffle: Raffle }) {
             <p className="text-2xs text-dark-200">Ticket price</p>
             <p className="text-white font-bold text-lg">{formatPrice(raffle.ticketPrice)}</p>
           </div>
-          {raffle.status === 'ACTIVE' ? (
-            <Link href={`/raffles/${raffle.id}`} className="btn-primary text-sm py-2 px-5">
-              Enter Now
-            </Link>
-          ) : (
-            <Link href={`/raffles/${raffle.id}`} className="btn-secondary text-sm py-2 px-5">
-              View Details
-            </Link>
-          )}
+          <span className={raffle.status === 'ACTIVE' ? 'btn-primary text-sm py-2 px-5' : 'btn-secondary text-sm py-2 px-5'}>
+            {raffle.status === 'ACTIVE' ? 'Enter Now' : 'View Details'}
+          </span>
         </div>
       </div>
-    </div>
+    </Link>
   );
 }

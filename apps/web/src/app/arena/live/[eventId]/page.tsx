@@ -140,18 +140,34 @@ function RouletteWheel({
   const max = Math.max(ticketCount, SEGMENTS + 1);
   const [nums, setNums] = useState<number[]>(() => buildWheelNums(max));
 
-  const angleRef     = useRef(0);
-  const velRef       = useRef(TWO_PI * 4);
-  const rafRef       = useRef<number>(0);
-  const lastTRef     = useRef<number>(0);
-  const reshuffleRef = useRef<number>(0);
-  const lockedRef    = useRef(false);
-  const [displayAngle, setDisplayAngle] = useState(0);
-  const [landingNum, setLandingNum]     = useState<number | null>(null);
-  const [studTick, setStudTick]         = useState(0);
-  const snapTargetRef = useRef<number | null>(null);
-  const [snapping, setSnapping]         = useState(false);
-  const [segBlink, setSegBlink]         = useState(false);
+  const angleRef        = useRef(0);
+  const velRef          = useRef(TWO_PI * 4);
+  const rafRef          = useRef<number>(0);
+  const lastTRef        = useRef<number>(0);
+  const reshuffleRef    = useRef<number>(0);
+  const lockedRef       = useRef(false);
+  const prevSegRef      = useRef(-1);
+  const pointerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const [displayAngle, setDisplayAngle]   = useState(0);
+  const [landingNum, setLandingNum]       = useState<number | null>(null);
+  const [studTick, setStudTick]           = useState(0);
+  const snapTargetRef                     = useRef<number | null>(null);
+  const [snapping, setSnapping]           = useState(false);
+  const [segBlink, setSegBlink]           = useState(false);
+  const [pointerDeg, setPointerDeg]       = useState(0); // mechanical bounce angle
+
+  // Kick the pointer and play tick — called on every segment crossing
+  const kickPointer = useCallback((isSlow: boolean) => {
+    if (pointerTimerRef.current) clearTimeout(pointerTimerRef.current);
+    setPointerDeg(isSlow ? -22 : -18);
+    const snapBack = isSlow ? 180 : 120;
+    pointerTimerRef.current = setTimeout(() => {
+      setPointerDeg(4);
+      setTimeout(() => setPointerDeg(0), 60);
+    }, snapBack);
+    onTick?.(isSlow);
+  }, [onTick]);
 
   useEffect(() => {
     const id = setInterval(() => setStudTick((n) => n + 1), 120);
@@ -174,6 +190,8 @@ function RouletteWheel({
       lockedRef.current = false;
       snapTargetRef.current = null;
       setSnapping(false);
+      prevSegRef.current = -1;
+      setPointerDeg(0);
     }
   }, [running, max]);
 
@@ -183,22 +201,15 @@ function RouletteWheel({
     if (!landingTarget || running || lockedRef.current) return;
     lockedRef.current = true;
 
-    // Place the winning number at a random segment index
     const winIdx = Math.floor(Math.random() * SEGMENTS);
     const newNums = buildWheelNums(max);
     newNums[winIdx] = landingTarget;
     setNums(newNums);
 
-    // Compute the angle the wheel must be at so the needle (top = 270° = 3π/2)
-    // points at the center of segment winIdx.
-    // Segment i center angle (from SVG start = -π/2): i * segAngle + segAngle/2 - π/2
     const segAngle = TWO_PI / SEGMENTS;
     const segCenterAngle = winIdx * segAngle + segAngle / 2 - Math.PI / 2;
-    // Needle is at top (3π/2). We need: (3π/2 - wheelAngle) mod 2π = segCenterAngle
-    // => wheelAngle = 3π/2 - segCenterAngle  (mod 2π)
     const pointerAngle = (TWO_PI * 3) / 4;
     let targetAngle = ((pointerAngle - segCenterAngle) % TWO_PI + TWO_PI) % TWO_PI;
-    // Add extra full rotations so the wheel visibly decelerates into position
     targetAngle += TWO_PI * 3;
 
     snapTargetRef.current = targetAngle;
@@ -212,11 +223,10 @@ function RouletteWheel({
     const target = snapTargetRef.current;
     let start: number | null = null;
     const startAngle = angleRef.current;
-    const DURATION = 2200; // ms
+    const DURATION = 2200;
+    const segAngle = TWO_PI / SEGMENTS;
 
-    function easeOut(t: number) {
-      return 1 - Math.pow(1 - t, 4); // quartic ease-out
-    }
+    function easeOut(t: number) { return 1 - Math.pow(1 - t, 4); }
 
     function frame(now: number) {
       if (start === null) start = now;
@@ -224,15 +234,28 @@ function RouletteWheel({
       const angle = startAngle + (target - startAngle) * easeOut(t);
       angleRef.current = angle % TWO_PI;
       setDisplayAngle(angleRef.current);
+
+      // Segment crossing detection during snap
+      const totalDeg = (angle * 180) / Math.PI;
+      const segDeg = (360 / SEGMENTS);
+      const seg = Math.floor(totalDeg / segDeg);
+      if (seg !== prevSegRef.current) {
+        prevSegRef.current = seg;
+        const progress = t; // 0→1, near 1 = almost stopped
+        kickPointer(progress > 0.6);
+      }
+
       if (t < 1) {
         rafRef.current = requestAnimationFrame(frame);
       } else {
         setSnapping(false);
+        // Final stop kick
+        kickPointer(true);
       }
     }
     rafRef.current = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(rafRef.current);
-  }, [snapping]);
+  }, [snapping, kickPointer]);
 
   useEffect(() => {
     if (!running) {
@@ -241,6 +264,7 @@ function RouletteWheel({
     }
 
     lastTRef.current = performance.now();
+    const segAngle = TWO_PI / SEGMENTS;
 
     function frame(now: number) {
       const dt = Math.min((now - lastTRef.current) / 1000, 0.05);
@@ -251,6 +275,14 @@ function RouletteWheel({
       angleRef.current = (angleRef.current + velRef.current * dt) % TWO_PI;
       setDisplayAngle(angleRef.current);
 
+      // Segment crossing detection
+      const totalRad = angleRef.current;
+      const seg = Math.floor(((totalRad % TWO_PI) + TWO_PI) % TWO_PI / segAngle);
+      if (seg !== prevSegRef.current) {
+        prevSegRef.current = seg;
+        kickPointer(slowdown > 0.3);
+      }
+
       if (slowdown < 0.4) {
         reshuffleRef.current += dt;
         const interval = 0.08 + slowdown * 0.3;
@@ -260,13 +292,12 @@ function RouletteWheel({
         }
       }
 
-      onTick?.(slowdown > 0.3);
       rafRef.current = requestAnimationFrame(frame);
     }
 
     rafRef.current = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(rafRef.current);
-  }, [running, slowdown, onTick, max, snapping]);
+  }, [running, slowdown, kickPointer, max, snapping]);
 
   const SIZE     = 540;
   const CANVAS   = SIZE + 80;
@@ -444,19 +475,23 @@ function RouletteWheel({
             <circle cx={CCX} cy={CCY} r={5}  fill="#fff" opacity="0.7" />
           </svg>
 
-        {/* Pointer — classic casino arrow, fixed at top */}
-        <div className="absolute left-1/2 -translate-x-1/2 z-20" style={{ top: '-1%',
-          filter: `drop-shadow(0 0 8px #fbbf24) drop-shadow(0 2px 8px rgba(0,0,0,0.9))` }}>
+        {/* Pointer — mechanical bouncing arrow, pivot at top cap */}
+        <div
+          className="absolute left-1/2 z-20"
+          style={{
+            top: '-1%',
+            transform: `translateX(-50%) rotate(${pointerDeg}deg)`,
+            transformOrigin: '50% 12%',
+            transition: pointerDeg === 0 ? 'transform 60ms ease-out' : 'none',
+            filter: `drop-shadow(0 0 8px #fbbf24) drop-shadow(0 2px 8px rgba(0,0,0,0.9))`,
+            willChange: 'transform',
+          }}
+        >
           <svg width="40" height="60" viewBox="0 0 40 60">
-            {/* Shadow */}
             <polygon points="20,58 2,4 38,4" fill="#000" opacity="0.5" transform="translate(2,2)" />
-            {/* Gold outline body */}
             <polygon points="20,58 2,4 38,4" fill="none" stroke="#fbbf24" strokeWidth="3" />
-            {/* Red fill */}
             <polygon points="20,58 2,4 38,4" fill="#dc2626" />
-            {/* Left highlight */}
             <polygon points="20,58 2,4 20,4" fill="white" opacity="0.18" />
-            {/* Gold tip cap */}
             <rect x="2" y="2" width="36" height="10" rx="3" fill="#fbbf24" />
             <circle cx="20" cy="7" r="5" fill="#fef3c7" />
           </svg>

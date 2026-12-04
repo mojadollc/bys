@@ -143,7 +143,7 @@ export class AdminController {
       const target = candidates.find((p) => existsSync(p)) ?? candidates[0]!;
 
       // 3. Read existing content (or start empty)
-      let lines: string[] = existsSync(target)
+      const lines: string[] = existsSync(target)
         ? readFileSync(target, 'utf8').split('\n')
         : [];
 
@@ -193,7 +193,7 @@ export class AdminController {
   @Post('env/rebuild-web') @HttpCode(200)
   rebuildWeb() {
     // Runs in background — client polls health to know when done
-    const { execSync } = require('child_process') as typeof import('child_process');
+    const { execSync } = await import('child_process');
     setTimeout(() => {
       try {
         execSync(

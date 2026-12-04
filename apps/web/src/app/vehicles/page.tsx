@@ -31,10 +31,10 @@ export default async function VehiclesPage({
       <div className="bg-hero-gradient pt-[var(--nav-height)]">
         <div className="container-bys py-6 pb-20">
           <p className="text-brand-500 font-semibold text-xs uppercase tracking-[0.2em] mb-2">Prize Vehicles</p>
-          <h1 className="text-3xl font-black text-white mb-2">
+          <h1 className="text-3xl md:text-5xl font-black text-white mb-2 md:mb-4">
             Every Vehicle. <span className="gradient-text">One Slot Away.</span>
           </h1>
-          <p className="text-dark-100 text-sm max-w-xl">
+          <p className="text-dark-100 text-sm md:text-xl max-w-xl">
             {vehicles.length > 0
               ? `${vehicles.length} prize vehicle${vehicles.length !== 1 ? 's' : ''} available to win.`
               : 'Handpicked vehicles available as raffle prizes.'}

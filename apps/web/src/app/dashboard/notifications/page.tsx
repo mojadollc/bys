@@ -17,11 +17,11 @@ export default function NotificationsPage() {
     <div className="space-y-5">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-black text-white">Notifications</h1>
-          <p className="text-dark-300 text-sm mt-0.5">{unreadCount > 0 ? `${unreadCount} unread` : 'All caught up!'}</p>
+          <h1 className="text-2xl md:text-3xl font-black text-white">Notifications</h1>
+          <p className="text-dark-300 md:text-dark-100 text-sm mt-0.5">{unreadCount > 0 ? `${unreadCount} unread` : 'All caught up!'}</p>
         </div>
         {unreadCount > 0 && (
-          <button onClick={markAllRead} className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-dark-700 text-dark-200 text-xs font-semibold active:bg-dark-600">
+          <button onClick={markAllRead} className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-dark-700 text-dark-200 text-xs font-semibold active:bg-dark-600 md:hover:bg-dark-600">
             <CheckCheck className="w-3.5 h-3.5" /> Mark all read
           </button>
         )}

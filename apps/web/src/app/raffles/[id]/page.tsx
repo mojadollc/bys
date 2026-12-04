@@ -91,8 +91,8 @@ export default async function RaffleDetailPage({ params }: { params: { id: strin
               </div>
 
               <div>
-                <h1 className="text-2xl font-black text-white mb-1">{raffle.title}</h1>
-                <p className="text-dark-200 text-sm leading-relaxed">{raffle.description}</p>
+                <h1 className="text-2xl md:text-3xl font-black text-white mb-1 md:mb-2">{raffle.title}</h1>
+                <p className="text-dark-200 text-sm md:text-base leading-relaxed">{raffle.description}</p>
               </div>
 
               {/* Prizes section */}

@@ -172,12 +172,12 @@ export default async function HomePage() {
 
       {/* ── ACTIVE RAFFLES ───────────────────────────────────────────────── */}
       {activeRaffles.length > 0 && (
-        <section className="bg-dark-900 py-8 pb-24">
+        <section className="bg-dark-900 py-8 md:py-10 pb-24">
           <div className="container-bys">
-            <div className="flex items-end justify-between mb-6">
+            <div className="flex items-end justify-between mb-4 md:mb-6">
               <div>
-                <p className="text-brand-500 text-xs font-bold uppercase tracking-[0.2em] mb-2">Live Now</p>
-                <h2 className="text-4xl font-black text-white">Active Raffles</h2>
+                <p className="text-brand-500 text-xs font-bold uppercase tracking-[0.2em] mb-1 md:mb-2">Live Now</p>
+                <h2 className="text-2xl md:text-4xl font-black text-white">Active Raffles</h2>
               </div>
               <Link href="/raffles" className="flex items-center gap-1.5 text-brand-400 hover:text-brand-300 text-sm font-semibold transition-colors group">
                 View all <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
@@ -254,29 +254,29 @@ export default async function HomePage() {
       )}
 
       {/* ── HOW IT WORKS ─────────────────────────────────────────────────── */}
-      <section className="relative bg-dark-800 border-y border-dark-500 py-10 overflow-hidden">
+      <section className="relative bg-dark-800 border-y border-dark-500 py-8 md:py-10 overflow-hidden">
         {/* Background grid */}
         <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'linear-gradient(#f97316 1px, transparent 1px), linear-gradient(90deg, #f97316 1px, transparent 1px)', backgroundSize: '60px 60px' }} />
 
         <div className="relative container-bys">
-          <div className="text-center mb-8">
-            <p className="text-brand-500 text-xs font-bold uppercase tracking-[0.2em] mb-3">Simple Process</p>
-            <h2 className="text-4xl font-black text-white">How It Works</h2>
-            <p className="text-dark-200 mt-3 max-w-md mx-auto">Four steps from slot purchase to driving your dream car home.</p>
+          <div className="text-center mb-6 md:mb-8">
+            <p className="text-brand-500 text-xs font-bold uppercase tracking-[0.2em] mb-2 md:mb-3">Simple Process</p>
+            <h2 className="text-2xl md:text-4xl font-black text-white">How It Works</h2>
+            <p className="text-dark-200 mt-2 md:mt-3 max-w-md mx-auto text-sm md:text-base">Four steps from slot purchase to driving your dream car home.</p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-5">
             {[
               { n: '01', title: 'Choose a Raffle',     desc: 'Browse active raffles and pick the prize vehicle you want to win.',        icon: '🎯' },
               { n: '02', title: 'Pick Your Slot',      desc: 'Select an available slot number from the grid — yours instantly.',          icon: '🎟️' },
               { n: '03', title: 'Watch the Live Draw', desc: 'Draw day is streamed live on Facebook & YouTube. Every slot is entered.',   icon: '📺' },
               { n: '04', title: 'Collect Your Prize',  desc: 'Win and we arrange full delivery of your vehicle to your door, anywhere in the Philippines.',     icon: '🏆' },
             ].map(({ n, title, desc, icon }) => (
-              <div key={n} className="relative bg-dark-900 border border-dark-500 rounded-2xl p-6 hover:border-brand-500/30 transition-all group">
-                <div className="absolute top-4 right-4 text-dark-700 font-black text-5xl leading-none select-none group-hover:text-dark-600 transition-colors">{n}</div>
-                <div className="text-4xl mb-4">{icon}</div>
-                <h3 className="text-white font-bold mb-2 text-lg">{title}</h3>
-                <p className="text-dark-200 text-sm leading-relaxed">{desc}</p>
+              <div key={n} className="relative bg-dark-900 border border-dark-500 rounded-2xl p-4 md:p-6 hover:border-brand-500/30 transition-all group">
+                <div className="absolute top-3 right-3 md:top-4 md:right-4 text-dark-700 font-black text-3xl md:text-5xl leading-none select-none group-hover:text-dark-600 transition-colors">{n}</div>
+                <div className="text-2xl md:text-4xl mb-2 md:mb-4">{icon}</div>
+                <h3 className="text-white font-bold mb-1 text-sm md:text-lg">{title}</h3>
+                <p className="text-dark-200 text-xs md:text-sm leading-relaxed">{desc}</p>
               </div>
             ))}
           </div>
@@ -290,15 +290,15 @@ export default async function HomePage() {
       </section>
 
       {/* ── TESTIMONIALS ─────────────────────────────────────────────────── */}
-      <section className="bg-dark-900 py-10">
+      <section className="bg-dark-900 py-8 md:py-10">
         <div className="container-bys">
-          <div className="text-center mb-8">
-            <p className="text-brand-500 text-xs font-bold uppercase tracking-[0.2em] mb-3">Real Winners</p>
-            <h2 className="text-4xl font-black text-white">Every Raffle Has a Winner</h2>
+          <div className="text-center mb-6 md:mb-8">
+            <p className="text-brand-500 text-xs font-bold uppercase tracking-[0.2em] mb-2 md:mb-3">Real Winners</p>
+            <h2 className="text-2xl md:text-4xl font-black text-white">Every Raffle Has a Winner</h2>
             <p className="text-dark-200 mt-3">Here are some of theirs.</p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5">
             {TESTIMONIALS.map((t) => (
               <div key={t.id} className="bg-dark-800 border border-dark-500 rounded-2xl p-5 flex flex-col gap-4 hover:border-dark-400 transition-colors">
                 <div className="flex gap-0.5">
@@ -344,17 +344,16 @@ export default async function HomePage() {
       </section>
 
       {/* ── BOTTOM CTA ───────────────────────────────────────────────────── */}
-      <section className="relative bg-dark-900 py-12 overflow-hidden">
+      <section className="relative bg-dark-900 py-10 md:py-12 overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-brand-600/10 via-transparent to-transparent" />
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-brand-500/5 rounded-full blur-3xl" />
-
         <div className="relative container-bys text-center">
-          <p className="text-brand-500 text-xs font-bold uppercase tracking-[0.2em] mb-4">Ready to Win?</p>
-          <h2 className="text-5xl md:text-6xl font-black text-white mb-5 leading-tight">
+          <p className="text-brand-500 text-xs font-bold uppercase tracking-[0.2em] mb-3 md:mb-4">Ready to Win?</p>
+          <h2 className="text-3xl md:text-5xl lg:text-6xl font-black text-white mb-4 md:mb-5 leading-tight">
             One Slot.<br />
             <span className="gradient-text">One Winner.</span>
           </h2>
-          <p className="text-dark-200 text-xl mb-10 max-w-lg mx-auto">
+          <p className="text-dark-200 text-base md:text-xl mb-8 md:mb-10 max-w-lg mx-auto">
             Your dream car is waiting. Pick a slot today and be the next winner.
           </p>
           <div className="flex flex-wrap gap-4 justify-center">

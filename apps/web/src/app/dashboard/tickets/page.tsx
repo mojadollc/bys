@@ -33,10 +33,10 @@ export default function MyTicketsPage() {
   const completed = tickets.filter((t) => t.raffle.status !== 'ACTIVE');
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 md:space-y-8">
       <div>
-        <h1 className="text-2xl font-black text-white">My Tickets</h1>
-        <p className="text-dark-300 text-sm mt-0.5">All raffle tickets on your account.</p>
+        <h1 className="text-2xl md:text-3xl font-black text-white">My Tickets</h1>
+        <p className="text-dark-300 md:text-dark-100 text-sm mt-0.5">All raffle tickets on your account.</p>
       </div>
 
       {/* Payment success banner */}
@@ -68,16 +68,20 @@ export default function MyTicketsPage() {
         <>
           {active.length > 0 && (
             <div className="space-y-3">
-              <h2 className="text-sm font-bold text-dark-200 uppercase tracking-wider flex items-center gap-2">
+              <h2 className="text-sm md:text-lg font-bold text-white md:mb-4 flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" /> Active ({active.length})
               </h2>
-              <TicketCards tickets={active} />
+              {/* Mobile: cards */}
+              <div className="md:hidden"><TicketCards tickets={active} /></div>
+              {/* Desktop: table */}
+              <div className="hidden md:block"><TicketTable tickets={active} /></div>
             </div>
           )}
           {completed.length > 0 && (
             <div className="space-y-3">
-              <h2 className="text-sm font-bold text-dark-400 uppercase tracking-wider">Past ({completed.length})</h2>
-              <TicketCards tickets={completed} />
+              <h2 className="text-sm md:text-lg font-bold text-dark-400 md:mb-4">Past ({completed.length})</h2>
+              <div className="md:hidden"><TicketCards tickets={completed} /></div>
+              <div className="hidden md:block"><TicketTable tickets={completed} /></div>
             </div>
           )}
         </>
@@ -115,6 +119,46 @@ function TicketCards({ tickets }: { tickets: MyTicket[] }) {
           </div>
         </div>
       ))}
+    </div>
+  );
+}
+
+function TicketTable({ tickets }: { tickets: MyTicket[] }) {
+  return (
+    <div className="card overflow-hidden">
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-dark-500 text-dark-200 text-xs uppercase tracking-wider">
+              <th className="text-left px-5 py-3">Raffle</th>
+              <th className="text-left px-5 py-3">Ticket #</th>
+              <th className="text-left px-5 py-3">Status</th>
+              <th className="text-left px-5 py-3">Draw Date</th>
+              <th className="text-left px-5 py-3">Purchased</th>
+              <th className="px-5 py-3" />
+            </tr>
+          </thead>
+          <tbody>
+            {tickets.map((t) => (
+              <tr key={t.id} className="border-b border-dark-600 last:border-0 hover:bg-dark-700/50 transition-colors">
+                <td className="px-5 py-4">
+                  <p className="text-white font-medium">{t.raffle.title}</p>
+                  <p className="text-dark-300 text-xs">{t.raffle.prizeDescription}</p>
+                </td>
+                <td className="px-5 py-4 font-mono text-brand-400 font-bold">#{t.ticketNumber}</td>
+                <td className="px-5 py-4"><Badge label={t.status} variant={badgeVariantForStatus(t.status)} /></td>
+                <td className="px-5 py-4 text-dark-100">{formatDate(t.raffle.drawDate)}</td>
+                <td className="px-5 py-4 text-dark-100">{t.purchasedAt ? formatDate(t.purchasedAt) : '—'}</td>
+                <td className="px-5 py-4">
+                  <Link href={`/raffles/${t.raffle.id}`} className="text-brand-400 hover:text-brand-300 inline-flex items-center gap-1 text-xs">
+                    View <ExternalLink className="w-3 h-3" />
+                  </Link>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

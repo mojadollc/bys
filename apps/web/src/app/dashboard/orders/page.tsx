@@ -151,13 +151,13 @@ export default function MyOrdersPage() {
   const otherOrders   = orders.filter((o) => o.status !== 'PENDING');
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 md:space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-black text-white">My Orders</h1>
-          <p className="text-dark-300 text-sm mt-0.5">All raffle slot orders.</p>
+          <h1 className="text-2xl md:text-3xl font-black text-white">My Orders</h1>
+          <p className="text-dark-300 md:text-dark-100 text-sm mt-0.5">All raffle slot orders on your account.</p>
         </div>
-        <button onClick={load} className="w-9 h-9 rounded-xl bg-dark-700 flex items-center justify-center text-dark-300 active:bg-dark-600" title="Refresh">
+        <button onClick={load} className="w-9 h-9 rounded-xl bg-dark-700 flex items-center justify-center text-dark-300 active:bg-dark-600 md:hover:text-white transition-colors" title="Refresh">
           <RefreshCw className="w-4 h-4" />
         </button>
       </div>
@@ -200,56 +200,79 @@ export default function MyOrdersPage() {
             </div>
           )}
 
-          {/* ── All orders — mobile cards ── */}
+          {/* ── Order history: cards on mobile, table on desktop ── */}
           {otherOrders.length > 0 && (
             <div className="space-y-3">
-              <h2 className="text-sm font-bold text-dark-200 uppercase tracking-wider">Order History</h2>
-              {otherOrders.map((o) => (
-                <div key={o.id} className="card p-4 space-y-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex-1 min-w-0">
-                      <p className="text-white font-bold text-sm truncate">{o.raffle?.title ?? o.raffleId}</p>
-                      <p className="text-dark-300 text-xs truncate">{o.raffle?.prizeDescription}</p>
+              <h2 className="text-sm md:text-base font-bold text-dark-200 uppercase tracking-wider">Order History</h2>
+
+              {/* Mobile cards */}
+              <div className="md:hidden space-y-3">
+                {otherOrders.map((o) => (
+                  <div key={o.id} className="card p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex-1 min-w-0">
+                        <p className="text-white font-bold text-sm truncate">{o.raffle?.title ?? o.raffleId}</p>
+                        <p className="text-dark-300 text-xs truncate">{o.raffle?.prizeDescription}</p>
+                      </div>
+                      <div className="flex items-center gap-1.5 flex-shrink-0">
+                        {STATUS_ICON[o.status]}
+                        <Badge label={o.status} variant={STATUS_VARIANT[o.status] ?? 'gray'} />
+                      </div>
                     </div>
-                    <div className="flex items-center gap-1.5 flex-shrink-0">
-                      {STATUS_ICON[o.status]}
-                      <Badge label={o.status} variant={STATUS_VARIANT[o.status] ?? 'gray'} />
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-4">
+                        <div>
+                          <p className="text-dark-400 text-[10px] uppercase tracking-wider">Slot</p>
+                          <p className="text-brand-400 font-black font-mono">#{o.slotNumber}</p>
+                        </div>
+                        <div>
+                          <p className="text-dark-400 text-[10px] uppercase tracking-wider">Amount</p>
+                          <p className="text-white font-bold text-sm">₱{(o.amountCents / 100).toLocaleString('en-PH', { minimumFractionDigits: 2 })}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        {o.raffle && <Link href={`/raffles/${o.raffleId}`} className="text-brand-400 text-xs font-semibold flex items-center gap-1">View <ExternalLink className="w-3 h-3" /></Link>}
+                        {o.status === 'PAID' && <button onClick={() => handleRefund(o.id)} disabled={refunding === o.id} className="text-red-400 text-xs font-semibold disabled:opacity-50">{refunding === o.id ? 'Refunding…' : 'Refund'}</button>}
+                      </div>
                     </div>
                   </div>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                      <div>
-                        <p className="text-dark-400 text-[10px] uppercase tracking-wider">Slot</p>
-                        <p className="text-brand-400 font-black font-mono">#{o.slotNumber}</p>
-                      </div>
-                      <div>
-                        <p className="text-dark-400 text-[10px] uppercase tracking-wider">Amount</p>
-                        <p className="text-white font-bold text-sm">₱{(o.amountCents / 100).toLocaleString('en-PH', { minimumFractionDigits: 2 })}</p>
-                      </div>
-                      <div>
-                        <p className="text-dark-400 text-[10px] uppercase tracking-wider">Date</p>
-                        <p className="text-white text-xs">{formatDate(o.createdAt)}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      {o.raffle && (
-                        <Link href={`/raffles/${o.raffleId}`} className="text-brand-400 text-xs font-semibold flex items-center gap-1">
-                          View <ExternalLink className="w-3 h-3" />
-                        </Link>
-                      )}
-                      {o.status === 'PAID' && (
-                        <button
-                          onClick={() => handleRefund(o.id)}
-                          disabled={refunding === o.id}
-                          className="text-red-400 text-xs font-semibold disabled:opacity-50"
-                        >
-                          {refunding === o.id ? 'Refunding…' : 'Refund'}
-                        </button>
-                      )}
-                    </div>
-                  </div>
+                ))}
+              </div>
+
+              {/* Desktop table */}
+              <div className="hidden md:block card overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-dark-500 text-dark-200 text-xs uppercase tracking-wider">
+                        <th className="text-left px-5 py-3">Raffle</th>
+                        <th className="text-left px-5 py-3">Slot</th>
+                        <th className="text-left px-5 py-3">Amount</th>
+                        <th className="text-left px-5 py-3">Status</th>
+                        <th className="text-left px-5 py-3">Date</th>
+                        <th className="px-5 py-3" />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {otherOrders.map((o) => (
+                        <tr key={o.id} className="border-b border-dark-600 last:border-0 hover:bg-dark-700/50 transition-colors">
+                          <td className="px-5 py-4"><p className="text-white font-medium">{o.raffle?.title ?? o.raffleId}</p><p className="text-dark-300 text-xs">{o.raffle?.prizeDescription}</p></td>
+                          <td className="px-5 py-4 font-mono text-brand-400 font-bold">#{o.slotNumber}</td>
+                          <td className="px-5 py-4 text-white font-semibold">₱{(o.amountCents / 100).toLocaleString('en-PH', { minimumFractionDigits: 2 })}</td>
+                          <td className="px-5 py-4"><div className="flex items-center gap-1.5">{STATUS_ICON[o.status]}<Badge label={o.status} variant={STATUS_VARIANT[o.status] ?? 'gray'} /></div></td>
+                          <td className="px-5 py-4 text-dark-100">{formatDate(o.createdAt)}</td>
+                          <td className="px-5 py-4">
+                            <div className="flex items-center gap-3">
+                              {o.raffle && <Link href={`/raffles/${o.raffleId}`} className="text-brand-400 hover:text-brand-300 inline-flex items-center gap-1 text-xs">View <ExternalLink className="w-3 h-3" /></Link>}
+                              {o.status === 'PAID' && <button onClick={() => handleRefund(o.id)} disabled={refunding === o.id} className="text-red-400 hover:text-red-300 text-xs disabled:opacity-50">{refunding === o.id ? 'Refunding…' : 'Refund'}</button>}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-              ))}
+              </div>
             </div>
           )}
         </>

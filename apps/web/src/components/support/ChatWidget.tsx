@@ -180,8 +180,11 @@ export function ChatWidget() {
 
   return (
     <>
-      {/* Floating button */}
-      <div className="fixed bottom-6 right-6 z-50">
+      {/* Floating button — raised above tab bar on mobile */}
+      <div
+        className="fixed right-4 z-50 md:bottom-6 md:right-6"
+        style={{ bottom: 'calc(5.5rem + env(safe-area-inset-bottom))' }}
+      >
         {!open && (
           <button
             onClick={openChat}
@@ -200,7 +203,10 @@ export function ChatWidget() {
 
       {/* Chat window */}
       {open && (
-        <div className="fixed bottom-6 right-6 z-50 w-[360px] max-h-[600px] bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+        <div
+          className="fixed right-4 z-50 w-[calc(100vw-2rem)] max-w-[360px] max-h-[70vh] md:max-h-[600px] bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden md:bottom-6 md:right-6"
+          style={{ bottom: 'calc(5.5rem + env(safe-area-inset-bottom))' }}
+        >
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 bg-indigo-600 text-white flex-shrink-0">
             <div className="flex items-center gap-3">

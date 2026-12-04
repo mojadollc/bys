@@ -102,62 +102,82 @@ export function PWAInstallBanner({ children }: { children?: React.ReactNode }) {
       {children}
       {visible && !isInstalled && (
         <div
-          className="fixed left-1/2 -translate-x-1/2 z-[9999] md:hidden"
+          className="fixed right-4 z-[9999] md:hidden"
           style={{
-            bottom: 'calc(4.5rem + env(safe-area-inset-bottom))',
+            bottom: 'calc(5rem + env(safe-area-inset-bottom))',
             animation: 'pwaSheetUp 0.4s cubic-bezier(0.32,0.72,0,1) forwards',
           }}
           role="dialog"
           aria-modal="true"
           aria-label="Install BYS app"
         >
-          <div className="flex items-center gap-3 bg-[#1a1a1a] border border-[#f97316]/40 rounded-2xl px-4 py-3 shadow-[0_8px_32px_rgba(0,0,0,0.6),0_0_0_1px_rgba(249,115,22,0.15)] max-w-[calc(100vw-2rem)]">
-            {/* App icon */}
-            <div className="w-10 h-10 rounded-xl overflow-hidden flex-shrink-0">
-              <Image src="/icons/icon-192.png" alt="BYS" width={40} height={40} className="w-full h-full object-cover" unoptimized />
+          {/* Dismiss X — floats top-right of card */}
+          <button
+            onClick={dismiss}
+            className="absolute -top-2 -right-2 z-10 w-6 h-6 rounded-full bg-[#333] border border-[#444] flex items-center justify-center text-[#aaa] hover:text-white transition-colors shadow-md"
+            aria-label="Dismiss"
+          >
+            <Plus className="w-3 h-3 rotate-45" />
+          </button>
+
+          {/* Card */}
+          <div className="w-72 bg-white rounded-2xl shadow-[0_8px_40px_rgba(0,0,0,0.25)] overflow-hidden">
+            {/* Top banner */}
+            <div className="bg-gradient-to-r from-[#ea6c0a] to-[#f97316] px-4 pt-4 pb-5 flex items-center gap-3">
+              <div className="w-12 h-12 rounded-2xl overflow-hidden bg-white/20 flex-shrink-0 shadow-md">
+                <Image src="/icons/icon-192.png" alt="BYS" width={48} height={48} className="w-full h-full object-cover" unoptimized />
+              </div>
+              <div>
+                <p className="text-white font-black text-base leading-tight">BYS Raffle App</p>
+                <p className="text-white/80 text-xs mt-0.5">Get the full experience 🚀</p>
+              </div>
             </div>
 
-            {/* Text */}
-            <div className="flex-1 min-w-0">
-              <p className="text-white text-sm font-bold leading-tight">Install BYS App</p>
-              <p className="text-[#888] text-xs">Faster &amp; works offline</p>
-            </div>
-
-            {/* Install CTA */}
-            <button
-              onClick={handleInstall}
-              disabled={installing}
-              className="flex-shrink-0 px-4 py-2 rounded-xl bg-gradient-to-r from-[#ea6c0a] to-[#f97316] text-white text-xs font-black shadow-[0_2px_12px_rgba(249,115,22,0.4)] active:scale-95 transition-transform disabled:opacity-60"
-            >
-              {installing ? '…' : isIOS ? 'Add' : 'Install'}
-            </button>
-
-            {/* Dismiss */}
-            <button
-              onClick={dismiss}
-              className="flex-shrink-0 w-6 h-6 rounded-full bg-[#2a2a2a] flex items-center justify-center text-[#666] hover:text-white transition-colors"
-              aria-label="Dismiss"
-            >
-              <Plus className="w-3.5 h-3.5 rotate-45" />
-            </button>
-          </div>
-
-          {/* iOS steps — shown below the pill */}
-          {isIOS && showSteps && (
-            <div className="mt-2 bg-[#1a1a1a] border border-[#2a2a2a] rounded-2xl px-4 py-3 space-y-2.5">
+            {/* Body */}
+            <div className="px-4 py-3 space-y-2">
               {[
-                { icon: Share, text: 'Tap the Share button in Safari' },
-                { icon: Plus,  text: 'Tap "Add to Home Screen"' },
-              ].map(({ icon: Icon, text }, i) => (
-                <div key={i} className="flex items-center gap-3">
-                  <div className="w-7 h-7 rounded-full bg-[#2a2a2a] flex items-center justify-center flex-shrink-0">
-                    <Icon className="w-3.5 h-3.5 text-[#f97316]" />
-                  </div>
-                  <p className="text-[#ccc] text-xs">{text}</p>
+                { emoji: '⚡', text: 'Faster loading, works offline' },
+                { emoji: '🔔', text: 'Instant draw & winner alerts' },
+                { emoji: '🏠', text: 'Lives on your home screen' },
+              ].map(({ emoji, text }) => (
+                <div key={text} className="flex items-center gap-2.5">
+                  <span className="text-base leading-none">{emoji}</span>
+                  <span className="text-slate-700 text-xs">{text}</span>
                 </div>
               ))}
             </div>
-          )}
+
+            {/* CTA */}
+            <div className="px-4 pb-4">
+              <button
+                onClick={handleInstall}
+                disabled={installing}
+                className="w-full py-3 rounded-xl bg-gradient-to-r from-[#ea6c0a] to-[#f97316] text-white text-sm font-black shadow-[0_4px_16px_rgba(249,115,22,0.4)] active:scale-95 transition-transform disabled:opacity-60"
+              >
+                {installing ? 'Installing…' : isIOS ? '📲 Add to Home Screen' : '📲 Install App — It\'s Free'}
+              </button>
+            </div>
+
+            {/* iOS steps */}
+            {isIOS && showSteps && (
+              <div className="px-4 pb-4 space-y-2 border-t border-slate-100 pt-3">
+                {[
+                  { icon: Share, text: 'Tap the Share button in Safari' },
+                  { icon: Plus,  text: 'Tap "Add to Home Screen"' },
+                ].map(({ icon: Icon, text }, i) => (
+                  <div key={i} className="flex items-center gap-3">
+                    <div className="w-7 h-7 rounded-full bg-orange-50 flex items-center justify-center flex-shrink-0">
+                      <Icon className="w-3.5 h-3.5 text-[#f97316]" />
+                    </div>
+                    <p className="text-slate-600 text-xs">{text}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Chat-bubble tail */}
+          <div className="absolute -bottom-2 right-6 w-4 h-4 bg-white rotate-45 shadow-[2px_2px_4px_rgba(0,0,0,0.08)]" />
         </div>
       )}
     </Ctx.Provider>

@@ -255,9 +255,12 @@ export function useSlotGrid(raffleId: string, isAuthenticated: boolean): SlotGri
       });
     if (!eligible.length) return { discountCents: 0, discountLabel: '' };
     const best = eligible[0];
+    // Discount applies only to the qualifying `minTickets` portion, not the full subtotal
+    const pricePerTicket = subtotalCents / pendingCount;
+    const qualifyingCents = Math.round(pricePerTicket * best.minTickets);
     const dc = best.discountType === 'FIXED'
-      ? Math.min(Math.round(Number(best.discountValue) * 100), subtotalCents)
-      : Math.min(Math.round(subtotalCents * (Number(best.discountValue) / 100)), subtotalCents);
+      ? Math.min(Math.round(Number(best.discountValue) * 100), qualifyingCents)
+      : Math.min(Math.round(qualifyingCents * (Number(best.discountValue) / 100)), qualifyingCents);
     return { discountCents: dc, discountLabel: best.label || '' };
   }, [discountRules, raffleId]);
 

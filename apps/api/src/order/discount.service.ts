@@ -105,11 +105,14 @@ export class DiscountService {
     // Pick the best rule: raffle-specific > global, then highest minTickets
     const best = rules[0];
     const value = Number(best.discountValue);
+    // Discount applies only to the qualifying `minTickets` portion, not the full subtotal
+    const pricePerTicket = subtotalCents / ticketCount;
+    const qualifyingCents = Math.round(pricePerTicket * best.minTickets);
 
     if (best.discountType === 'FIXED') {
-      return Math.min(Math.round(value * 100), subtotalCents); // cap at subtotal
+      return Math.min(Math.round(value * 100), qualifyingCents);
     } else {
-      return Math.min(Math.round(subtotalCents * (value / 100)), subtotalCents);
+      return Math.min(Math.round(qualifyingCents * (value / 100)), qualifyingCents);
     }
   }
 }

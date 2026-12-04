@@ -398,8 +398,8 @@ export interface LiveDrawState {
     prizeIndex: number;
     prizeLabel: string;
     isRevealed: boolean;
-    ticketNumber: number | null;
-    winnerName: string | null;
+    ticketNumber: number | null;  // now visible before reveal (for wheel animation)
+    winnerName: string | null;    // still null until admin reveals
     revealedAt: string | null;
   }>;
 }

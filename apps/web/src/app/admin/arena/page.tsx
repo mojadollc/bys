@@ -238,19 +238,35 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
               </>
             )}
 
-            {/* Auto-pick fires when scramble ends — only Reveal is shown */}
+            {/* Auto-pick fires when scramble ends — Reveal card shown */}
             {pendingRevealPick && !pendingRevealPick.isRevealed && (
-              <>
-                <p className="text-xs text-amber-300 text-center">🎯 Wheel stopped — winning ticket selected. Ready to reveal!</p>
+              <div className="space-y-3">
+                {/* Winning ticket number — visible to admin */}
+                <div className="rounded-2xl px-4 py-3 text-center"
+                  style={{ background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.25)' }}>
+                  <p className="text-amber-400/70 text-[10px] font-bold uppercase tracking-widest mb-1">Wheel landed on</p>
+                  <p className="text-white font-black font-mono text-3xl">
+                    #{String(pendingRevealPick.ticketNumber ?? 0).padStart(4, '0')}
+                  </p>
+                  <p className="text-amber-400/60 text-xs mt-1">Public screen shows the mystery card — tap Reveal to show the winner</p>
+                </div>
+
                 <button
                   onClick={() => act(`reveal-${pendingRevealPick.prizeIndex}`, () => adminApi.revealPrize(event.id, pendingRevealPick.prizeIndex))}
                   disabled={!!busy}
-                  className={`${btnDanger} animate-pulse`}
+                  className="w-full flex items-center justify-center gap-2 py-5 rounded-2xl font-black text-lg text-white transition-all active:scale-[0.97] touch-manipulation min-h-[64px] shadow-2xl"
+                  style={{
+                    background: 'linear-gradient(135deg, #f59e0b, #f97316)',
+                    boxShadow: '0 0 32px rgba(245,158,11,0.5), 0 8px 24px rgba(249,115,22,0.3)',
+                    animation: 'pulse 1.5s ease-in-out infinite',
+                  }}
                 >
-                  {busy === `reveal-${pendingRevealPick.prizeIndex}` ? <Loader2 className="w-5 h-5 animate-spin" /> : <Eye className="w-5 h-5" />}
-                  👁️ Reveal Winner!
+                  {busy === `reveal-${pendingRevealPick.prizeIndex}`
+                    ? <Loader2 className="w-6 h-6 animate-spin" />
+                    : <Eye className="w-6 h-6" />}
+                  🏆 Reveal the Winner!
                 </button>
-              </>
+              </div>
             )}
           </div>
         </div>

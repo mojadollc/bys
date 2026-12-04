@@ -182,6 +182,11 @@ export class OrderService {
     // Store idempotency → first orderId
     await this.redis.client.set(idempKey, orders[0].id, 'EX', IDEMPOTENCY_TTL);
 
+    // Store idempotencyKey → comma-joined orderIds so the webhook can resolve them
+    // (HitPay reference_number = idempotencyKey, not the raw order IDs)
+    const orderIdsKey = `hitpay:ref:${dto.idempotencyKey}`;
+    await this.redis.client.set(orderIdsKey, orders.map((o) => o.id).join(','), 'EX', IDEMPOTENCY_TTL);
+
     // Charge total via payment provider (single charge for all slots)
     // Fetch user email for HitPay payment request
     const orderUser = await this.prisma.user.findUnique({
@@ -214,10 +219,17 @@ export class OrderService {
         this.logger.error(`Receipt email failed: ${e}`),
       );
     } else if (!redirectUrl) {
-      // Only fail orders if it's a real failure (not a redirect)
+      // Real failure (not a redirect) — cancel orders and surface the error to the caller
       for (const order of orders) {
         await this.handlePaymentFailure(order.id, charge.failureReason ?? 'Provider declined');
       }
+      // Clear idempotency key so the user can retry cleanly
+      await this.redis.client.del(idempKey);
+      throw new BadRequestException(
+        charge.failureReason?.startsWith('HitPay error:')
+          ? `Payment gateway error — please try again or contact support. (${charge.failureReason})`
+          : (charge.failureReason ?? 'Payment could not be initiated. Please try again or contact support.'),
+      );
     }
     // If redirectUrl: orders stay PENDING — HitPay webhook will confirm them
     // Store the payment_request_id (providerRef) on attempts so refunds work later
@@ -291,7 +303,11 @@ export class OrderService {
   // ── Webhook handler ──────────────────────────────────────────────────────────
 
   async handleWebhook(orderId: string, status: 'SUCCEEDED' | 'FAILED', providerRef: string, amountCents: number) {
-    const ids = orderId.split(',').map((s) => s.trim()).filter(Boolean);
+    // orderId from HitPay webhook is the reference_number = idempotencyKey (short form).
+    // Resolve it back to the actual comma-joined order IDs stored in Redis.
+    const resolvedRef = await this.redis.client.get(`hitpay:ref:${orderId}`);
+    const resolvedId  = resolvedRef ?? orderId;
+    const ids = resolvedId.split(',').map((s) => s.trim()).filter(Boolean);
     const newlyPaidIds: string[] = [];
 
     for (const id of ids) {

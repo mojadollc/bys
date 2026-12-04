@@ -83,13 +83,9 @@ export function ReservationPanel({
         window.location.href = result.paymentUrl;
         return;
       }
-      const allPaid = result.orders.every((o: { status: string }) => o.status === 'PAID');
-      if (allPaid) {
-        setPaidSlots(result.orders.map((o: { slotNumber: number }) => o.slotNumber));
-        await onConfirmAll();
-      } else {
-        setError('Payment could not be initiated. Please try again or contact support.');
-      }
+      // Mock provider: orders are immediately PAID
+      setPaidSlots(result.orders.map((o: { slotNumber: number }) => o.slotNumber));
+      await onConfirmAll();
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Payment failed');
     } finally {

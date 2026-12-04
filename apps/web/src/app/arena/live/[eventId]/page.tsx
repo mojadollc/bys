@@ -160,26 +160,32 @@ function buildWheelNums(max: number): number[] {
 }
 
 function RouletteWheel({
-  ticketCount, running, slowdown, onTick,
+  ticketCount, running, slowdown, onTick, landingTarget,
 }: {
   ticketCount: number;
   running: boolean;
   slowdown: number;
   onTick?: (isSlow: boolean) => void;
+  /** When set, wheel decelerates and snaps needle to this ticket number */
+  landingTarget?: number | null;
 }) {
   const max = Math.max(ticketCount, SEGMENTS + 1);
   const [nums, setNums] = useState<number[]>(() => buildWheelNums(max));
 
-  const angleRef    = useRef(0);
-  const velRef      = useRef(TWO_PI * 4);
-  const rafRef      = useRef<number>(0);
-  const lastTRef    = useRef<number>(0);
+  const angleRef     = useRef(0);
+  const velRef       = useRef(TWO_PI * 4);
+  const rafRef       = useRef<number>(0);
+  const lastTRef     = useRef<number>(0);
   const reshuffleRef = useRef<number>(0);
+  // Track whether we've already locked the wheel onto the target
+  const lockedRef    = useRef(false);
   const [displayAngle, setDisplayAngle] = useState(0);
   const [landingNum, setLandingNum]     = useState<number | null>(null);
   const [lightTick, setLightTick]       = useState(0);
+  // Snap animation state: null = not snapping, number = target angle
+  const snapTargetRef = useRef<number | null>(null);
+  const [snapping, setSnapping]         = useState(false);
 
-  // Light blink ticker — independent of wheel animation
   useEffect(() => {
     const id = setInterval(() => setLightTick((n) => n + 1), 400);
     return () => clearInterval(id);
@@ -192,12 +198,72 @@ function RouletteWheel({
       velRef.current = TWO_PI * 4;
       setLandingNum(null);
       reshuffleRef.current = 0;
+      lockedRef.current = false;
+      snapTargetRef.current = null;
+      setSnapping(false);
     }
   }, [running, max]);
 
+  // When landingTarget arrives (wheel stopped, winner picked), inject the winning
+  // number into a random segment and animate the wheel to stop with the needle on it.
+  useEffect(() => {
+    if (!landingTarget || running || lockedRef.current) return;
+    lockedRef.current = true;
+
+    // Place the winning number at a random segment index
+    const winIdx = Math.floor(Math.random() * SEGMENTS);
+    const newNums = buildWheelNums(max);
+    newNums[winIdx] = landingTarget;
+    setNums(newNums);
+
+    // Compute the angle the wheel must be at so the needle (top = 270° = 3π/2)
+    // points at the center of segment winIdx.
+    // Segment i center angle (from SVG start = -π/2): i * segAngle + segAngle/2 - π/2
+    const segAngle = TWO_PI / SEGMENTS;
+    const segCenterAngle = winIdx * segAngle + segAngle / 2 - Math.PI / 2;
+    // Needle is at top (3π/2). We need: (3π/2 - wheelAngle) mod 2π = segCenterAngle
+    // => wheelAngle = 3π/2 - segCenterAngle  (mod 2π)
+    const pointerAngle = (TWO_PI * 3) / 4;
+    let targetAngle = ((pointerAngle - segCenterAngle) % TWO_PI + TWO_PI) % TWO_PI;
+    // Add extra full rotations so the wheel visibly decelerates into position
+    targetAngle += TWO_PI * 3;
+
+    snapTargetRef.current = targetAngle;
+    setSnapping(true);
+    setLandingNum(landingTarget);
+  }, [landingTarget, running, max]);
+
+  // Snap animation: ease the wheel angle toward snapTarget
+  useEffect(() => {
+    if (!snapping || snapTargetRef.current === null) return;
+    const target = snapTargetRef.current;
+    let start: number | null = null;
+    const startAngle = angleRef.current;
+    const DURATION = 2200; // ms
+
+    function easeOut(t: number) {
+      return 1 - Math.pow(1 - t, 4); // quartic ease-out
+    }
+
+    function frame(now: number) {
+      if (start === null) start = now;
+      const t = Math.min((now - start) / DURATION, 1);
+      const angle = startAngle + (target - startAngle) * easeOut(t);
+      angleRef.current = angle % TWO_PI;
+      setDisplayAngle(angleRef.current);
+      if (t < 1) {
+        rafRef.current = requestAnimationFrame(frame);
+      } else {
+        setSnapping(false);
+      }
+    }
+    rafRef.current = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(rafRef.current);
+  }, [snapping]);
+
   useEffect(() => {
     if (!running) {
-      cancelAnimationFrame(rafRef.current);
+      if (!snapping) cancelAnimationFrame(rafRef.current);
       return;
     }
 
@@ -212,11 +278,9 @@ function RouletteWheel({
       angleRef.current = (angleRef.current + velRef.current * dt) % TWO_PI;
       setDisplayAngle(angleRef.current);
 
-      // Reshuffle numbers while spinning fast (slowdown < 0.4)
-      // — gives illusion all tickets are flying past
       if (slowdown < 0.4) {
         reshuffleRef.current += dt;
-        const interval = 0.08 + slowdown * 0.3; // faster reshuffle at full speed
+        const interval = 0.08 + slowdown * 0.3;
         if (reshuffleRef.current >= interval) {
           reshuffleRef.current = 0;
           setNums(buildWheelNums(max));
@@ -229,20 +293,7 @@ function RouletteWheel({
 
     rafRef.current = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(rafRef.current);
-  }, [running, slowdown, onTick, max]);
-
-  // When wheel stops, compute which segment is under the pointer (top = 270°)
-  useEffect(() => {
-    if (!running && nums.length > 0) {
-      const segAngle = TWO_PI / SEGMENTS;
-      // pointer is at top (−π/2). Find which segment index is there.
-      const normalized = ((angleRef.current % TWO_PI) + TWO_PI) % TWO_PI;
-      const pointerAngle = (TWO_PI * 3) / 4; // 270° = top
-      const relative = ((pointerAngle - normalized) % TWO_PI + TWO_PI) % TWO_PI;
-      const idx = Math.floor(relative / segAngle) % SEGMENTS;
-      setLandingNum(nums[idx]);
-    }
-  }, [running, nums]);
+  }, [running, slowdown, onTick, max, snapping]);
 
   const SIZE   = 420;
   const CX     = SIZE / 2;
@@ -861,7 +912,7 @@ export default function LiveDrawPage() {
                 {currentPrize && <p className="text-white font-semibold">Drawing for: {currentPrize.label}</p>}
               </div>
               <ScrambleCountdown startedAt={state.scrambleStartedAt!} durationSec={state.scrambleDurationSec!} onSlowdown={setScrambleSlowdown} />
-              <RouletteWheel ticketCount={totalTickets} running={true} slowdown={scrambleSlowdown} onTick={handleTick} />
+              <RouletteWheel ticketCount={totalTickets} running={true} slowdown={scrambleSlowdown} onTick={handleTick} landingTarget={null} />
               {allRevealed.length > 0 && <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} />}
             </div>
           )}
@@ -870,7 +921,7 @@ export default function LiveDrawPage() {
           {isBetweenPrizes && (
             <div className="w-full max-w-lg text-center space-y-6">
               <WaitingNextPrizeCard nextPrizeLabel={state.prizes[activePrizeIdx]?.label ?? `Prize ${activePrizeIdx + 1}`} nextPrizeNumber={activePrizeIdx + 1} />
-              <RouletteWheel ticketCount={totalTickets} running={false} slowdown={0} />
+              <RouletteWheel ticketCount={totalTickets} running={false} slowdown={0} landingTarget={null} />
               {allRevealed.length > 0 && <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} />}
             </div>
           )}
@@ -880,30 +931,68 @@ export default function LiveDrawPage() {
             <div className="w-full max-w-lg text-center space-y-6">
               <p className="text-brand-400 font-bold text-lg uppercase tracking-widest">{currentPrize?.label}</p>
               <WaitingForPickCard status="scrambled" />
-              <RouletteWheel ticketCount={totalTickets} running={false} slowdown={0} />
+              <RouletteWheel ticketCount={totalTickets} running={false} slowdown={0} landingTarget={null} />
               {allRevealed.length > 0 && <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} />}
             </div>
           )}
 
-          {/* ── LIVE: Winner picked, waiting for reveal ── */}
+          {/* ── LIVE: Winner picked — wheel animates to winning number, then show Reveal card ── */}
           {state.status === 'LIVE' && activePick && !activePick.isRevealed && (
-            <div className="w-full max-w-lg text-center space-y-6">
+            <div className="w-full max-w-2xl text-center space-y-5">
               <p className="text-brand-400 font-bold text-lg uppercase tracking-widest">{currentPrize?.label}</p>
-              {/* Wheel stopped — pointer covers the winning segment */}
-              <RouletteWheel ticketCount={totalTickets} running={false} slowdown={1} />
-              <div className="flex flex-col items-center gap-3 animate-pop-in" style={{ animationDuration: '0.6s' }}>
-                <div className="bg-dark-800 border border-amber-500/40 rounded-2xl px-6 py-4 flex flex-col items-center gap-3">
-                  <p className="text-amber-300 font-black text-lg uppercase tracking-wide animate-pulse">
-                    🎯 Wheel Stopped!
-                  </p>
-                  <p className="text-dark-300 text-sm">Waiting for host to reveal the winner…</p>
-                  <div className="flex gap-2">
-                    {[0,1,2,3,4].map((i) => (
-                      <div key={i} className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse" style={{ animationDelay: `${i * 0.15}s` }} />
-                    ))}
+
+              {/* Wheel decelerates and locks onto the winning ticket number */}
+              <RouletteWheel
+                ticketCount={totalTickets}
+                running={false}
+                slowdown={1}
+                landingTarget={activePick.ticketNumber ?? null}
+              />
+
+              {/* Reveal the Winner card — shown after wheel settles */}
+              <div className="animate-pop-in" style={{ animationDuration: '0.8s', animationDelay: '2.4s', animationFillMode: 'both' }}>
+                <div className="relative mx-auto max-w-sm">
+                  {/* Pulsing glow behind card */}
+                  <div className="absolute inset-0 rounded-3xl blur-2xl bg-amber-500/30 animate-pulse" />
+                  <div className="relative border-2 border-amber-400/70 rounded-3xl overflow-hidden"
+                    style={{ background: 'linear-gradient(160deg, #1a1200 0%, #0d1117 60%)' }}>
+                    {/* Gold shimmer top bar */}
+                    <div className="h-1 w-full" style={{ background: 'linear-gradient(90deg, transparent, #fbbf24, #f97316, #fbbf24, transparent)' }} />
+
+                    <div className="px-6 py-6 flex flex-col items-center gap-4">
+                      {/* Ticket number — the wheel landed here */}
+                      <div className="space-y-1">
+                        <p className="text-amber-400/70 text-xs font-bold uppercase tracking-widest">Wheel landed on</p>
+                        <p className="font-black font-mono text-6xl text-white"
+                          style={{ textShadow: '0 0 32px rgba(249,115,22,0.8), 0 0 64px rgba(249,115,22,0.4)' }}>
+                          #{padTicket(activePick.ticketNumber ?? 0, totalTickets)}
+                        </p>
+                      </div>
+
+                      {/* Divider */}
+                      <div className="w-full h-px" style={{ background: 'linear-gradient(90deg, transparent, rgba(251,191,36,0.4), transparent)' }} />
+
+                      {/* Mystery card */}
+                      <div className="w-full rounded-2xl px-5 py-4 flex flex-col items-center gap-3"
+                        style={{ background: 'rgba(251,191,36,0.06)', border: '1px solid rgba(251,191,36,0.2)' }}>
+                        <div className="text-4xl animate-pulse">🎴</div>
+                        <p className="text-amber-300 font-black text-xl uppercase tracking-wide">Reveal the Winner</p>
+                        <p className="text-slate-400 text-sm">The winning ticket has been selected.<br />Waiting for the host to reveal…</p>
+                        <div className="flex gap-2 mt-1">
+                          {[0,1,2,3,4].map((i) => (
+                            <div key={i} className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"
+                              style={{ animationDelay: `${i * 0.15}s` }} />
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Gold shimmer bottom bar */}
+                    <div className="h-1 w-full" style={{ background: 'linear-gradient(90deg, transparent, #f97316, #fbbf24, #f97316, transparent)' }} />
                   </div>
                 </div>
               </div>
+
               {allRevealed.length > 0 && <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} />}
             </div>
           )}

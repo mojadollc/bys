@@ -41,6 +41,11 @@ export class HitPayProvider implements PaymentProvider {
     customerName = '',
   ): Promise<ChargeResult> {
     const amount = (amountCents / 100).toFixed(2);
+    // HitPay reference_number is limited to 100 chars.
+    // orderId may be many comma-joined UUIDs (4+ tickets = 147+ chars) which causes a 422.
+    // Use idempotencyKey as reference_number (short, deterministic) and store the
+    // orderId→idempotencyKey mapping so the webhook handler can resolve it.
+    const referenceNumber = idempotencyKey.slice(0, 100);
     const body = new URLSearchParams({
       amount,
       currency,
@@ -48,7 +53,7 @@ export class HitPayProvider implements PaymentProvider {
       name: customerName,
       redirect_url: process.env['HITPAY_REDIRECT_URL'] ?? '',
       webhook:      process.env['HITPAY_WEBHOOK_URL'] ?? '',
-      reference_number: orderId,
+      reference_number: referenceNumber,
     });
 
     try {

@@ -727,7 +727,8 @@ export class ArenaService {
         prizeIndex: p.prizeIndex,
         prizeLabel: p.prizeLabel,
         isRevealed: p.isRevealed,
-        ticketNumber: p.isRevealed ? p.ticketNumber : null,
+        // ticketNumber is shown on the wheel before reveal (number only, name stays hidden)
+        ticketNumber: p.ticketNumber,
         winnerName: p.isRevealed ? p.winnerName : null,
         revealedAt: p.revealedAt,
       })),

@@ -17,11 +17,11 @@ const EVENT_STATUS_STYLE: Record<string, string> = {
   CANCELLED: 'bg-gray-500/10 text-gray-400 ring-gray-500/30',
 };
 
-const inputCls = 'w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-white text-base placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent';
-const btnPrimary = 'w-full flex items-center justify-center gap-2 bg-indigo-600 active:bg-indigo-800 text-white font-bold py-4 rounded-2xl transition-colors disabled:opacity-40 text-base touch-manipulation min-h-[56px]';
-const btnDanger  = 'w-full flex items-center justify-center gap-2 bg-red-500 active:bg-red-700 text-white font-bold py-4 rounded-2xl transition-colors disabled:opacity-40 text-base touch-manipulation min-h-[56px]';
-const btnSuccess = 'w-full flex items-center justify-center gap-2 bg-emerald-600 active:bg-emerald-800 text-white font-bold py-4 rounded-2xl transition-colors disabled:opacity-40 text-base touch-manipulation min-h-[56px]';
-const btnAmber   = 'w-full flex items-center justify-center gap-2 bg-amber-500 active:bg-amber-700 text-black font-bold py-4 rounded-2xl transition-colors disabled:opacity-40 text-base touch-manipulation min-h-[56px]';
+const inputCls = 'w-full bg-gray-900 border border-gray-700/60 rounded-2xl px-4 py-3.5 text-white text-base placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent';
+const btnPrimary = 'w-full flex items-center justify-center gap-2.5 bg-indigo-600 active:bg-indigo-700 active:scale-[0.98] text-white font-bold py-4 rounded-2xl transition-all disabled:opacity-40 text-base touch-manipulation min-h-[58px] shadow-lg shadow-indigo-600/20';
+const btnDanger  = 'w-full flex items-center justify-center gap-2.5 bg-red-500 active:bg-red-600 active:scale-[0.98] text-white font-bold py-4 rounded-2xl transition-all disabled:opacity-40 text-base touch-manipulation min-h-[58px] shadow-lg shadow-red-500/20';
+const btnSuccess = 'w-full flex items-center justify-center gap-2.5 bg-emerald-600 active:bg-emerald-700 active:scale-[0.98] text-white font-bold py-4 rounded-2xl transition-all disabled:opacity-40 text-base touch-manipulation min-h-[58px] shadow-lg shadow-emerald-600/20';
+const btnAmber   = 'w-full flex items-center justify-center gap-2.5 bg-amber-500 active:bg-amber-600 active:scale-[0.98] text-black font-bold py-4 rounded-2xl transition-all disabled:opacity-40 text-base touch-manipulation min-h-[58px] shadow-lg shadow-amber-500/20';
 
 function AdminActivityLog({ eventId }: { eventId: string }) {
   const [entries, setEntries] = useState<Array<{ seq: number; at: string; type: string; label: string; detail: string; proof: string | null }>>([]);
@@ -50,16 +50,16 @@ function AdminActivityLog({ eventId }: { eventId: string }) {
   };
 
   return (
-    <div className="border border-gray-800 rounded-2xl overflow-hidden">
-      <div className="flex items-center gap-2 px-4 py-3 bg-gray-800/50 border-b border-gray-800">
+    <div className="bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden">
+      <div className="flex items-center gap-2 px-4 py-3.5 bg-gray-800/60 border-b border-gray-800">
         <ShieldCheck className="w-4 h-4 text-emerald-400" />
         <span className="text-sm font-bold text-white">Transparency Log</span>
-        <span className="ml-auto text-xs text-gray-500 bg-gray-800 px-2 py-0.5 rounded-full">{entries.length}</span>
+        <span className="ml-auto text-xs text-gray-500 bg-gray-900 px-2.5 py-0.5 rounded-full border border-gray-700">{entries.length}</span>
       </div>
-      <div className="max-h-52 overflow-y-auto p-3 space-y-2 bg-gray-900">
+      <div className="max-h-52 overflow-y-auto p-3 space-y-2">
         {entries.length === 0 && <p className="text-gray-600 text-sm text-center py-6">No actions yet</p>}
         {entries.map((e) => (
-          <div key={e.seq} className="rounded-xl border border-gray-800 bg-gray-800/40 px-3 py-2.5 space-y-1">
+          <div key={e.seq} className="rounded-xl border border-gray-800 bg-gray-800/50 px-3 py-2.5 space-y-1">
             <div className="flex items-center gap-2">
               <span className="text-sm">{ICONS[e.type] ?? '•'}</span>
               <span className="text-white text-sm font-semibold flex-1 leading-tight">{e.label}</span>
@@ -172,28 +172,30 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
 
       {/* Active prize action card */}
       {(activePrizeIdx >= 0 || !!pendingRevealPick) && (
-        <div className="bg-gray-800/60 border border-indigo-500/30 rounded-2xl p-4 space-y-4">
-          <div className="flex items-center gap-2">
+        <div className="bg-gray-900 border border-indigo-500/25 rounded-2xl overflow-hidden">
+          <div className="px-4 py-3 bg-indigo-500/10 border-b border-indigo-500/20 flex items-center gap-2">
             <span className="text-xs font-bold text-indigo-400 uppercase tracking-widest">Now Drawing</span>
-            <span className="text-white font-bold text-sm">{prizes[activePrizeIdx >= 0 ? activePrizeIdx : pendingRevealPick!.prizeIndex]?.label}</span>
+            <span className="text-white font-bold text-sm ml-1">{prizes[activePrizeIdx >= 0 ? activePrizeIdx : pendingRevealPick!.prizeIndex]?.label}</span>
           </div>
+          <div className="p-4 space-y-3">
 
           {!activePick && activePickIdx >= 0 && (
             <>
               {/* Scramble duration */}
               <div className="space-y-2">
-                <p className="text-gray-400 text-sm font-medium">Scramble duration</p>
+                <p className="text-gray-500 text-xs font-bold uppercase tracking-wide">Scramble duration</p>
                 <div className="grid grid-cols-4 gap-2">
                   {[10, 20, 30, 60].map((s) => (
                     <button key={s} onClick={() => setScrambleSec(s)}
-                      className={`py-3 rounded-xl text-sm font-bold border transition-colors touch-manipulation ${
-                        scrambleSec === s ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-gray-700 border-gray-600 text-gray-300'
+                      className={`py-3.5 rounded-xl text-sm font-bold border transition-all active:scale-95 touch-manipulation ${
+                        scrambleSec === s
+                          ? 'bg-indigo-600 border-indigo-500 text-white shadow-md shadow-indigo-600/30'
+                          : 'bg-gray-800 border-gray-700 text-gray-300 active:bg-gray-700'
                       }`}>{s}s</button>
                   ))}
                 </div>
               </div>
 
-              {/* Scramble button */}
               <button
                 onClick={() => act('scramble', () => adminApi.startScramble(event.id, scrambleSec))}
                 disabled={!!busy || scrambleActive}
@@ -203,7 +205,6 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
                 {scrambleActive ? `🎲 Scrambling… ${scrambleRemaining.toFixed(1)}s` : '▶ Start Scramble'}
               </button>
 
-              {/* Pick button */}
               {scrambleWasStarted && !scrambleActive && (
                 <button
                   onClick={() => act(`pick-${activePickIdx}`, () => adminApi.pickPrize(event.id, activePickIdx))}
@@ -217,7 +218,6 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
             </>
           )}
 
-          {/* Reveal button */}
           {activePick && !activePick.isRevealed && (
             <button
               onClick={() => act(`reveal-${activePick.prizeIndex}`, () => adminApi.revealPrize(event.id, activePick.prizeIndex))}
@@ -228,6 +228,7 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
               👁️ Reveal Winner!
             </button>
           )}
+          </div>
         </div>
       )}
 
@@ -248,7 +249,7 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
 
       <AdminActivityLog eventId={event.id} />
 
-      {err && <p className="text-red-400 text-sm bg-red-500/10 border border-red-500/30 rounded-xl px-4 py-3">{err}</p>}
+      {err && <p className="text-red-400 text-sm bg-red-500/10 border border-red-500/30 rounded-2xl px-4 py-3">{err}</p>}
     </div>
   );
 }
@@ -260,7 +261,7 @@ function GateStatus({ event }: { event: AdminDrawEvent }) {
   const allGreen    = hasMechanic && hasWitness && hasSnapshot;
 
   return (
-    <div className={`rounded-2xl p-4 border space-y-3 ${allGreen ? 'border-emerald-500/30 bg-emerald-500/10' : 'border-amber-500/30 bg-amber-500/10'}`}>
+    <div className={`rounded-2xl p-4 border space-y-3 ${allGreen ? 'border-emerald-500/30 bg-emerald-500/5' : 'border-amber-500/30 bg-amber-500/5'}`}>
       <p className={`font-bold text-base ${allGreen ? 'text-emerald-400' : 'text-amber-400'}`}>
         {allGreen ? '✅ All gates passed — ready to go live' : '⚠️ Complete all gates before going live'}
       </p>
@@ -315,11 +316,11 @@ function EventPanel({ event, open, setOpen, onRefresh }: {
   const isLive = event.status === 'LIVE';
 
   return (
-    <div className={`bg-gray-900 border rounded-2xl overflow-hidden ${isLive ? 'border-red-500/40' : 'border-gray-800'}`}>
+    <div className={`bg-gray-900 border rounded-2xl overflow-hidden ${isLive ? 'border-red-500/50 shadow-lg shadow-red-500/10' : 'border-gray-800'}`}>
       {/* Header */}
       <button
         onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between px-4 py-4 active:bg-gray-800/50 transition-colors text-left touch-manipulation"
+        className="w-full flex items-center justify-between px-4 py-4 active:bg-gray-800/60 transition-colors text-left touch-manipulation select-none"
       >
         <div className="flex items-center gap-3 min-w-0 flex-1">
           {isLive && <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse flex-shrink-0" />}
@@ -373,7 +374,7 @@ function EventPanel({ event, open, setOpen, onRefresh }: {
                   </div>
                 ) : <p className="text-gray-500 text-sm">No snapshot taken yet.</p>}
                 <button onClick={() => act('snapshot', () => adminApi.takeSnapshot(event.id))} disabled={!!busy}
-                  className="w-full flex items-center justify-center gap-2 text-sm font-bold text-indigo-400 bg-indigo-500/10 border border-indigo-500/30 px-4 py-3.5 rounded-xl transition-colors disabled:opacity-40 touch-manipulation min-h-[52px]">
+                  className="w-full flex items-center justify-center gap-2 text-sm font-bold text-indigo-400 bg-indigo-500/10 border border-indigo-500/30 px-4 py-3.5 rounded-2xl transition-all active:scale-[0.98] disabled:opacity-40 touch-manipulation min-h-[52px]">
                   {busy === 'snapshot' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />}
                   Take Snapshot
                 </button>
@@ -408,7 +409,7 @@ function EventPanel({ event, open, setOpen, onRefresh }: {
                   <input value={wRole} onChange={(e) => setWRole(e.target.value)} placeholder="Role / Title" className={inputCls} />
                   <button onClick={() => act('witness', () => adminApi.addWitness(event.id, { witnessName: wName, witnessRole: wRole }).then(() => { setWName(''); setWRole(''); }))}
                     disabled={!!busy || !wName || !wRole}
-                    className="w-full flex items-center justify-center gap-2 text-sm font-bold bg-indigo-600 active:bg-indigo-800 text-white px-4 py-3.5 rounded-xl transition-colors disabled:opacity-40 touch-manipulation min-h-[52px]">
+                    className="w-full flex items-center justify-center gap-2 text-sm font-bold bg-indigo-600 active:bg-indigo-700 active:scale-[0.98] text-white px-4 py-3.5 rounded-2xl transition-all disabled:opacity-40 touch-manipulation min-h-[52px]">
                     {busy === 'witness' ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserCheck className="w-4 h-4" />}
                     Add Witness
                   </button>
@@ -435,7 +436,7 @@ function EventPanel({ event, open, setOpen, onRefresh }: {
                     <input value={mechDesc} onChange={(e) => setMechDesc(e.target.value)} placeholder="Draw mechanic description" className={inputCls} />
                     <button onClick={() => act('mechanic', () => adminApi.recordMechanic(event.id, { legalAuthRef: authRef, mechanicDesc: mechDesc }))}
                       disabled={!!busy || !authRef || !mechDesc}
-                      className="w-full flex items-center justify-center gap-2 text-sm font-bold text-indigo-400 bg-indigo-500/10 border border-indigo-500/30 px-4 py-3.5 rounded-xl transition-colors disabled:opacity-40 touch-manipulation min-h-[52px]">
+                      className="w-full flex items-center justify-center gap-2 text-sm font-bold text-indigo-400 bg-indigo-500/10 border border-indigo-500/30 px-4 py-3.5 rounded-2xl transition-all active:scale-[0.98] disabled:opacity-40 touch-manipulation min-h-[52px]">
                       {busy === 'mechanic' ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
                       Record Authorization
                     </button>
@@ -455,7 +456,7 @@ function EventPanel({ event, open, setOpen, onRefresh }: {
               <button
                 onClick={() => act('live', () => adminApi.startLiveDraw(event.id))}
                 disabled={!!busy}
-                className="w-full flex items-center justify-center gap-2 bg-red-600 active:bg-red-800 text-white font-black py-5 rounded-2xl transition-colors disabled:opacity-40 touch-manipulation text-lg min-h-[64px]"
+                className="w-full flex items-center justify-center gap-2 bg-red-600 active:bg-red-700 active:scale-[0.98] text-white font-black py-5 rounded-2xl transition-all disabled:opacity-40 touch-manipulation text-lg min-h-[64px] shadow-xl shadow-red-600/30"
               >
                 {busy === 'live' ? <Loader2 className="w-6 h-6 animate-spin" /> : <Radio className="w-6 h-6" />}
                 🔴 Go Live — Start Draw
@@ -511,7 +512,7 @@ function EventPanel({ event, open, setOpen, onRefresh }: {
             </div>
           )}
 
-          {err && <p className="text-red-400 text-sm bg-red-500/10 border border-red-500/30 rounded-xl px-4 py-3">{err}</p>}
+          {err && <p className="text-red-400 text-sm bg-red-500/10 border border-red-500/30 rounded-2xl px-4 py-3">{err}</p>}
         </div>
       )}
     </div>
@@ -560,11 +561,11 @@ function ClaimsPanel() {
           {c.status === 'PENDING' && (
             <div className="flex gap-3 pt-1">
               <button onClick={() => review(c.id, 'APPROVED', 'ID verified')} disabled={!!busy}
-                className="flex-1 text-sm font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 py-3.5 rounded-xl transition-colors disabled:opacity-40 touch-manipulation min-h-[52px]">
+                className="flex-1 text-sm font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 py-3.5 rounded-2xl transition-all active:scale-[0.98] disabled:opacity-40 touch-manipulation min-h-[52px]">
                 {busy === c.id ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : '✅ Approve'}
               </button>
               <button onClick={() => review(c.id, 'REJECTED', 'ID mismatch')} disabled={!!busy}
-                className="flex-1 text-sm font-bold text-red-400 bg-red-500/10 border border-red-500/30 py-3.5 rounded-xl transition-colors disabled:opacity-40 touch-manipulation min-h-[52px]">
+                className="flex-1 text-sm font-bold text-red-400 bg-red-500/10 border border-red-500/30 py-3.5 rounded-2xl transition-all active:scale-[0.98] disabled:opacity-40 touch-manipulation min-h-[52px]">
                 ❌ Reject
               </button>
             </div>
@@ -692,11 +693,11 @@ export default function AdminArenaPage() {
       </div>
 
       {/* Tab bar */}
-      <div className="flex gap-2 bg-gray-800/50 p-1 rounded-2xl">
+      <div className="flex gap-1.5 bg-gray-800/60 p-1.5 rounded-2xl">
         {(['events', 'claims'] as Section[]).map((s) => (
           <button key={s} onClick={() => setSection(s)}
-            className={`flex-1 py-3 rounded-xl text-sm font-bold transition-colors touch-manipulation ${
-              section === s ? 'bg-gray-900 text-white shadow' : 'text-gray-500'
+            className={`flex-1 py-3 rounded-xl text-sm font-bold transition-all touch-manipulation ${
+              section === s ? 'bg-gray-900 text-white shadow-md' : 'text-gray-500 active:text-gray-300'
             }`}>
             {s === 'events' ? '📅 Events' : '🏆 Claims'}
           </button>
@@ -708,7 +709,7 @@ export default function AdminArenaPage() {
         <button
           onClick={handleSeedSandbox}
           disabled={seeding}
-          className="flex-1 flex items-center justify-center gap-2 px-3 py-3 rounded-xl text-sm font-bold border bg-violet-500/10 border-violet-500/30 text-violet-300 touch-manipulation min-h-[48px]"
+          className="flex-1 flex items-center justify-center gap-2 px-3 py-3 rounded-2xl text-sm font-bold border bg-violet-500/10 border-violet-500/30 text-violet-300 active:bg-violet-500/20 active:scale-[0.98] transition-all touch-manipulation min-h-[50px]"
         >
           {seeding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Beaker className="w-4 h-4" />}
           Seed Sandbox
@@ -716,7 +717,7 @@ export default function AdminArenaPage() {
         <button
           onClick={toggleDemo}
           disabled={demoToggling}
-          className={`flex-1 flex items-center justify-center gap-2 px-3 py-3 rounded-xl text-sm font-bold border transition-all touch-manipulation min-h-[48px] ${
+          className={`flex-1 flex items-center justify-center gap-2 px-3 py-3 rounded-2xl text-sm font-bold border transition-all active:scale-[0.98] touch-manipulation min-h-[50px] ${
             demoMode
               ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
               : 'bg-gray-800 border-gray-700 text-gray-400'
@@ -730,7 +731,7 @@ export default function AdminArenaPage() {
         </button>
         <button
           onClick={toggleSound}
-          className={`flex items-center justify-center gap-2 px-3 py-3 rounded-xl text-sm font-bold border transition-all touch-manipulation min-h-[48px] ${
+          className={`flex items-center justify-center gap-2 px-3 py-3 rounded-2xl text-sm font-bold border transition-all active:scale-[0.98] touch-manipulation min-h-[50px] ${
             soundOn
               ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
               : 'bg-gray-800 border-gray-700 text-gray-400'
@@ -765,7 +766,7 @@ export default function AdminArenaPage() {
         <>
           <button
             onClick={() => { setShowCreate((v) => !v); setCreateErr(''); }}
-            className="w-full flex items-center justify-center gap-2 text-sm font-bold bg-gray-800 border border-gray-700 text-gray-300 px-4 py-3.5 rounded-2xl touch-manipulation min-h-[52px]"
+            className="w-full flex items-center justify-center gap-2 text-sm font-bold bg-gray-800 border border-gray-700 text-gray-300 px-4 py-3.5 rounded-2xl active:bg-gray-700 active:scale-[0.98] transition-all touch-manipulation min-h-[52px]"
           >
             {showCreate ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
             {showCreate ? 'Cancel' : '+ Create Draw Event'}
@@ -811,7 +812,7 @@ export default function AdminArenaPage() {
                 </div>
               </div>
               <button type="submit" disabled={creating}
-                className="w-full flex items-center justify-center gap-2 text-sm font-bold bg-indigo-600 active:bg-indigo-800 text-white px-5 py-4 rounded-2xl transition-colors disabled:opacity-40 touch-manipulation min-h-[56px]">
+                className="w-full flex items-center justify-center gap-2 text-sm font-bold bg-indigo-600 active:bg-indigo-700 active:scale-[0.98] text-white px-5 py-4 rounded-2xl transition-all disabled:opacity-40 touch-manipulation min-h-[56px] shadow-lg shadow-indigo-600/20">
                 {creating ? <Loader2 className="w-5 h-5 animate-spin" /> : <Globe className="w-5 h-5" />}
                 Create Event
               </button>

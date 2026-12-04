@@ -239,7 +239,7 @@ export class AdminService {
 
   // ── Sub-admin management ──────────────────────────────────────────────────────
 
-  async setSubAdmin(userId: string, permissions: string[], ctx: AuditContext) {
+  async setSubAdmin(userId: string, permissions: string[] = [], ctx: AuditContext) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundException('User not found');
     if (user.id === ctx.adminId) throw new ForbiddenException('Cannot modify your own permissions');

@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { ApiTags, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
-import { IsString, IsInt, IsPositive, IsOptional, IsIn } from 'class-validator';
+import { IsString, IsInt, IsPositive, IsOptional, IsIn, IsArray } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Request } from 'express';
 import { writeFileSync, readFileSync, existsSync } from 'fs';
@@ -30,7 +30,7 @@ class ChangeRoleDto {
 }
 class SetSubAdminDto {
   @ApiProperty() @IsString() userId!: string;
-  @ApiProperty({ type: [String] }) permissions!: string[];
+  @ApiProperty({ type: [String] }) @IsArray() @IsString({ each: true }) permissions!: string[];
 }
 class AdminRefundDto {
   @ApiProperty() @IsString() reason!: string;

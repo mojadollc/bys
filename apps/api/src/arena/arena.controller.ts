@@ -4,7 +4,7 @@ import {
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { ArenaService } from './arena.service';
-import { AdminGuard } from '../auth/roles.guard';
+import { AdminGuard, AdminOrSubAdminGuard, RequirePermission } from '../auth/roles.guard';
 import { AuthGuard } from '@nestjs/passport';
 
 function auditCtx(req: Request) {
@@ -100,7 +100,8 @@ export class ArenaUserController {
 
 @ApiTags('arena-admin')
 @ApiBearerAuth()
-@UseGuards(AdminGuard)
+@UseGuards(AdminOrSubAdminGuard)
+@RequirePermission('arena')
 @Controller('admin/arena')
 export class ArenaAdminController {
   constructor(private arena: ArenaService) {}

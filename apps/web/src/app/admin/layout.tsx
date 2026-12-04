@@ -201,7 +201,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }, [user]);
 
   // Close mobile nav on route change
-  useEffect(() => { setMobileOpen(false); setMoreOpen(false); }, [pathname]);
+  useEffect(() => { setMoreOpen(false); }, [pathname]);
 
   if (loading || !user || (user.role !== 'ADMIN' && user.role !== 'SUB_ADMIN')) {
     return (

@@ -24,22 +24,22 @@ export function RaffleCard({ raffle }: { raffle: Raffle }) {
       </div>
 
       <div className="p-5 flex flex-col flex-1">
-        <h3 className="text-white font-bold text-lg mb-1">{raffle.title}</h3>
-        <p className="text-dark-100 text-sm mb-4 flex-1">{raffle.description}</p>
+        <h3 className="text-slate-900 font-bold text-lg mb-1">{raffle.title}</h3>
+        <p className="text-slate-600 text-sm mb-4 flex-1">{raffle.description}</p>
 
         <ProgressBar sold={raffle.soldTickets} max={raffle.maxTickets} className="mb-4" />
 
         {raffle.status === 'ACTIVE' && (
           <div className="mb-4">
-            <p className="text-dark-200 text-xs mb-2">Draw closes</p>
+            <p className="text-slate-500 text-xs mb-2">Draw closes</p>
             <Countdown target={raffle.drawDate} />
           </div>
         )}
 
-        <div className="flex items-center justify-between pt-4 border-t border-dark-500">
+        <div className="flex items-center justify-between pt-4 border-t border-slate-200">
           <div>
-            <p className="text-2xs text-dark-200">Ticket price</p>
-            <p className="text-white font-bold text-lg">{formatPrice(raffle.ticketPrice)}</p>
+            <p className="text-2xs text-slate-500">Ticket price</p>
+            <p className="text-slate-900 font-bold text-lg">{formatPrice(raffle.ticketPrice)}</p>
           </div>
           <span className={raffle.status === 'ACTIVE' ? 'btn-primary text-sm py-2 px-5' : 'btn-secondary text-sm py-2 px-5'}>
             {raffle.status === 'ACTIVE' ? 'Enter Now' : 'View Details'}

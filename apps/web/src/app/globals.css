@@ -114,8 +114,9 @@
     @apply bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm transition-all duration-300 hover:shadow-md hover:border-slate-300;
   }
 
-  /* Card inside a dark section */
-  .bg-dark-800 .card {
+  /* Card inside a dark section — any ancestor with bg-dark-800 */
+  .bg-dark-800 .card,
+  .dark-card {
     @apply bg-slate-700 border-slate-600;
   }
 

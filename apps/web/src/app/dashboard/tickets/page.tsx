@@ -35,8 +35,8 @@ export default function MyTicketsPage() {
   return (
     <div className="space-y-5 md:space-y-8">
       <div>
-        <h1 className="text-2xl md:text-3xl font-black text-white">My Tickets</h1>
-        <p className="text-dark-300 md:text-dark-100 text-sm mt-0.5">All raffle tickets on your account.</p>
+        <h1 className="text-2xl md:text-3xl font-black text-slate-900">My Tickets</h1>
+        <p className="text-slate-500 text-sm mt-0.5">All raffle tickets on your account.</p>
       </div>
 
       {/* Payment success banner */}
@@ -59,16 +59,16 @@ export default function MyTicketsPage() {
         </div>
       ) : tickets.length === 0 ? (
         <div className="card p-10 text-center">
-          <Ticket className="w-12 h-12 text-dark-400 mx-auto mb-4" />
-          <h3 className="text-white font-bold text-lg mb-2">No tickets yet</h3>
-          <p className="text-dark-300 mb-5 text-sm">Enter a raffle to see your tickets here.</p>
+          <Ticket className="w-12 h-12 text-slate-300 mx-auto mb-4" />
+          <h3 className="text-slate-900 font-bold text-lg mb-2">No tickets yet</h3>
+          <p className="text-slate-500 mb-5 text-sm">Enter a raffle to see your tickets here.</p>
           <Link href="/raffles" className="btn-primary">Browse Raffles</Link>
         </div>
       ) : (
         <>
           {active.length > 0 && (
             <div className="space-y-3">
-              <h2 className="text-sm md:text-lg font-bold text-white md:mb-4 flex items-center gap-2">
+              <h2 className="text-sm md:text-lg font-bold text-slate-900 md:mb-4 flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" /> Active ({active.length})
               </h2>
               {/* Mobile: cards */}
@@ -79,7 +79,7 @@ export default function MyTicketsPage() {
           )}
           {completed.length > 0 && (
             <div className="space-y-3">
-              <h2 className="text-sm md:text-lg font-bold text-dark-400 md:mb-4">Past ({completed.length})</h2>
+              <h2 className="text-sm md:text-lg font-bold text-slate-500 md:mb-4">Past ({completed.length})</h2>
               <div className="md:hidden"><TicketCards tickets={completed} /></div>
               <div className="hidden md:block"><TicketTable tickets={completed} /></div>
             </div>
@@ -97,20 +97,20 @@ function TicketCards({ tickets }: { tickets: MyTicket[] }) {
         <div key={t.id} className="card p-4">
           <div className="flex items-start justify-between gap-3 mb-3">
             <div className="flex-1 min-w-0">
-              <p className="text-white font-bold text-sm leading-tight truncate">{t.raffle.title}</p>
-              <p className="text-dark-300 text-xs mt-0.5 truncate">{t.raffle.prizeDescription}</p>
+              <p className="text-slate-900 font-bold text-sm leading-tight truncate">{t.raffle.title}</p>
+              <p className="text-slate-500 text-xs mt-0.5 truncate">{t.raffle.prizeDescription}</p>
             </div>
             <Badge label={t.status} variant={badgeVariantForStatus(t.status)} />
           </div>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               <div>
-                <p className="text-dark-400 text-[10px] uppercase tracking-wider">Ticket</p>
-                <p className="text-brand-400 font-black text-lg font-mono">#{t.ticketNumber}</p>
+                <p className="text-slate-400 text-[10px] uppercase tracking-wider">Ticket</p>
+                <p className="text-brand-500 font-black text-lg font-mono">#{t.ticketNumber}</p>
               </div>
               <div>
-                <p className="text-dark-400 text-[10px] uppercase tracking-wider">Draw Date</p>
-                <p className="text-white text-xs font-medium">{formatDate(t.raffle.drawDate)}</p>
+                <p className="text-slate-400 text-[10px] uppercase tracking-wider">Draw Date</p>
+                <p className="text-slate-900 text-xs font-medium">{formatDate(t.raffle.drawDate)}</p>
               </div>
             </div>
             <Link href={`/raffles/${t.raffle.id}`} className="flex items-center gap-1 text-brand-400 text-xs font-semibold">
@@ -129,7 +129,7 @@ function TicketTable({ tickets }: { tickets: MyTicket[] }) {
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-dark-500 text-dark-200 text-xs uppercase tracking-wider">
+            <tr className="border-b border-slate-200 text-slate-500 text-xs uppercase tracking-wider">
               <th className="text-left px-5 py-3">Raffle</th>
               <th className="text-left px-5 py-3">Ticket #</th>
               <th className="text-left px-5 py-3">Status</th>
@@ -140,15 +140,15 @@ function TicketTable({ tickets }: { tickets: MyTicket[] }) {
           </thead>
           <tbody>
             {tickets.map((t) => (
-              <tr key={t.id} className="border-b border-dark-600 last:border-0 hover:bg-dark-700/50 transition-colors">
+              <tr key={t.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50 transition-colors">
                 <td className="px-5 py-4">
-                  <p className="text-white font-medium">{t.raffle.title}</p>
-                  <p className="text-dark-300 text-xs">{t.raffle.prizeDescription}</p>
+                  <p className="text-slate-900 font-medium">{t.raffle.title}</p>
+                  <p className="text-slate-500 text-xs">{t.raffle.prizeDescription}</p>
                 </td>
-                <td className="px-5 py-4 font-mono text-brand-400 font-bold">#{t.ticketNumber}</td>
+                <td className="px-5 py-4 font-mono text-brand-600 font-bold">#{t.ticketNumber}</td>
                 <td className="px-5 py-4"><Badge label={t.status} variant={badgeVariantForStatus(t.status)} /></td>
-                <td className="px-5 py-4 text-dark-100">{formatDate(t.raffle.drawDate)}</td>
-                <td className="px-5 py-4 text-dark-100">{t.purchasedAt ? formatDate(t.purchasedAt) : '—'}</td>
+                <td className="px-5 py-4 text-slate-700">{formatDate(t.raffle.drawDate)}</td>
+                <td className="px-5 py-4 text-slate-700">{t.purchasedAt ? formatDate(t.purchasedAt) : '—'}</td>
                 <td className="px-5 py-4">
                   <Link href={`/raffles/${t.raffle.id}`} className="text-brand-400 hover:text-brand-300 inline-flex items-center gap-1 text-xs">
                     View <ExternalLink className="w-3 h-3" />

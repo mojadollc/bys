@@ -124,35 +124,35 @@ export default function ProfilePage() {
 
       {/* ── Quick links ── */}
       {!editing && (
-        <div className="card divide-y divide-dark-700">
+        <div className="card divide-y divide-slate-100">
           {/* Admin Console — only for ADMIN / SUB_ADMIN */}
           {(user?.role === 'ADMIN' || user?.role === 'SUB_ADMIN') && (
-            <Link href="/admin" className="flex items-center gap-3 px-4 py-3.5 active:bg-dark-700 transition-colors">
+            <Link href="/admin" className="flex items-center gap-3 px-4 py-3.5 hover:bg-slate-50 transition-colors">
               <div className="w-9 h-9 rounded-xl bg-indigo-500/10 flex items-center justify-center flex-shrink-0">
-                <Settings className="w-4 h-4 text-indigo-400" />
+                <Settings className="w-4 h-4 text-indigo-500" />
               </div>
               <div className="flex-1">
-                <span className="text-white text-sm font-medium">Admin Console</span>
-                <p className="text-indigo-400 text-xs">
+                <span className="text-slate-900 text-sm font-medium">Admin Console</span>
+                <p className="text-indigo-500 text-xs">
                   {user.role === 'ADMIN' ? 'Full admin access' : 'Sub-admin access'}
                 </p>
               </div>
-              <ChevronRight className="w-4 h-4 text-dark-400" />
+              <ChevronRight className="w-4 h-4 text-slate-400" />
             </Link>
           )}
-          <Link href="/dashboard/notifications" className="flex items-center gap-3 px-4 py-3.5 active:bg-dark-700 transition-colors">
+          <Link href="/dashboard/notifications" className="flex items-center gap-3 px-4 py-3.5 hover:bg-slate-50 transition-colors">
             <div className="w-9 h-9 rounded-xl bg-brand-500/10 flex items-center justify-center flex-shrink-0">
-              <Bell className="w-4 h-4 text-brand-400" />
+              <Bell className="w-4 h-4 text-brand-500" />
             </div>
-            <span className="flex-1 text-white text-sm font-medium">Notifications</span>
-            <ChevronRight className="w-4 h-4 text-dark-400" />
+            <span className="flex-1 text-slate-900 text-sm font-medium">Notifications</span>
+            <ChevronRight className="w-4 h-4 text-slate-400" />
           </Link>
-          <Link href="/dashboard/tickets" className="flex items-center gap-3 px-4 py-3.5 active:bg-dark-700 transition-colors">
+          <Link href="/dashboard/tickets" className="flex items-center gap-3 px-4 py-3.5 hover:bg-slate-50 transition-colors">
             <div className="w-9 h-9 rounded-xl bg-purple-500/10 flex items-center justify-center flex-shrink-0">
-              <Shield className="w-4 h-4 text-purple-400" />
+              <Shield className="w-4 h-4 text-purple-500" />
             </div>
-            <span className="flex-1 text-white text-sm font-medium">My Tickets</span>
-            <ChevronRight className="w-4 h-4 text-dark-400" />
+            <span className="flex-1 text-slate-900 text-sm font-medium">My Tickets</span>
+            <ChevronRight className="w-4 h-4 text-slate-400" />
           </Link>
         </div>
       )}
@@ -168,15 +168,15 @@ export default function ProfilePage() {
       {/* ── Edit form ── */}
       {editing && (
         <form onSubmit={handleSubmit} className="card p-5 space-y-4">
-          <h2 className="text-white font-bold text-base">Edit Profile</h2>
+          <h2 className="text-slate-900 font-bold text-base">Edit Profile</h2>
 
           <div>
-            <label className="block text-dark-100 text-sm mb-1.5">Full Name</label>
+            <label className="block text-slate-700 text-sm mb-1.5">Full Name</label>
             <input type="text" required value={form.name} onChange={set('name')} className="input" />
           </div>
 
           <div>
-            <label className="block text-dark-100 text-sm mb-1.5">Email Address</label>
+            <label className="block text-slate-700 text-sm mb-1.5">Email Address</label>
             <div className="relative">
               <input type="email" value={user?.email ?? ''} disabled className="input opacity-50 cursor-not-allowed" />
               {user?.isEmailVerified && <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-400" />}
@@ -190,8 +190,8 @@ export default function ProfilePage() {
           </div>
 
           <div>
-            <label className="block text-dark-100 text-sm mb-1.5">
-              Phone <span className="text-red-400 text-xs">* required for tickets</span>
+            <label className="block text-slate-700 text-sm mb-1.5">
+              Phone <span className="text-red-500 text-xs">* required for tickets</span>
             </label>
             {user?.phone ? (
               <div className="relative">
@@ -208,12 +208,12 @@ export default function ProfilePage() {
           </div>
 
           <div>
-            <label className="block text-dark-100 text-sm mb-1.5">Avatar URL <span className="text-dark-300">(optional)</span></label>
+            <label className="block text-slate-700 text-sm mb-1.5">Avatar URL <span className="text-slate-400">(optional)</span></label>
             <input type="url" value={form.avatarUrl} onChange={set('avatarUrl')} placeholder="https://…" className="input" />
           </div>
 
           <div className="flex gap-3 pt-1">
-            <button type="button" onClick={() => setEditing(false)} className="flex-1 py-3 rounded-xl border border-dark-500 text-dark-200 text-sm font-semibold">
+            <button type="button" onClick={() => setEditing(false)} className="flex-1 py-3 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-50 transition-colors">
               Cancel
             </button>
             <Button type="submit" loading={loading} className="flex-1">

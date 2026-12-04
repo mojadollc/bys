@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import {
-  Menu, X, Ticket, LayoutDashboard, LogOut, User, ChevronDown,
+  Menu, X, Ticket, LayoutDashboard, LogOut, LogIn, User, ChevronDown,
   Home, Car, Trophy, Tv2, Megaphone, CalendarDays, ShieldCheck, Settings,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
@@ -176,20 +176,26 @@ export function Navbar() {
 
               {/* User profile strip — shown when logged in */}
               {user && (
-                <div className="px-4 py-4 border-b border-[#2d2d2d] flex items-center gap-3 bg-[#1a1a1a]">
-                  <div className="w-11 h-11 rounded-full bg-brand-gradient flex items-center justify-center text-white font-black text-lg flex-shrink-0">
-                    {user.name.charAt(0).toUpperCase()}
+                <div className="px-4 pt-4 pb-3 border-b border-[#2d2d2d] bg-[#141414]">
+                  <div className="flex items-center gap-3 mb-3">
+                    <div className="w-12 h-12 rounded-2xl bg-brand-gradient flex items-center justify-center text-white font-black text-xl flex-shrink-0 shadow-brand">
+                      {user.name.charAt(0).toUpperCase()}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-white font-bold text-base truncate">{user.name}</p>
+                      <p className="text-[#666] text-xs truncate">{user.email}</p>
+                    </div>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-white font-bold text-sm truncate">{user.name}</p>
-                    <p className="text-[#888] text-xs truncate">{user.email}</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Link href="/dashboard"
+                      className="flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#f97316]/15 border border-[#f97316]/25 text-[#f97316] text-sm font-semibold">
+                      <LayoutDashboard className="w-4 h-4" /> Dashboard
+                    </Link>
+                    <Link href="/dashboard/profile"
+                      className="flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#1e1e1e] border border-[#2d2d2d] text-white text-sm font-semibold">
+                      <User className="w-4 h-4 text-[#888]" /> Profile
+                    </Link>
                   </div>
-                  <Link
-                    href="/dashboard"
-                    className="text-xs font-semibold text-[#f97316] border border-[#f97316]/30 rounded-lg px-3 py-1.5 bg-[#f97316]/10 flex-shrink-0"
-                  >
-                    Dashboard
-                  </Link>
                 </div>
               )}
 
@@ -226,39 +232,37 @@ export function Navbar() {
               </nav>
 
               {/* Auth actions */}
-              <div className="px-4 pb-5 pt-2 border-t border-[#2d2d2d] space-y-2">
+              <div className="px-4 pb-6 pt-3 border-t border-[#2d2d2d] space-y-2.5">
                 {user ? (
                   <>
-                    <Link
-                      href="/dashboard/profile"
-                      className="flex items-center gap-3 w-full px-4 py-3.5 rounded-2xl bg-[#1a1a1a] border border-[#2d2d2d] text-white font-semibold text-sm"
-                    >
-                      <User className="w-4 h-4 text-[#888]" /> My Profile
-                    </Link>
                     {(user.role === 'ADMIN' || user.role === 'SUB_ADMIN') && (
                       <Link
                         href="/admin"
                         className="flex items-center gap-3 w-full px-4 py-3.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 font-semibold text-sm"
                       >
-                        <Settings className="w-4 h-4" /> Admin Console
+                        <Settings className="w-4 h-4" />
+                        <span className="flex-1">Admin Console</span>
+                        <ChevronDown className="w-4 h-4 -rotate-90 opacity-50" />
                       </Link>
                     )}
                     <button
                       onClick={() => { logout(); setOpen(false); }}
-                      className="flex items-center gap-3 w-full px-4 py-3.5 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-400 font-semibold text-sm"
+                      className="flex items-center gap-3 w-full px-4 py-3.5 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-400 font-semibold text-sm active:scale-[0.98] transition-transform"
                     >
-                      <LogOut className="w-4 h-4" /> Sign Out
+                      <LogOut className="w-4 h-4" />
+                      <span className="flex-1">Sign Out</span>
                     </button>
                   </>
                 ) : (
                   <>
-                    <Link href="/auth/login"
-                      className="flex items-center justify-center w-full py-4 rounded-2xl bg-[#1a1a1a] border border-[#2d2d2d] text-white font-bold text-base">
-                      Sign In
-                    </Link>
+                    <p className="text-[#555] text-xs text-center pb-1">Join 180,000+ members</p>
                     <Link href="/auth/register"
-                      className="flex items-center justify-center w-full py-4 rounded-2xl bg-gradient-to-r from-[#ea6c0a] to-[#f97316] text-white font-black text-base shadow-[0_4px_20px_rgba(249,115,22,0.35)]">
+                      className="flex items-center justify-center gap-2 w-full py-4 rounded-2xl bg-gradient-to-r from-[#ea6c0a] to-[#f97316] text-white font-black text-base shadow-[0_4px_20px_rgba(249,115,22,0.4)] active:scale-[0.98] transition-transform">
                       Get Started — Free
+                    </Link>
+                    <Link href="/auth/login"
+                      className="flex items-center justify-center gap-2 w-full py-3.5 rounded-2xl bg-[#1a1a1a] border border-[#2d2d2d] text-white font-semibold text-sm active:scale-[0.98] transition-transform">
+                      <LogIn className="w-4 h-4 text-[#888]" /> Sign In
                     </Link>
                   </>
                 )}

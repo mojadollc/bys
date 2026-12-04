@@ -124,20 +124,21 @@ function RouletteWheel({
   const max = Math.max(ticketCount, SEGMENTS + 1);
   const [nums, setNums] = useState<number[]>(() => buildWheelNums(max));
 
-  // Rotation state kept in refs to avoid re-render on every frame
-  const angleRef    = useRef(0);          // current rotation in radians
-  const velRef      = useRef(TWO_PI * 4); // radians/sec — full speed
+  const angleRef    = useRef(0);
+  const velRef      = useRef(TWO_PI * 4);
   const rafRef      = useRef<number>(0);
   const lastTRef    = useRef<number>(0);
+  const reshuffleRef = useRef<number>(0); // tracks time since last reshuffle
   const [displayAngle, setDisplayAngle] = useState(0);
   const [landingNum, setLandingNum]     = useState<number | null>(null);
 
-  // Reshuffle numbers when a new scramble starts
+  // Reset on new scramble
   useEffect(() => {
     if (running) {
       setNums(buildWheelNums(max));
       velRef.current = TWO_PI * 4;
       setLandingNum(null);
+      reshuffleRef.current = 0;
     }
   }, [running, max]);
 
@@ -150,25 +151,32 @@ function RouletteWheel({
     lastTRef.current = performance.now();
 
     function frame(now: number) {
-      const dt = Math.min((now - lastTRef.current) / 1000, 0.05); // cap at 50ms
+      const dt = Math.min((now - lastTRef.current) / 1000, 0.05);
       lastTRef.current = now;
 
-      // Target velocity: full speed (4 rev/s) → near-zero, driven by slowdown
       const targetVel = TWO_PI * 4 * Math.max(0, 1 - slowdown);
-      // Ease velocity toward target
       velRef.current += (targetVel - velRef.current) * Math.min(dt * 3, 1);
-
       angleRef.current = (angleRef.current + velRef.current * dt) % TWO_PI;
       setDisplayAngle(angleRef.current);
 
-      onTick?.(slowdown > 0.3);
+      // Reshuffle numbers while spinning fast (slowdown < 0.4)
+      // — gives illusion all tickets are flying past
+      if (slowdown < 0.4) {
+        reshuffleRef.current += dt;
+        const interval = 0.08 + slowdown * 0.3; // faster reshuffle at full speed
+        if (reshuffleRef.current >= interval) {
+          reshuffleRef.current = 0;
+          setNums(buildWheelNums(max));
+        }
+      }
 
+      onTick?.(slowdown > 0.3);
       rafRef.current = requestAnimationFrame(frame);
     }
 
     rafRef.current = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(rafRef.current);
-  }, [running, slowdown, onTick]);
+  }, [running, slowdown, onTick, max]);
 
   // When wheel stops, compute which segment is under the pointer (top = 270°)
   useEffect(() => {
@@ -196,7 +204,10 @@ function RouletteWheel({
   return (
     <div className="flex flex-col items-center gap-4 w-full">
       <p className="text-dark-400 text-xs font-mono">
-        Pool: <span className="text-dark-200 font-bold">{ticketCount.toLocaleString()}</span> tickets
+        Pool: <span className="text-amber-400 font-black">{ticketCount.toLocaleString()}</span> tickets in draw
+        {ticketCount > SEGMENTS && (
+          <span className="text-dark-500 ml-1">(showing 16 at a time)</span>
+        )}
       </p>
 
       <div className="relative" style={{ width: SIZE, height: SIZE, maxWidth: '90vw' }}>

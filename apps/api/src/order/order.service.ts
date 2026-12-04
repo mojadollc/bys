@@ -446,13 +446,19 @@ export class OrderService {
       select: { id: true },
     });
     // Find PENDING orders whose reservation was released/expired (slot removed from cart)
-    const releasedSlots = await this.prisma.order.findMany({
-      where: {
-        status: 'PENDING',
-        slotReservation: { state: { in: ['EXPIRED', 'RELEASED'] } },
-      },
-      select: { id: true },
+    const releasedReservations = await this.prisma.slotReservation.findMany({
+      where: { state: { in: ['EXPIRED', 'RELEASED'] } },
+      select: { raffleId: true, slotNumber: true },
     });
+    const releasedSlots = releasedReservations.length
+      ? await this.prisma.order.findMany({
+          where: {
+            status: 'PENDING',
+            OR: releasedReservations.map((r) => ({ raffleId: r.raffleId, slotNumber: r.slotNumber })),
+          },
+          select: { id: true },
+        })
+      : [];
     const allIds = [...new Set([...stale.map((o) => o.id), ...releasedSlots.map((o) => o.id)])];
     if (!allIds.length) return;
     await this.prisma.order.updateMany({

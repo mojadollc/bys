@@ -150,7 +150,7 @@ export default async function HomePage() {
               </Link>
             </div>
 
-            <div className="flex flex-wrap justify-center gap-5 text-sm text-dark-200">
+            <div className="flex flex-wrap justify-center gap-5 text-sm text-slate-300">
               {[
                 { icon: Trophy, text: 'Live Verified Draws' },
                 { icon: Users,  text: '180,000+ Members' },
@@ -169,7 +169,7 @@ export default async function HomePage() {
 
       {/* ── ACTIVE RAFFLES ───────────────────────────────────────────────── */}
       {activeRaffles.length > 0 && (
-        <section className="bg-dark-900 py-8 md:py-10 pb-24">
+        <section style={{ background: '#0f172a' }} className="py-8 md:py-10 pb-24">
           <div className="container-bys">
             <div className="flex items-end justify-between mb-4 md:mb-6">
               <div>
@@ -190,11 +190,11 @@ export default async function HomePage() {
                 const spotsLeft = raffle.maxTickets - raffle.soldTickets;
 
                 return (
-                  <div key={raffle.id} className="group relative bg-dark-800 border border-dark-500 rounded-2xl overflow-hidden hover:border-brand-500/40 transition-all duration-300 hover:shadow-[0_0_40px_-12px_rgba(249,115,22,0.3)]">
+                  <div key={raffle.id} className="group relative rounded-2xl overflow-hidden hover:border-brand-500/40 transition-all duration-300 hover:shadow-[0_0_40px_-12px_rgba(249,115,22,0.3)]" style={{ background: '#1e293b', border: '1px solid #334155' }}>
                     <div className="flex flex-col md:flex-row">
                       <div className="relative md:w-80 lg:w-96 aspect-[16/9] md:aspect-auto flex-shrink-0">
                         <Image src={img} alt={raffle.title} fill className="object-cover group-hover:scale-105 transition-transform duration-500" unoptimized />
-                        <div className="absolute inset-0 bg-gradient-to-r from-transparent to-dark-800/80 hidden md:block" />
+                        <div className="absolute inset-0 bg-gradient-to-r from-transparent to-[#1e293b]/80 hidden md:block" />
                         <div className="absolute top-3 left-3">
                           <span className="badge-green text-xs">● LIVE</span>
                         </div>
@@ -208,16 +208,16 @@ export default async function HomePage() {
                       <div className="flex-1 p-6 flex flex-col justify-between gap-4">
                         <div>
                           <h3 className="text-white font-black text-xl mb-1">{raffle.title}</h3>
-                          <p className="text-dark-200 text-sm mb-4 line-clamp-2">{raffle.description}</p>
+                          <p className="text-slate-400 text-sm mb-4 line-clamp-2">{raffle.description}</p>
 
                           <div className="mb-3">
                             <div className="flex justify-between text-xs mb-1.5">
-                              <span className="text-dark-300">{raffle.soldTickets.toLocaleString()} slots taken</span>
+                              <span className="text-slate-400">{raffle.soldTickets.toLocaleString()} slots taken</span>
                               <span className={spotsLeft < 20 ? 'text-red-400 font-bold' : 'text-emerald-400 font-semibold'}>
                                 {spotsLeft.toLocaleString()} left
                               </span>
                             </div>
-                            <div className="w-full h-2 bg-dark-600 rounded-full overflow-hidden">
+                            <div className="w-full h-2 rounded-full overflow-hidden" style={{ background: '#334155' }}>
                               <div
                                 className={`h-full rounded-full transition-all ${pct > 80 ? 'bg-red-500' : 'bg-gradient-to-r from-brand-600 to-brand-400'}`}
                                 style={{ width: `${pct}%` }}
@@ -225,15 +225,15 @@ export default async function HomePage() {
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-2 text-xs text-dark-300">
+                          <div className="flex items-center gap-2 text-xs text-slate-400">
                             <span>Draw closes:</span>
                             <Countdown target={raffle.drawDate} compact />
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between gap-4 pt-4 border-t border-dark-600">
+                        <div className="flex items-center justify-between gap-4 pt-4" style={{ borderTop: '1px solid #334155' }}>
                           <div>
-                            <p className="text-dark-400 text-xs">Per slot</p>
+                            <p className="text-slate-500 text-xs">Per slot</p>
                             <p className="text-white text-2xl font-black">₱{price.toLocaleString('en-PH')}</p>
                           </div>
                           <Link href={`/raffles/${raffle.id}`} className="btn-primary px-6 py-3 text-sm">
@@ -251,7 +251,7 @@ export default async function HomePage() {
       )}
 
       {/* ── HOW IT WORKS ─────────────────────────────────────────────────── */}
-      <section className="relative bg-dark-800 border-y border-dark-500 py-8 md:py-10 overflow-hidden">
+      <section className="relative border-y py-8 md:py-10 overflow-hidden" style={{ background: '#1e293b', borderColor: '#334155' }}>
         {/* Background grid */}
         <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'linear-gradient(#f97316 1px, transparent 1px), linear-gradient(90deg, #f97316 1px, transparent 1px)', backgroundSize: '60px 60px' }} />
 
@@ -259,7 +259,7 @@ export default async function HomePage() {
           <div className="text-center mb-6 md:mb-8">
             <p className="text-brand-500 text-xs font-bold uppercase tracking-[0.2em] mb-2 md:mb-3">Simple Process</p>
             <h2 className="text-2xl md:text-4xl font-black text-white">How It Works</h2>
-            <p className="text-dark-200 mt-2 md:mt-3 max-w-md mx-auto text-sm md:text-base">Four steps from slot purchase to driving your dream car home.</p>
+            <p className="text-slate-400 mt-2 md:mt-3 max-w-md mx-auto text-sm md:text-base">Four steps from slot purchase to driving your dream car home.</p>
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-5">
@@ -269,11 +269,11 @@ export default async function HomePage() {
               { n: '03', title: 'Watch the Live Draw', desc: 'Draw day is streamed live on Facebook & YouTube. Every slot is entered.',   icon: '📺' },
               { n: '04', title: 'Collect Your Prize',  desc: 'Win and we arrange full delivery of your vehicle to your door, anywhere in the Philippines.',     icon: '🏆' },
             ].map(({ n, title, desc, icon }) => (
-              <div key={n} className="relative bg-dark-900 border border-dark-500 rounded-2xl p-4 md:p-6 hover:border-brand-500/30 transition-all group">
-                <div className="absolute top-3 right-3 md:top-4 md:right-4 text-dark-700 font-black text-3xl md:text-5xl leading-none select-none group-hover:text-dark-600 transition-colors">{n}</div>
+              <div key={n} className="relative rounded-2xl p-4 md:p-6 hover:border-brand-500/30 transition-all group" style={{ background: '#0f172a', border: '1px solid #334155' }}>
+                <div className="absolute top-3 right-3 md:top-4 md:right-4 font-black text-3xl md:text-5xl leading-none select-none transition-colors" style={{ color: '#1e293b' }}>{n}</div>
                 <div className="text-2xl md:text-4xl mb-2 md:mb-4">{icon}</div>
                 <h3 className="text-white font-bold mb-1 text-sm md:text-lg">{title}</h3>
-                <p className="text-dark-200 text-xs md:text-sm leading-relaxed">{desc}</p>
+                <p className="text-slate-400 text-xs md:text-sm leading-relaxed">{desc}</p>
               </div>
             ))}
           </div>
@@ -287,29 +287,29 @@ export default async function HomePage() {
       </section>
 
       {/* ── TESTIMONIALS ─────────────────────────────────────────────────── */}
-      <section className="bg-dark-900 py-8 md:py-10">
+      <section style={{ background: '#0f172a' }} className="py-8 md:py-10">
         <div className="container-bys">
           <div className="text-center mb-6 md:mb-8">
             <p className="text-brand-500 text-xs font-bold uppercase tracking-[0.2em] mb-2 md:mb-3">Real Winners</p>
             <h2 className="text-2xl md:text-4xl font-black text-white">Every Raffle Has a Winner</h2>
-            <p className="text-dark-200 mt-3">Here are some of theirs.</p>
+            <p className="text-slate-400 mt-3">Here are some of theirs.</p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5">
             {TESTIMONIALS.map((t) => (
-              <div key={t.id} className="bg-dark-800 border border-dark-500 rounded-2xl p-5 flex flex-col gap-4 hover:border-dark-400 transition-colors">
+              <div key={t.id} className="rounded-2xl p-5 flex flex-col gap-4 transition-colors" style={{ background: '#1e293b', border: '1px solid #334155' }}>
                 <div className="flex gap-0.5">
                   {Array.from({ length: t.rating }).map((_, i) => (
                     <Star key={i} className="w-3.5 h-3.5 fill-brand-500 text-brand-500" />
                   ))}
                 </div>
-                <p className="text-dark-100 text-sm leading-relaxed flex-1">"{t.text}"</p>
-                <div className="flex items-center gap-3 pt-3 border-t border-dark-600">
+                <p className="text-slate-300 text-sm leading-relaxed flex-1">&ldquo;{t.text}&rdquo;</p>
+                <div className="flex items-center gap-3 pt-3" style={{ borderTop: '1px solid #334155' }}>
                   <img src={t.avatar} alt={t.name} className="w-9 h-9 rounded-full object-cover" />
                   <div>
                     <p className="text-white font-semibold text-sm">{t.name}</p>
                     <p className="text-brand-400 text-xs">{t.vehicle}</p>
-                    <p className="text-dark-400 text-xs">{t.location}</p>
+                    <p className="text-slate-500 text-xs">{t.location}</p>
                   </div>
                 </div>
               </div>
@@ -319,7 +319,7 @@ export default async function HomePage() {
       </section>
 
       {/* ── TRUST STRIP ──────────────────────────────────────────────────── */}
-      <section className="bg-dark-800 border-y border-dark-500 py-8">
+      <section className="border-y py-8" style={{ background: '#1e293b', borderColor: '#334155' }}>
         <div className="container-bys">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {[
@@ -332,7 +332,7 @@ export default async function HomePage() {
                 </div>
                 <div>
                   <h3 className="text-white font-bold mb-1">{title}</h3>
-                  <p className="text-dark-200 text-sm leading-relaxed">{desc}</p>
+                  <p className="text-slate-400 text-sm leading-relaxed">{desc}</p>
                 </div>
               </div>
             ))}
@@ -341,7 +341,7 @@ export default async function HomePage() {
       </section>
 
       {/* ── BOTTOM CTA ───────────────────────────────────────────────────── */}
-      <section className="relative bg-dark-900 py-10 md:py-12 overflow-hidden">
+      <section className="relative py-10 md:py-12 overflow-hidden" style={{ background: '#0f172a' }}>
         <div className="absolute inset-0 bg-gradient-to-br from-brand-600/10 via-transparent to-transparent" />
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-brand-500/5 rounded-full blur-3xl" />
         <div className="relative container-bys text-center">
@@ -350,7 +350,7 @@ export default async function HomePage() {
             One Slot.<br />
             <span className="gradient-text">One Winner.</span>
           </h2>
-          <p className="text-dark-200 text-base md:text-xl mb-8 md:mb-10 max-w-lg mx-auto">
+          <p className="text-slate-400 text-base md:text-xl mb-8 md:mb-10 max-w-lg mx-auto">
             Your dream car is waiting. Pick a slot today and be the next winner.
           </p>
           <div className="flex flex-wrap gap-4 justify-center">

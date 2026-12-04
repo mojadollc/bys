@@ -43,7 +43,7 @@ const SOCIALS = [
 
 export function Footer() {
   return (
-    <footer className="bg-dark-800 border-t border-dark-500">
+    <footer style={{ background: '#1e293b', borderTop: '1px solid #334155' }}>
       <div className="container-bys py-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10">
           {/* Brand */}
@@ -54,8 +54,8 @@ export function Footer() {
               </div>
               <span className="text-xl font-bold text-white">BYS<span className="text-brand-500">.</span></span>
             </Link>
-            <p className="text-dark-100 text-sm leading-relaxed max-w-xs mb-6">
-              Build Your Success. The Philippines' most trusted vehicle raffle platform. Licensed, transparent, and fair.
+            <p className="text-slate-300 text-sm leading-relaxed max-w-xs mb-6">
+              Build Your Success. The Philippines&apos; most trusted vehicle raffle platform. Licensed, transparent, and fair.
             </p>
             <div className="flex gap-3">
               {SOCIALS.map(({ href, Icon, label }) => (
@@ -65,7 +65,8 @@ export function Footer() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={label}
-                  className="w-9 h-9 rounded-lg bg-dark-600 border border-dark-400 flex items-center justify-center text-dark-200 hover:text-white hover:border-brand-500 hover:bg-dark-500 transition-all"
+                  className="w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:border-brand-500 transition-all"
+                  style={{ background: '#334155', border: '1px solid #475569' }}
                 >
                   <Icon />
                 </a>
@@ -80,7 +81,7 @@ export function Footer() {
               <ul className="space-y-2.5">
                 {links.map(({ href, label }) => (
                   <li key={href}>
-                    <Link href={href} className="text-dark-100 hover:text-white text-sm transition-colors">
+                    <Link href={href} className="text-slate-400 hover:text-white text-sm transition-colors">
                       {label}
                     </Link>
                   </li>
@@ -91,7 +92,7 @@ export function Footer() {
         </div>
 
         {/* Bottom bar */}
-        <div className="border-t border-slate-600 mt-12 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+        <div className="mt-12 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500" style={{ borderTop: '1px solid #334155' }}>
           <p>© {new Date().getFullYear()} BYS — Build Your Success. All rights reserved.</p>
           <div className="flex items-center gap-4">
             <span className="flex items-center gap-1.5">

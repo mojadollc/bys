@@ -57,7 +57,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className="scroll-smooth">
-      <body className="bg-dark-900 text-dark-100 font-sans antialiased">
+      <body className="bg-white text-slate-900 font-sans antialiased">
         <AuthProvider>
           <PWAProvider />
           <ChristmasOverlay />

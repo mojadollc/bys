@@ -32,26 +32,26 @@
     /* Mobile bottom nav height + safe area */
     --mobile-nav-height: calc(4rem + env(safe-area-inset-bottom));
 
-    /* ── Light theme: dark-* scale inverted ──────────────────────────
-       dark-900 (deepest bg)  → white
-       dark-800 (card bg)     → near-white
-       dark-700 (input bg)    → light grey
-       dark-600 (subtle bg)   → soft grey
-       dark-500 (border)      → mid grey border
-       dark-400 (strong bdr)  → darker border
-       dark-300 (muted icon)  → medium text
-       dark-200 (placeholder) → muted text
-       dark-100 (body text)   → near-black text
+    /* ── Light theme: slate-based neutral scale ──────────────────────
+       dark-900 (page bg)     → white
+       dark-800 (card bg)     → slate-50
+       dark-700 (input bg)    → slate-100
+       dark-600 (subtle bg)   → slate-200
+       dark-500 (border)      → slate-300
+       dark-400 (strong bdr)  → slate-400
+       dark-300 (muted icon)  → slate-500
+       dark-200 (muted text)  → slate-600
+       dark-100 (body text)   → slate-900
     ──────────────────────────────────────────────────────────────── */
     --dark-900: #ffffff;
-    --dark-800: #f8f8f8;
-    --dark-700: #f0f0f0;
-    --dark-600: #e8e8e8;
-    --dark-500: #d4d4d4;
-    --dark-400: #b8b8b8;
-    --dark-300: #777777;
-    --dark-200: #555555;
-    --dark-100: #1a1a1a;
+    --dark-800: #f8fafc;
+    --dark-700: #f1f5f9;
+    --dark-600: #e2e8f0;
+    --dark-500: #cbd5e1;
+    --dark-400: #94a3b8;
+    --dark-300: #64748b;
+    --dark-200: #475569;
+    --dark-100: #0f172a;
   }
 
   /* In standalone PWA/TWA the status bar is inside the app chrome,
@@ -74,6 +74,7 @@
   body {
     @apply bg-dark-900 text-dark-100 font-sans;
     min-height: 100vh;
+    color: #0f172a;
   }
 
   ::selection {
@@ -85,10 +86,10 @@
     width: 6px;
   }
   ::-webkit-scrollbar-track {
-    background: #f0f0f0;
+    background: #f1f5f9;
   }
   ::-webkit-scrollbar-thumb {
-    background: #d4d4d4;
+    background: #cbd5e1;
     border-radius: 3px;
   }
   ::-webkit-scrollbar-thumb:hover {
@@ -371,7 +372,7 @@ body {
   height: 2.25rem;
   display: flex;
   align-items: center;
-  background: linear-gradient(90deg, #fff7ed 0%, #fff3e0 30%, #fff7ed 60%, #fff0d6 100%);
+  background: linear-gradient(90deg, #fff7ed 0%, #ffedd5 30%, #fff7ed 60%, #ffedd5 100%);
   background-size: 300% 100%;
   animation: stripBgShift 6s ease-in-out infinite alternate;
   position: relative;

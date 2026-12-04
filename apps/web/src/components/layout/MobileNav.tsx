@@ -31,7 +31,7 @@ export function MobileNav() {
     <nav
       className="fixed bottom-0 left-0 right-0 z-50 md:hidden admin-bottom-nav"
     >
-      <div className="bg-white/95 backdrop-blur-xl border-t border-dark-500 shadow-[0_-4px_24px_rgba(0,0,0,0.1)]">
+      <div className="bg-white border-t border-slate-200 shadow-[0_-2px_16px_rgba(0,0,0,0.08)]">
         <div className={cn('grid h-16', showInstall ? 'grid-cols-5' : 'grid-cols-5')}>
 
           {tabs.map(({ href, label, icon: Icon }) => {
@@ -44,7 +44,7 @@ export function MobileNav() {
                 href={isDashboard && !user ? '/auth/login?from=/dashboard' : href}
                 className={cn(
                   'flex flex-col items-center justify-center gap-1 relative transition-colors duration-150',
-                  isActive ? 'text-brand-500' : 'text-dark-300',
+                  isActive ? 'text-brand-500' : 'text-slate-400',
                 )}
               >
                 {isActive && (
@@ -52,16 +52,16 @@ export function MobileNav() {
                 )}
                 <div className={cn(
                   'relative flex items-center justify-center w-8 h-8 rounded-xl transition-all duration-150',
-                  isActive && 'bg-brand-500/15',
+                  isActive && 'bg-brand-500/10',
                 )}>
-                  <Icon className={cn('w-5 h-5', isActive && 'drop-shadow-[0_0_6px_rgba(249,115,22,0.8)]')} />
+                  <Icon className={cn('w-5 h-5', isActive && 'drop-shadow-[0_0_6px_rgba(249,115,22,0.6)]')} />
                   {isDashboard && user && !isActive && (
-                    <span className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-brand-500 border border-dark-900" />
+                    <span className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-brand-500 border border-white" />
                   )}
                 </div>
                 <span className={cn(
                   'text-[10px] font-semibold leading-none',
-                  isActive ? 'text-brand-400' : 'text-dark-400',
+                  isActive ? 'text-brand-500' : 'text-slate-400',
                 )}>
                   {label}
                 </span>

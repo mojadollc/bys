@@ -4,8 +4,8 @@ import {
   Radio, Camera, UserCheck, ShieldCheck, Play, Globe, CheckCircle2,
   Trophy, Loader2, AlertTriangle, Plus, X, Trash2,
   FlaskConical, ExternalLink, Eye, Volume2, VolumeX,
-  ChevronDown, ChevronUp, Beaker, Clock, Ticket,
-  RotateCcw, RefreshCw, Download, MonitorPlay, Megaphone,
+  ChevronDown, ChevronUp, Beaker, Clock,
+  RotateCcw, Megaphone,
 } from 'lucide-react';
 import Link from 'next/link';
 import {
@@ -278,7 +278,6 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
   const [err, setErr]                 = useState('');
   const [scrambleSec, setScrambleSec] = useState(30);
   const [now, setNow]                 = useState(Date.now());
-  const [replayKey, setReplayKey]     = useState(0);
   const [adminWheelPhase, setAdminWheelPhase] = useState<WheelPhase>('idle');
   const revealFiredRef                = useRef<Set<number>>(new Set());
   const wheelPhasePickRef             = useRef<number>(-1);
@@ -382,32 +381,6 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
     act('reset', () => adminApi.resetDraw(event.id));
   }
 
-  function handleReplay() {
-    setReplayKey((k) => k + 1);
-  }
-
-  function handlePreview() {
-    window.open(`/arena/live/${event.id}`, '_blank');
-  }
-
-  function handleDownloadReport() {
-    const rows = [
-      ['Prize', 'Ticket #', 'Winner', 'Revealed At'],
-      ...picks.filter((p) => p.isRevealed).map((p) => [
-        prizes[p.prizeIndex]?.label ?? `Prize ${p.prizeIndex + 1}`,
-        String(p.ticketNumber ?? ''),
-        p.winnerName ?? '',
-        p.revealedAt ? new Date(p.revealedAt).toLocaleString() : '',
-      ]),
-    ];
-    const csv = rows.map((r) => r.map((c) => `"${c}"`).join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a'); a.href = url;
-    a.download = `draw-report-${event.id.slice(0, 8)}.csv`; a.click();
-    URL.revokeObjectURL(url);
-  }
-
   return (
     <div className="space-y-4">
       {/* Prize status pills */}
@@ -464,20 +437,10 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
                   <AdminWheelDisplay
                     ticketNumber={null}
                     phase={adminWheelPhase}
-                    onStopped={() => setAdminWheelPhase('stopping')}
+                    onStopped={() => setAdminWheelPhase('masked')}
                   />
                 )}
                 {scrambleActive && <p className="text-xs text-indigo-300 text-center animate-pulse">Winner auto-selected when wheel stops</p>}
-                {!scrambleActive && scrambleWasStarted && adminWheelPhase === 'idle' && (
-                  <div className="space-y-2">
-                    <p className="text-xs text-amber-400 text-center animate-pulse">⏳ Selecting winner…</p>
-                    <button onClick={() => act(`pick-${activePickIdx}`, () => adminApi.pickPrize(event.id, activePickIdx))}
-                      disabled={!!busy} className={`w-full ${btnAmber}`}>
-                      {busy === `pick-${activePickIdx}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <Ticket className="w-4 h-4" />}
-                      Pick Winner Now
-                    </button>
-                  </div>
-                )}
               </>
             )}
 
@@ -539,41 +502,14 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
         <div className="px-4 py-2.5 bg-gray-800/60 border-b border-gray-700">
           <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Additional Controls</p>
         </div>
-        <div className="p-3 grid grid-cols-2 gap-2">
-          {/* Reset draw */}
+        <div className="p-3">
           <button
             onClick={handleReset}
             disabled={!!busy || picks.some((p) => p.isRevealed)}
             title={picks.some((p) => p.isRevealed) ? 'Cannot reset after reveal' : 'Reset draw (clears picks, before any reveal)'}
-            className="flex items-center justify-center gap-1.5 text-xs font-semibold text-red-400 bg-red-500/10 border border-red-500/20 py-2.5 rounded-xl hover:bg-red-500/15 transition-colors disabled:opacity-30 touch-manipulation">
+            className="w-full flex items-center justify-center gap-1.5 text-xs font-semibold text-red-400 bg-red-500/10 border border-red-500/20 py-2.5 rounded-xl hover:bg-red-500/15 transition-colors disabled:opacity-30 touch-manipulation">
             {busy === 'reset' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
             Reset Draw
-          </button>
-
-          {/* Replay animation */}
-          <button
-            onClick={handleReplay}
-            title="Replay wheel animation (does not change result)"
-            className="flex items-center justify-center gap-1.5 text-xs font-semibold text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 py-2.5 rounded-xl hover:bg-indigo-500/15 transition-colors touch-manipulation">
-            <RefreshCw className="w-3.5 h-3.5" key={replayKey} style={replayKey > 0 ? { animation: 'spin 0.5s linear' } : {}} />
-            Replay Anim
-          </button>
-
-          {/* Preview public screen */}
-          <button
-            onClick={handlePreview}
-            className="flex items-center justify-center gap-1.5 text-xs font-semibold text-violet-400 bg-violet-500/10 border border-violet-500/20 py-2.5 rounded-xl hover:bg-violet-500/15 transition-colors touch-manipulation">
-            <MonitorPlay className="w-3.5 h-3.5" />
-            Preview Screen
-          </button>
-
-          {/* Download report */}
-          <button
-            onClick={handleDownloadReport}
-            disabled={picks.filter((p) => p.isRevealed).length === 0}
-            className="flex items-center justify-center gap-1.5 text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 py-2.5 rounded-xl hover:bg-emerald-500/15 transition-colors disabled:opacity-30 touch-manipulation">
-            <Download className="w-3.5 h-3.5" />
-            Download Report
           </button>
         </div>
       </div>

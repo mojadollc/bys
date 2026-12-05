@@ -17,7 +17,7 @@ export class RaffleService {
   }
 
   create(dto: CreateRaffleDto) {
-    const { status, drawDate, mechanics, prizes, imageUrl, ...rest } = dto;
+    const { status, drawDate, mechanics, prizes, imageUrl, countdownThreshold, ...rest } = dto;
     return this.prisma.raffle.create({
       data: {
         ...rest,
@@ -26,13 +26,14 @@ export class RaffleService {
         mechanics: (mechanics ?? []) as never,
         prizes: (prizes ?? []) as never,
         imageUrl: imageUrl ?? '',
+        ...(countdownThreshold !== undefined && { countdownThreshold }),
       },
     });
   }
 
   async update(id: string, dto: UpdateRaffleDto) {
     await this.findOne(id);
-    const { status, drawDate, mechanics, prizes, imageUrl, ...rest } = dto;
+    const { status, drawDate, mechanics, prizes, imageUrl, countdownThreshold, ...rest } = dto;
     return this.prisma.raffle.update({
       where: { id },
       data: {
@@ -42,6 +43,7 @@ export class RaffleService {
         ...(mechanics !== undefined && { mechanics: mechanics as never }),
         ...(prizes !== undefined && { prizes: prizes as never }),
         ...(imageUrl !== undefined && { imageUrl }),
+        ...(countdownThreshold !== undefined && { countdownThreshold }),
       },
     });
   }

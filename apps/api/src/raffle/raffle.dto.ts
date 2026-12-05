@@ -26,6 +26,7 @@ export class CreateRaffleDto {
   @ApiPropertyOptional() @IsOptional() @IsString() imageUrl?: string;
   @ApiPropertyOptional() @IsOptional() @IsArray() mechanics?: RaffleMechanicItemDto[];
   @ApiPropertyOptional() @IsOptional() @IsArray() prizes?: RafflePrizeDto[];
+  @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsNumber() @Min(0) countdownThreshold?: number;
 }
 
 export class UpdateRaffleDto extends PartialType(CreateRaffleDto) {}

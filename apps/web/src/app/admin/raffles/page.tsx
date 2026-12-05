@@ -10,11 +10,11 @@ interface Mechanic { step: string; title: string; description: string; }
 interface Prize { tier: string; label: string; description: string; imageUrl: string; }
 
 const TIER_META: Record<string, { label: string; color: string }> = {
-  grand:      { label: 'Grand Prize', color: 'text-yellow-500' },
-  '1st':      { label: '1st Prize',   color: 'text-slate-400' },
-  '2nd':      { label: '2nd Prize',   color: 'text-amber-600' },
-  '3rd':      { label: '3rd Prize',   color: 'text-slate-500' },
-  consolation:{ label: 'Consolation', color: 'text-slate-400' },
+  grand:       { label: 'Grand Prize', color: 'text-yellow-500' },
+  '1st':       { label: '1st Prize',   color: 'text-slate-400' },
+  '2nd':       { label: '2nd Prize',   color: 'text-amber-600' },
+  '3rd':       { label: '3rd Prize',   color: 'text-slate-500' },
+  consolation: { label: 'Consolation', color: 'text-slate-400' },
 };
 
 const DEFAULT_PRIZES: Prize[] = [
@@ -23,10 +23,9 @@ const DEFAULT_PRIZES: Prize[] = [
   { tier: '2nd',   label: '', description: '', imageUrl: '' },
 ];
 
-// ── Reusable image upload button ─────────────────────────────────────────────
-function ImageUploadButton({
-  value, onChange, folder, label,
-}: { value: string; onChange: (url: string) => void; folder: string; label?: string }) {
+function ImageUploadButton({ value, onChange, folder, label }: {
+  value: string; onChange: (url: string) => void; folder: string; label?: string;
+}) {
   const ref = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [err, setErr] = useState('');
@@ -50,7 +49,6 @@ function ImageUploadButton({
     <div className="space-y-1.5">
       {label && <p className="text-xs font-medium text-slate-600">{label}</p>}
       <div className="flex gap-2 items-start">
-        {/* Preview */}
         <div className="w-16 h-16 rounded-lg border border-slate-200 bg-slate-50 flex-shrink-0 overflow-hidden flex items-center justify-center">
           {value
             ? <Image src={value} alt="preview" width={64} height={64} className="object-cover w-full h-full" unoptimized />
@@ -58,18 +56,12 @@ function ImageUploadButton({
         </div>
         <div className="flex-1 space-y-1">
           <input ref={ref} type="file" accept="image/*" className="hidden" onChange={handleFile} />
-          <button
-            type="button"
-            onClick={() => ref.current?.click()}
-            disabled={uploading}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-dashed border-indigo-400/60 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 transition-colors disabled:opacity-50 w-full justify-center"
-          >
+          <button type="button" onClick={() => ref.current?.click()} disabled={uploading}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-dashed border-indigo-400/60 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 transition-colors disabled:opacity-50 w-full justify-center">
             {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
             {uploading ? 'Uploading…' : value ? 'Replace Image' : 'Upload Image'}
           </button>
-          {value && (
-            <button type="button" onClick={() => onChange('')} className="text-xs text-red-400 hover:text-red-600 w-full text-center">Remove</button>
-          )}
+          {value && <button type="button" onClick={() => onChange('')} className="text-xs text-red-400 hover:text-red-600 w-full text-center">Remove</button>}
           {err && <p className="text-xs text-red-500">{err}</p>}
         </div>
       </div>
@@ -83,6 +75,7 @@ interface Raffle {
   drawDate: string; status: string; createdAt: string; imageUrl?: string;
   mechanics?: Mechanic[];
   prizes?: Prize[];
+  countdownThreshold?: number;
 }
 
 const STATUS_STYLE: Record<string, string> = {
@@ -98,26 +91,27 @@ const DEFAULT_MECHANICS: Mechanic[] = [
   { step: '03', title: 'Pre-Draw Snapshot', description: 'Before the draw, a SHA-256 hash of the full ticket pool is published publicly.' },
   { step: '04', title: 'Live Draw', description: 'The draw is conducted live on Facebook & YouTube with an independent witness present.' },
   { step: '05', title: 'Winner Announced', description: 'One ticket is selected at random. The winner is contacted within 1 hour.' },
-  { step: '06', title: 'Prize Delivered', description: 'Vehicle transferred to the winner\'s name and delivered within 30 days of claim approval.' },
+  { step: '06', title: 'Prize Delivered', description: "Vehicle transferred to the winner's name and delivered within 30 days of claim approval." },
 ];
 
 const EMPTY_FORM = {
   title: '', description: '', prizeDescription: '', imageUrl: '',
   ticketPrice: 100, maxTickets: 100, drawDate: '', status: 'ACTIVE',
+  countdownThreshold: 50,
 };
 
 type Tab = 'details' | 'prizes' | 'mechanics';
 
 export default function AdminRafflesPage() {
-  const [raffles, setRaffles]   = useState<Raffle[]>([]);
-  const [loading, setLoading]   = useState(true);
-  const [error, setError]       = useState('');
-  const [saving, setSaving]     = useState(false);
-  const [modal, setModal]       = useState<{ open: boolean; editing: Raffle | null }>({ open: false, editing: null });
-  const [form, setForm]         = useState(EMPTY_FORM);
+  const [raffles, setRaffles]     = useState<Raffle[]>([]);
+  const [loading, setLoading]     = useState(true);
+  const [error, setError]         = useState('');
+  const [saving, setSaving]       = useState(false);
+  const [modal, setModal]         = useState<{ open: boolean; editing: Raffle | null }>({ open: false, editing: null });
+  const [form, setForm]           = useState(EMPTY_FORM);
   const [mechanics, setMechanics] = useState<Mechanic[]>(DEFAULT_MECHANICS);
-  const [prizes, setPrizes]     = useState<Prize[]>(DEFAULT_PRIZES);
-  const [tab, setTab]           = useState<Tab>('details');
+  const [prizes, setPrizes]       = useState<Prize[]>(DEFAULT_PRIZES);
+  const [tab, setTab]             = useState<Tab>('details');
 
   async function load() {
     setLoading(true);
@@ -143,6 +137,7 @@ export default function AdminRafflesPage() {
       ticketPrice: Number(r.ticketPrice), maxTickets: Number(r.maxTickets),
       drawDate: r.drawDate ? r.drawDate.slice(0, 16) : '',
       status: r.status,
+      countdownThreshold: r.countdownThreshold ?? 50,
     });
     setMechanics(r.mechanics?.length ? r.mechanics : DEFAULT_MECHANICS);
     setPrizes(r.prizes?.length ? r.prizes : DEFAULT_PRIZES);
@@ -154,7 +149,8 @@ export default function AdminRafflesPage() {
 
   function field(key: keyof typeof EMPTY_FORM) {
     return (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-      const val = (key === 'ticketPrice' || key === 'maxTickets') ? Number(e.target.value) : e.target.value;
+      const val = (key === 'ticketPrice' || key === 'maxTickets' || key === 'countdownThreshold')
+        ? Number(e.target.value) : e.target.value;
       setForm((f) => ({ ...f, [key]: val }));
     };
   }
@@ -162,11 +158,9 @@ export default function AdminRafflesPage() {
   function updateMechanic(i: number, key: keyof Mechanic, value: string) {
     setMechanics((m) => m.map((item, idx) => idx === i ? { ...item, [key]: value } : item));
   }
-
   function addMechanic() {
     setMechanics((m) => [...m, { step: String(m.length + 1).padStart(2, '0'), title: '', description: '' }]);
   }
-
   function removeMechanic(i: number) {
     setMechanics((m) => m.filter((_, idx) => idx !== i).map((item, idx) => ({ ...item, step: String(idx + 1).padStart(2, '0') })));
   }
@@ -179,6 +173,7 @@ export default function AdminRafflesPage() {
         ...form,
         ticketPrice: Number(form.ticketPrice),
         maxTickets: Number(form.maxTickets),
+        countdownThreshold: Number(form.countdownThreshold),
         drawDate: new Date(form.drawDate).toISOString(),
         mechanics,
         prizes: prizes.filter((p) => p.label.trim()),
@@ -205,7 +200,7 @@ export default function AdminRafflesPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Raffles</h1>
-          <p className="text-sm text-slate-500 mt-0.5">Manage raffle campaigns, slots, pricing & draw mechanics</p>
+          <p className="text-sm text-slate-500 mt-0.5">Manage raffle campaigns, slots, pricing &amp; draw mechanics</p>
         </div>
         <button onClick={openCreate} className="flex items-center gap-2 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg transition-colors">
           <Plus className="w-4 h-4" /> New Raffle
@@ -225,7 +220,6 @@ export default function AdminRafflesPage() {
         </div>
       ) : (
         <>
-          {/* Mobile card list */}
           <div className="space-y-2 lg:hidden">
             {raffles.map((r) => (
               <div key={r.id} className="bg-white border border-slate-200 rounded-2xl px-4 py-3.5 space-y-2">
@@ -234,9 +228,7 @@ export default function AdminRafflesPage() {
                     <p className="font-semibold text-slate-900 truncate">{r.title}</p>
                     <p className="text-slate-400 text-xs truncate">{r.prizeDescription}</p>
                   </div>
-                  <span className={`text-xs font-bold px-2.5 py-1 rounded-full ring-1 flex-shrink-0 ${STATUS_STYLE[r.status] ?? 'bg-slate-100 text-slate-600 ring-slate-200'}`}>
-                    {r.status}
-                  </span>
+                  <span className={`text-xs font-bold px-2.5 py-1 rounded-full ring-1 flex-shrink-0 ${STATUS_STYLE[r.status] ?? 'bg-slate-100 text-slate-600 ring-slate-200'}`}>{r.status}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <div>
@@ -246,18 +238,14 @@ export default function AdminRafflesPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
-                    <button onClick={() => openEdit(r)} className="p-2 rounded-xl text-slate-400 active:text-indigo-600 active:bg-indigo-50 transition-colors touch-manipulation">
-                      <Pencil className="w-4 h-4" />
-                    </button>
-                    <button onClick={() => handleDelete(r)} className="p-2 rounded-xl text-slate-400 active:text-red-600 active:bg-red-50 transition-colors touch-manipulation">
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    <button onClick={() => openEdit(r)} className="p-2 rounded-xl text-slate-400 active:text-indigo-600 active:bg-indigo-50 transition-colors touch-manipulation"><Pencil className="w-4 h-4" /></button>
+                    <button onClick={() => handleDelete(r)} className="p-2 rounded-xl text-slate-400 active:text-red-600 active:bg-red-50 transition-colors touch-manipulation"><Trash2 className="w-4 h-4" /></button>
                   </div>
                 </div>
               </div>
             ))}
           </div>
-          {/* Desktop table */}
+
           <div className="hidden lg:block bg-white border border-slate-200 rounded-xl overflow-hidden">
             <table className="w-full text-sm">
               <thead>
@@ -276,11 +264,9 @@ export default function AdminRafflesPage() {
                     <td className="px-5 py-4">
                       <p className="font-medium text-slate-900">{r.title}</p>
                       <p className="text-slate-400 text-xs truncate max-w-[200px]">{r.prizeDescription}</p>
-                      {r.mechanics?.length ? (
-                        <p className="text-indigo-400 text-xs mt-0.5">{r.mechanics.length} mechanic steps</p>
-                      ) : (
-                        <p className="text-amber-400 text-xs mt-0.5">No mechanics set</p>
-                      )}
+                      {r.mechanics?.length
+                        ? <p className="text-indigo-400 text-xs mt-0.5">{r.mechanics.length} mechanic steps</p>
+                        : <p className="text-amber-400 text-xs mt-0.5">No mechanics set</p>}
                     </td>
                     <td className="px-5 py-4">
                       <p className="font-medium text-slate-900">{r.soldTickets} / {r.maxTickets}</p>
@@ -311,23 +297,16 @@ export default function AdminRafflesPage() {
         <form onSubmit={handleSave} className="space-y-4">
           {error && <div className="bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg px-3 py-2">{error}</div>}
 
-          {/* Tabs */}
           <div className="flex border-b border-slate-200 -mt-1">
             {(['details', 'prizes', 'mechanics'] as Tab[]).map((t) => (
-              <button
-                key={t} type="button"
-                onClick={() => setTab(t)}
-                className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors capitalize ${
-                  tab === t ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-700'
-                }`}
-              >
+              <button key={t} type="button" onClick={() => setTab(t)}
+                className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors capitalize ${tab === t ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
                 {t === 'mechanics' ? `Draw Mechanics (${mechanics.length})` :
                  t === 'prizes'    ? `Prizes (${prizes.filter(p => p.label).length})` : 'Details'}
               </button>
             ))}
           </div>
 
-          {/* Details tab */}
           {tab === 'details' && (
             <div className="grid grid-cols-2 gap-4">
               <div className="col-span-2">
@@ -354,30 +333,42 @@ export default function AdminRafflesPage() {
                 <input required type="number" min={1} value={form.maxTickets} onChange={field('maxTickets')} placeholder="100" className={inputCls} />
               </div>
               <div className="col-span-2">
-                <label className="block text-xs font-medium text-slate-700 mb-1">Draw Date & Time <span className="text-red-500">*</span></label>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Draw Date &amp; Time <span className="text-red-500">*</span></label>
                 <input required type="datetime-local" value={form.drawDate} onChange={field('drawDate')} className={inputCls} />
               </div>
               <div className="col-span-2">
                 <label className="block text-xs font-medium text-slate-700 mb-1">Status</label>
                 <select value={form.status} onChange={field('status')} className={inputCls}>
-                  <option value="ACTIVE">Active — visible & open for ticket purchases</option>
+                  <option value="ACTIVE">Active — visible &amp; open for ticket purchases</option>
                   <option value="DRAFT">Draft — hidden from public</option>
                   <option value="COMPLETED">Completed</option>
                   <option value="CANCELLED">Cancelled</option>
                 </select>
               </div>
               <div className="col-span-2">
-                <ImageUploadButton
-                  label="Raffle Cover Image"
-                  folder="raffles"
-                  value={form.imageUrl}
-                  onChange={(url) => setForm((f) => ({ ...f, imageUrl: url }))}
-                />
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Countdown Timer Threshold
+                  <span className="ml-1.5 text-slate-400 font-normal">(% sold before countdown shows)</span>
+                </label>
+                <div className="flex items-center gap-3">
+                  <input type="number" min={0} max={100}
+                    value={form.countdownThreshold}
+                    onChange={field('countdownThreshold')}
+                    className={`${inputCls} w-24`} />
+                  <span className="text-xs text-slate-500">%</span>
+                  <span className="text-xs text-slate-400">
+                    {form.countdownThreshold === 0 ? 'Always visible' : `Hidden until ${form.countdownThreshold}% of slots are sold`}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-400 mt-1">Set to 0 to always show. Default is 50%.</p>
+              </div>
+              <div className="col-span-2">
+                <ImageUploadButton label="Raffle Cover Image" folder="raffles"
+                  value={form.imageUrl} onChange={(url) => setForm((f) => ({ ...f, imageUrl: url }))} />
               </div>
             </div>
           )}
 
-          {/* Prizes tab */}
           {tab === 'prizes' && (
             <div className="space-y-3">
               <p className="text-xs text-slate-500">All fields are optional. Only prizes with a label will be saved and shown publicly.</p>
@@ -389,89 +380,56 @@ export default function AdminRafflesPage() {
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                           <Trophy className={`w-4 h-4 ${meta?.color ?? 'text-slate-400'}`} />
-                          <select
-                            value={p.tier}
+                          <select value={p.tier}
                             onChange={(e) => setPrizes((ps) => ps.map((x, idx) => idx === i ? { ...x, tier: e.target.value } : x))}
-                            className="text-xs font-semibold bg-transparent border-none focus:outline-none text-slate-700 cursor-pointer"
-                          >
-                            {Object.entries(TIER_META).map(([val, m]) => (
-                              <option key={val} value={val}>{m.label}</option>
-                            ))}
+                            className="text-xs font-semibold bg-transparent border-none focus:outline-none text-slate-700 cursor-pointer">
+                            {Object.entries(TIER_META).map(([val, m]) => <option key={val} value={val}>{m.label}</option>)}
                           </select>
                         </div>
                         <button type="button" onClick={() => setPrizes((ps) => ps.filter((_, idx) => idx !== i))} className="text-slate-300 hover:text-red-500 transition-colors">
                           <X className="w-4 h-4" />
                         </button>
                       </div>
-                      <input
-                        value={p.label}
+                      <input value={p.label}
                         onChange={(e) => setPrizes((ps) => ps.map((x, idx) => idx === i ? { ...x, label: e.target.value } : x))}
                         placeholder="Prize label, e.g. 2024 Toyota Fortuner"
-                        className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-                      />
-                      <input
-                        value={p.description}
+                        className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent" />
+                      <input value={p.description}
                         onChange={(e) => setPrizes((ps) => ps.map((x, idx) => idx === i ? { ...x, description: e.target.value } : x))}
                         placeholder="Short description (optional)"
-                        className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-                      />
-                      <ImageUploadButton
-                        folder="prizes"
-                        value={p.imageUrl}
-                        onChange={(url) => setPrizes((ps) => ps.map((x, idx) => idx === i ? { ...x, imageUrl: url } : x))}
-                      />
+                        className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent" />
+                      <ImageUploadButton folder="prizes" value={p.imageUrl}
+                        onChange={(url) => setPrizes((ps) => ps.map((x, idx) => idx === i ? { ...x, imageUrl: url } : x))} />
                     </div>
                   );
                 })}
               </div>
-              <button
-                type="button"
-                onClick={() => setPrizes((ps) => [...ps, { tier: 'consolation', label: '', description: '', imageUrl: '' }])}
-                className="flex items-center gap-2 text-xs font-medium text-indigo-600 hover:text-indigo-800 transition-colors"
-              >
+              <button type="button" onClick={() => setPrizes((ps) => [...ps, { tier: 'consolation', label: '', description: '', imageUrl: '' }])}
+                className="flex items-center gap-2 text-xs font-medium text-indigo-600 hover:text-indigo-800 transition-colors">
                 <Plus className="w-3.5 h-3.5" /> Add Prize
               </button>
             </div>
           )}
 
-          {/* Mechanics tab */}
           {tab === 'mechanics' && (
             <div className="space-y-3">
-              <p className="text-xs text-slate-500">
-                Define the step-by-step draw mechanics shown to participants on the raffle page. Steps are numbered automatically.
-              </p>
+              <p className="text-xs text-slate-500">Define the step-by-step draw mechanics shown to participants on the raffle page.</p>
               <div className="space-y-2 max-h-[380px] overflow-y-auto pr-1">
                 {mechanics.map((m, i) => (
                   <div key={i} className="flex gap-2 items-start bg-slate-50 border border-slate-200 rounded-lg p-3">
                     <GripVertical className="w-4 h-4 text-slate-300 mt-2 flex-shrink-0" />
-                    <div className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-black text-xs flex items-center justify-center flex-shrink-0 mt-0.5">
-                      {m.step}
-                    </div>
+                    <div className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-black text-xs flex items-center justify-center flex-shrink-0 mt-0.5">{m.step}</div>
                     <div className="flex-1 space-y-1.5">
-                      <input
-                        value={m.title}
-                        onChange={(e) => updateMechanic(i, 'title', e.target.value)}
-                        placeholder="Step title"
-                        className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-                      />
-                      <textarea
-                        value={m.description}
-                        onChange={(e) => updateMechanic(i, 'description', e.target.value)}
-                        placeholder="Step description"
-                        rows={2}
-                        className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-none"
-                      />
+                      <input value={m.title} onChange={(e) => updateMechanic(i, 'title', e.target.value)} placeholder="Step title"
+                        className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent" />
+                      <textarea value={m.description} onChange={(e) => updateMechanic(i, 'description', e.target.value)} placeholder="Step description" rows={2}
+                        className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-none" />
                     </div>
-                    <button type="button" onClick={() => removeMechanic(i)} className="text-slate-300 hover:text-red-500 transition-colors mt-1 flex-shrink-0">
-                      <X className="w-4 h-4" />
-                    </button>
+                    <button type="button" onClick={() => removeMechanic(i)} className="text-slate-300 hover:text-red-500 transition-colors mt-1 flex-shrink-0"><X className="w-4 h-4" /></button>
                   </div>
                 ))}
               </div>
-              <button
-                type="button" onClick={addMechanic}
-                className="flex items-center gap-2 text-xs font-medium text-indigo-600 hover:text-indigo-800 transition-colors"
-              >
+              <button type="button" onClick={addMechanic} className="flex items-center gap-2 text-xs font-medium text-indigo-600 hover:text-indigo-800 transition-colors">
                 <Plus className="w-3.5 h-3.5" /> Add Step
               </button>
             </div>

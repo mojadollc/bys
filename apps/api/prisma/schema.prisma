@@ -237,8 +237,9 @@ model Raffle {
   drawDate         DateTime
   mechanics        Json         @default("[]")
   prizes           Json         @default("[]")
-  imageUrl         String       @default("")
-  tickets          Ticket[]
+  imageUrl              String       @default("")
+  countdownThreshold    Int          @default(50)  // % sold before countdown is shown
+  tickets               Ticket[]
   slotReservations SlotReservation[]
   orders           Order[]
   vehicles         Vehicle[]

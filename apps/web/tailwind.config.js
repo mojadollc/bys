@@ -69,10 +69,37 @@ module.exports = {
         'fade-in': 'fadeIn 0.4s ease-out',
         'slide-up': 'slideUp 0.5s ease-out',
         'pulse-slow': 'pulse 3s cubic-bezier(0.4,0,0.6,1) infinite',
+        'pop-in': 'popIn 0.5s cubic-bezier(0.34,1.56,0.64,1) both',
+        'confetti-fall': 'confettiFall 2.2s cubic-bezier(0.15,0.55,0.25,1) forwards',
+        'winner-glow': 'winnerGlow 700ms ease-in-out 4',
+        'pointer-tick': 'pointerTick 90ms ease-in-out infinite alternate',
+        'light-chase': 'lightChase 560ms steps(1,end) infinite',
       },
       keyframes: {
         fadeIn: { from: { opacity: '0' }, to: { opacity: '1' } },
         slideUp: { from: { opacity: '0', transform: 'translateY(20px)' }, to: { opacity: '1', transform: 'translateY(0)' } },
+        popIn: {
+          '0%':   { opacity: '0', transform: 'scale(0.72)' },
+          '100%': { opacity: '1', transform: 'scale(1)' },
+        },
+        confettiFall: {
+          '0%':   { opacity: '0', transform: 'translate3d(0,-1rem,0) rotate(0deg)' },
+          '8%':   { opacity: '1' },
+          '82%':  { opacity: '1' },
+          '100%': { opacity: '0', transform: 'translate3d(var(--drift,60px),110vh,0) rotate(var(--spin,720deg))' },
+        },
+        winnerGlow: {
+          '0%,100%': { boxShadow: '0 0 0 0 rgba(255,190,11,0%)' },
+          '50%':     { boxShadow: '0 0 24px 10px rgba(255,190,11,85%)' },
+        },
+        pointerTick: {
+          from: { transform: 'translateX(-50%) rotate(0deg)' },
+          to:   { transform: 'translateX(-50%) rotate(12deg)' },
+        },
+        lightChase: {
+          '0%,18%':   { opacity: '1', filter: 'drop-shadow(0 0 9px #FFBE0B)' },
+          '19%,100%': { opacity: '0.32', filter: 'drop-shadow(0 0 2px #FFBE0B)' },
+        },
       },
     },
   },

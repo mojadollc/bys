@@ -3,6 +3,7 @@ import { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import { authApi, type LiveDrawState, type ActivityLogEntry } from '@/lib/auth/api';
 import { useSoundEngine } from '@/hooks/useSoundEngine';
+import { createWheelAudio, type WheelAudio } from '@/hooks/wheelAudio';
 import { Trophy, Ticket, Radio, Loader2, CheckCircle2, ShieldCheck, Camera, UserCheck, Play, Eye, Flag, Clock } from 'lucide-react';
 
 function pad(n: number) { return String(n).padStart(4, '0'); }
@@ -98,27 +99,27 @@ function padTicket(n: number, max: number) {
   return String(n).padStart(digits, '0');
 }
 
-// Casino Lucky Wheel palette — alternating dark/light pairs like the reference
+// BYS brand palette — bold colorful segments matching reference design
 const SEG_COLORS = [
-  '#c0392b', '#f39c12',
-  '#1a5276', '#f39c12',
-  '#1e8449', '#f39c12',
-  '#6c3483', '#f39c12',
-  '#c0392b', '#f39c12',
-  '#1a5276', '#f39c12',
-  '#1e8449', '#f39c12',
-  '#6c3483', '#f39c12',
+  '#8338EC', '#FFBE0B',
+  '#FB5607', '#8338EC',
+  '#FF006E', '#FFBE0B',
+  '#3A86FF', '#FB5607',
+  '#8338EC', '#FFBE0B',
+  '#FB5607', '#8338EC',
+  '#FF006E', '#FFBE0B',
+  '#3A86FF', '#FB5607',
 ];
 
 const SEG_TEXT_COLORS = [
-  '#ffffff', '#1a1a1a',
-  '#ffffff', '#1a1a1a',
-  '#ffffff', '#1a1a1a',
-  '#ffffff', '#1a1a1a',
-  '#ffffff', '#1a1a1a',
-  '#ffffff', '#1a1a1a',
-  '#ffffff', '#1a1a1a',
-  '#ffffff', '#1a1a1a',
+  '#ffffff', '#8338EC',
+  '#ffffff', '#ffffff',
+  '#ffffff', '#8338EC',
+  '#ffffff', '#ffffff',
+  '#ffffff', '#8338EC',
+  '#ffffff', '#ffffff',
+  '#ffffff', '#8338EC',
+  '#ffffff', '#ffffff',
 ];
 
 function buildWheelNums(max: number): number[] {
@@ -148,6 +149,7 @@ function RouletteWheel({
   const lockedRef       = useRef(false);
   const prevSegRef      = useRef(-1);
   const pointerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const audioRef        = useRef<WheelAudio | null>(null);
 
   const [displayAngle, setDisplayAngle]   = useState(0);
   const [landingNum, setLandingNum]       = useState<number | null>(null);
@@ -166,6 +168,7 @@ function RouletteWheel({
       setPointerDeg(4);
       setTimeout(() => setPointerDeg(0), 60);
     }, snapBack);
+    audioRef.current?.playTick();
     onTick?.(isSlow);
   }, [onTick]);
 
@@ -183,6 +186,9 @@ function RouletteWheel({
   // Reset on new scramble
   useEffect(() => {
     if (running) {
+      audioRef.current?.dispose();
+      audioRef.current = createWheelAudio();
+      audioRef.current?.startMotor(800);
       setNums(buildWheelNums(max));
       velRef.current = TWO_PI * 4;
       setLandingNum(null);
@@ -192,6 +198,8 @@ function RouletteWheel({
       setSnapping(false);
       prevSegRef.current = -1;
       setPointerDeg(0);
+    } else {
+      audioRef.current?.stopMotor();
     }
   }, [running, max]);
 
@@ -249,8 +257,10 @@ function RouletteWheel({
         rafRef.current = requestAnimationFrame(frame);
       } else {
         setSnapping(false);
-        // Final stop kick
+        // Final stop kick + celebration
         kickPointer(true);
+        audioRef.current?.playCelebration();
+        setTimeout(() => { audioRef.current?.dispose(); audioRef.current = null; }, 3600);
       }
     }
     rafRef.current = requestAnimationFrame(frame);
@@ -274,6 +284,12 @@ function RouletteWheel({
       velRef.current += (targetVel - velRef.current) * Math.min(dt * 3, 1);
       angleRef.current = (angleRef.current + velRef.current * dt) % TWO_PI;
       setDisplayAngle(angleRef.current);
+
+      // Ramp motor pitch down as wheel slows
+      if (slowdown > 0.1) {
+        const targetPitch = Math.round(255 * (1 - slowdown) + 82 * slowdown);
+        audioRef.current?.setMotorPitch(targetPitch, 200);
+      }
 
       // Segment crossing detection
       const totalRad = angleRef.current;
@@ -308,7 +324,7 @@ function RouletteWheel({
   const RIM      = R + 12;
   const segAngle = TWO_PI / SEGMENTS;
 
-  const glowColor   = running ? (slowdown > 0.7 ? '#ef4444' : slowdown > 0.3 ? '#f59e0b' : '#fbbf24') : '#fbbf24';
+  const glowColor   = running ? (slowdown > 0.7 ? '#FF006E' : slowdown > 0.3 ? '#FB5607' : '#FFBE0B') : '#8338EC';
   const glowBlur    = running ? Math.round(40 + slowdown * 80) : 30;
   const glowSpread  = running ? Math.round(12 + slowdown * 28) : 8;
   const glowOpacity = running ? 0.3 + slowdown * 0.5 : 0.18;
@@ -325,52 +341,25 @@ function RouletteWheel({
         <div className="absolute inset-0 rounded-full pointer-events-none transition-all duration-300"
           style={{ boxShadow: `0 0 ${glowBlur}px ${glowSpread}px ${glowColor}`, opacity: glowOpacity }} />
 
-        {/* Static outer rim — gold metallic ring with studs */}
+        {/* Outer rim — BYS purple band with chasing light bulbs */}
         <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox={`0 0 ${CANVAS} ${CANVAS}`}>
-          <defs>
-            <linearGradient id="rimGold" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%"   stopColor="#fef3c7" />
-              <stop offset="25%"  stopColor="#fbbf24" />
-              <stop offset="50%"  stopColor="#f59e0b" />
-              <stop offset="75%"  stopColor="#d97706" />
-              <stop offset="100%" stopColor="#fbbf24" />
-            </linearGradient>
-          </defs>
-          {/* Outer dark backing ring */}
-          <circle cx={CCX} cy={CCY} r={RIM + 14} fill="#1a0f00" />
-          {/* Gold rim band */}
-          <circle cx={CCX} cy={CCY} r={RIM + 14} fill="none" stroke="url(#rimGold)" strokeWidth="28" />
-          {/* Inner rim edge */}
-          <circle cx={CCX} cy={CCY} r={RIM} fill="none" stroke="#78350f" strokeWidth="2" opacity="0.8" />
-          {/* Outer rim edge */}
-          <circle cx={CCX} cy={CCY} r={RIM + 28} fill="none" stroke="#78350f" strokeWidth="2" opacity="0.8" />
-          {/* Metallic studs — 32 bolts on the rim */}
-          {Array.from({ length: 32 }).map((_, i) => {
-            const a  = (i / 32) * TWO_PI - Math.PI / 2;
-            const sr = RIM + 14;
+          {/* Purple rim backing */}
+          <circle cx={CCX} cy={CCY} r={RIM + 18} fill="#8338EC" />
+          <circle cx={CCX} cy={CCY} r={RIM + 18} fill="none" stroke="#6d28d9" strokeWidth="2" />
+          {/* Chasing light bulbs — 20 lights like reference */}
+          {Array.from({ length: 20 }).map((_, i) => {
+            const a  = (i / 20) * TWO_PI - Math.PI / 2;
+            const sr = RIM + 9;
             const sx = CCX + sr * Math.cos(a);
             const sy = CCY + sr * Math.sin(a);
-            const isLit = (studTick + i) % 4 !== 0;
+            const isLit = running
+              ? (studTick + i) % 4 !== 0
+              : true;
             return (
-              <g key={i}>
-                <circle cx={sx} cy={sy} r={6} fill="#92400e" stroke="#fbbf24" strokeWidth="1.5" />
-                <circle cx={sx} cy={sy} r={3.5}
-                  fill={isLit ? '#fef3c7' : '#78350f'}
-                  style={isLit ? { filter: 'drop-shadow(0 0 4px #fbbf24) drop-shadow(0 0 8px #f59e0b)' } : undefined} />
-              </g>
-            );
-          })}
-          {/* Segment divider triangles on rim */}
-          {Array.from({ length: SEGMENTS }).map((_, i) => {
-            const a   = i * segAngle - Math.PI / 2;
-            const r1  = RIM;
-            const r2  = RIM + 28;
-            const aL  = a - 0.04;
-            const aR  = a + 0.04;
-            return (
-              <polygon key={i}
-                points={`${CCX + r1 * Math.cos(aL)},${CCY + r1 * Math.sin(aL)} ${CCX + r1 * Math.cos(aR)},${CCY + r1 * Math.sin(aR)} ${CCX + r2 * Math.cos(a)},${CCY + r2 * Math.sin(a)}`}
-                fill="#92400e" opacity="0.7" />
+              <circle key={i} cx={sx} cy={sy} r={5.5}
+                fill={isLit ? '#FFBE0B' : '#5b21b6'}
+                opacity={isLit ? 1 : 0.42}
+                style={isLit ? { filter: 'drop-shadow(0 0 6px #FFBE0B) drop-shadow(0 0 3px #FFBE0B)' } : undefined} />
             );
           })}
         </svg>
@@ -379,15 +368,10 @@ function RouletteWheel({
           <svg className="absolute inset-0 w-full h-full" viewBox={`0 0 ${CANVAS} ${CANVAS}`}
             style={{ transform: `rotate(${displayAngle}rad)`, willChange: 'transform' }}>
             <defs>
-              <radialGradient id="hubGold" cx="50%" cy="50%" r="50%">
-                <stop offset="0%"   stopColor="#fef9c3" />
-                <stop offset="35%"  stopColor="#fbbf24" />
-                <stop offset="70%"  stopColor="#d97706" />
-                <stop offset="100%" stopColor="#78350f" />
-              </radialGradient>
-              <radialGradient id="hubShine" cx="35%" cy="30%" r="55%">
-                <stop offset="0%"   stopColor="#ffffff" stopOpacity="0.45" />
-                <stop offset="100%" stopColor="#000000" stopOpacity="0" />
+              <radialGradient id="hubBYS" cx="50%" cy="50%" r="50%">
+                <stop offset="0%"   stopColor="#FFBE0B" />
+                <stop offset="60%"  stopColor="#FB5607" />
+                <stop offset="100%" stopColor="#8338EC" />
               </radialGradient>
               <filter id="txtShadow">
                 <feDropShadow dx="0" dy="1" stdDeviation="1.5" floodColor="#000" floodOpacity="0.8" />
@@ -401,27 +385,17 @@ function RouletteWheel({
               const midA    = startA + segAngle / 2;
               const x1 = CCX + R * Math.cos(startA); const y1 = CCY + R * Math.sin(startA);
               const x2 = CCX + R * Math.cos(endA);   const y2 = CCY + R * Math.sin(endA);
-              const segColor = SEG_COLORS[i] ?? '#c0392b';
+              const segColor = SEG_COLORS[i] ?? '#8338EC';
               const textColor = SEG_TEXT_COLORS[i] ?? '#ffffff';
-              // Text placed at 68% radius, rotated to read outward
               const tR = R * 0.68;
               const tx = CCX + tR * Math.cos(midA);
               const ty = CCY + tR * Math.sin(midA);
-              // Highlight overlay on even (dark) segments
-              const hR = R * 0.42;
-              const hx1 = CCX + hR * Math.cos(startA); const hy1 = CCY + hR * Math.sin(startA);
-              const hx2 = CCX + hR * Math.cos(endA);   const hy2 = CCY + hR * Math.sin(endA);
               return (
                 <g key={i}>
                   <path d={`M ${CCX} ${CCY} L ${x1} ${y1} A ${R} ${R} 0 0 1 ${x2} ${y2} Z`}
-                    fill={segColor} stroke="#000" strokeWidth="1" />
-                  {/* Subtle inner highlight arc */}
-                  <path d={`M ${CCX} ${CCY} L ${hx1} ${hy1} A ${hR} ${hR} 0 0 1 ${hx2} ${hy2} Z`}
-                    fill="white" opacity={i % 2 === 0 ? 0.06 : 0.03} />
-                  {/* Radial gold divider line */}
-                  <line x1={CCX} y1={CCY} x2={x1} y2={y1} stroke="#fbbf24" strokeWidth="1.5" opacity="0.7" />
+                    fill={segColor} stroke="#8338EC" strokeWidth="2" />
                   <text x={tx} y={ty} textAnchor="middle" dominantBaseline="middle"
-                    fontSize="19" fontFamily="monospace" fontWeight="900" fill={textColor}
+                    fontSize="18" fontFamily="monospace" fontWeight="900" fill={textColor}
                     filter="url(#txtShadow)"
                     transform={`rotate(${(midA * 180) / Math.PI + 90},${tx},${ty})`}>
                     {padTicket(num, max)}
@@ -429,10 +403,6 @@ function RouletteWheel({
                 </g>
               );
             })}
-
-            {/* Gold border ring */}
-            <circle cx={CCX} cy={CCY} r={R} fill="none" stroke="#fbbf24" strokeWidth="5" opacity="0.95" />
-            <circle cx={CCX} cy={CCY} r={R - 6} fill="none" stroke="#f59e0b" strokeWidth="1" opacity="0.4" />
 
             {/* Blinking highlight on landed segment */}
             {highlightWhenStopped && !running && landingNum !== null && (() => {
@@ -442,58 +412,45 @@ function RouletteWheel({
               const eA = sA + segAngle;
               return (
                 <path d={`M ${CCX} ${CCY} L ${CCX + R * Math.cos(sA)} ${CCY + R * Math.sin(sA)} A ${R} ${R} 0 0 1 ${CCX + R * Math.cos(eA)} ${CCY + R * Math.sin(eA)} Z`}
-                  fill="white" opacity={segBlink ? 0.4 : 0} style={{ transition: 'opacity 0.15s ease' }} />
+                  fill="#FFBE0B" opacity={segBlink ? 0.45 : 0}
+                  style={{ filter: 'drop-shadow(0 0 12px #FFBE0B)', transition: 'opacity 0.15s ease' }} />
               );
             })()}
 
-            {/* Gold studs at segment boundaries */}
-            {Array.from({ length: SEGMENTS }).map((_, i) => {
-              const a = i * segAngle - Math.PI / 2;
-              return <circle key={i} cx={CCX + (R - 4) * Math.cos(a)} cy={CCY + (R - 4) * Math.sin(a)}
-                r="5.5" fill="#fbbf24" stroke="#92400e" strokeWidth="1"
-                style={{ filter: 'drop-shadow(0 0 3px #fbbf24)' }} />;
-            })}
+            {/* Outer border ring */}
+            <circle cx={CCX} cy={CCY} r={R} fill="none" stroke="#8338EC" strokeWidth="3" opacity="0.9" />
 
             {/* Hub spokes */}
             {Array.from({ length: 8 }).map((_, i) => {
               const a = (i / 8) * TWO_PI;
               return <line key={i} x1={CCX + 28 * Math.cos(a)} y1={CCY + 28 * Math.sin(a)}
-                x2={CCX + 56 * Math.cos(a)} y2={CCY + 56 * Math.sin(a)}
-                stroke="#fbbf24" strokeWidth="3" opacity="0.7" strokeLinecap="round" />;
+                x2={CCX + 52 * Math.cos(a)} y2={CCY + 52 * Math.sin(a)}
+                stroke="#8338EC" strokeWidth="3" opacity="0.8" strokeLinecap="round" />;
             })}
 
             {/* Hub */}
-            <circle cx={CCX} cy={CCY} r={58} fill="url(#hubGold)" stroke="#fbbf24" strokeWidth="4" />
-            <circle cx={CCX} cy={CCY} r={58} fill="url(#hubShine)" />
-            <circle cx={CCX} cy={CCY} r={28} fill="#0a0500" stroke="#f59e0b" strokeWidth="2.5" />
-            {Array.from({ length: 6 }).map((_, i) => {
-              const a = (i / 6) * TWO_PI;
-              return <circle key={i} cx={CCX + 42 * Math.cos(a)} cy={CCY + 42 * Math.sin(a)}
-                r="4.5" fill="#fbbf24" stroke="#92400e" strokeWidth="1" opacity="0.95" />;
-            })}
-            <circle cx={CCX} cy={CCY} r={10} fill="#fbbf24" />
-            <circle cx={CCX} cy={CCY} r={5}  fill="#fff" opacity="0.7" />
+            <circle cx={CCX} cy={CCY} r={52} fill="#FFBE0B" stroke="#8338EC" strokeWidth="4" />
+            <circle cx={CCX} cy={CCY} r={28} fill="#8338EC" stroke="#FFBE0B" strokeWidth="2" />
+            <text x={CCX} y={CCY} textAnchor="middle" dominantBaseline="middle"
+              fontSize="22" fill="#FFBE0B" fontWeight="900">✶</text>
           </svg>
 
-        {/* Pointer — mechanical bouncing arrow, pivot at top cap */}
+        {/* Pointer — reference style: pink body, yellow cap, purple stroke */}
         <div
           className="absolute left-1/2 z-20"
           style={{
-            top: '-1%',
+            top: '-3.5%',
             transform: `translateX(-50%) rotate(${pointerDeg}deg)`,
-            transformOrigin: '50% 12%',
+            transformOrigin: '50% 80%',
             transition: pointerDeg === 0 ? 'transform 60ms ease-out' : 'none',
-            filter: `drop-shadow(0 0 8px #fbbf24) drop-shadow(0 2px 8px rgba(0,0,0,0.9))`,
+            filter: 'drop-shadow(0 7px 0 rgba(131,56,236,0.3))',
             willChange: 'transform',
           }}
         >
-          <svg width="40" height="60" viewBox="0 0 40 60">
-            <polygon points="20,58 2,4 38,4" fill="#000" opacity="0.5" transform="translate(2,2)" />
-            <polygon points="20,58 2,4 38,4" fill="none" stroke="#fbbf24" strokeWidth="3" />
-            <polygon points="20,58 2,4 38,4" fill="#dc2626" />
-            <polygon points="20,58 2,4 20,4" fill="white" opacity="0.18" />
-            <rect x="2" y="2" width="36" height="10" rx="3" fill="#fbbf24" />
-            <circle cx="20" cy="7" r="5" fill="#fef3c7" />
+          <svg width="44" height="56" viewBox="0 0 68 82" overflow="visible">
+            <path d="M34 78 5 13Q0 2 13 2h42q13 0 8 11L34 78Z"
+              fill="#FF006E" stroke="#8338EC" strokeWidth="5" strokeLinejoin="round" />
+            <circle cx="34" cy="15" r="7" fill="#FFBE0B" />
           </svg>
         </div>
       </div>
@@ -502,9 +459,9 @@ function RouletteWheel({
       <div className="text-center space-y-1 min-h-[4rem]">
         {!running && landingNum !== null ? (
           <>
-            <p className="text-amber-400/70 text-xs uppercase tracking-widest font-bold">Wheel landed on</p>
+            <p className="text-bys-yellow/70 text-xs uppercase tracking-widest font-bold">Wheel landed on</p>
             <p className="font-black font-mono text-5xl"
-              style={{ color: '#fbbf24', textShadow: '0 0 32px #fbbf24, 0 0 64px #f59e0b55' }}>
+              style={{ color: '#FFBE0B', textShadow: '0 0 32px #FFBE0B, 0 0 64px #FB560755' }}>
               #{padTicket(landingNum, max)}
             </p>
           </>
@@ -1035,7 +992,7 @@ export default function LiveDrawPage() {
                       <div className="space-y-1">
                         <p className="text-amber-400/70 text-xs font-bold uppercase tracking-widest">Wheel landed on</p>
                         <p className="font-black font-mono text-6xl text-white"
-                          style={{ textShadow: '0 0 32px rgba(249,115,22,0.8), 0 0 64px rgba(249,115,22,0.4)' }}>
+                          style={{ textShadow: '0 0 32px rgba(255,190,11,0.8), 0 0 64px rgba(251,86,7,0.4)' }}>
                           #{padTicket(activePick.ticketNumber ?? 0, totalTickets)}
                         </p>
                       </div>

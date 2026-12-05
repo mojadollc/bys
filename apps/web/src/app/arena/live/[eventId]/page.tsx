@@ -1090,14 +1090,16 @@ export default function LiveDrawPage() {
           )}
 
           {/* ── LIVE: Selecting winner (brief) ── */}
-          {isSelectingState && !selectingTimedOut && (
+          {isSelectingState && (
             <div className="w-full max-w-lg text-center space-y-6">
               <p className="text-brand-400 font-bold text-lg uppercase tracking-widest">{currentPrize?.label}</p>
               <div className="flex flex-col items-center gap-3">
                 <Loader2 className="w-8 h-8 text-brand-400 animate-spin" />
-                <p className="text-dark-200 text-sm animate-pulse">Selecting winner…</p>
+                <p className="text-dark-200 text-sm animate-pulse">
+                  {selectingTimedOut ? 'Waiting for host to pick…' : 'Selecting winner…'}
+                </p>
               </div>
-              <RouletteWheel ticketCount={totalTickets} running={false} slowdown={0} landingTarget={null} />
+              <RouletteWheel ticketCount={totalTickets} running={false} slowdown={0} landingTarget={null} idle={true} />
               {allRevealed.length > 0 && <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} />}
             </div>
           )}

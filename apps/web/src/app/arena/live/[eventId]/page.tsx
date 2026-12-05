@@ -843,7 +843,7 @@ export default function LiveDrawPage() {
     );
   }
 
-  const totalTickets = state.raffle?.soldTickets ?? 500;
+  const totalTickets = state.raffle?.soldTickets || state.raffle?.maxTickets || 20;
   const allRevealed  = state.picks.filter((p) => p.isRevealed);
 
   // Scramble state derived from server
@@ -885,6 +885,21 @@ export default function LiveDrawPage() {
     && !scrambleBelongsToCurrentPrize
     && !justRevealedPick;
 
+  // "Selecting winner" escape: if scramble ended >8s ago and still no pick, bail out of stuck state
+  const [selectingTimedOut, setSelectingTimedOut] = useState(false);
+  const selectingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isSelectingState = state.status === 'LIVE' && !scrambleActive && !activePick
+    && activePrizeIdx >= 0 && scrambleBelongsToCurrentPrize && !isBetweenPrizes;
+  useEffect(() => {
+    if (isSelectingState) {
+      if (!selectingTimeoutRef.current) {
+        selectingTimeoutRef.current = setTimeout(() => setSelectingTimedOut(true), 8000);
+      }
+    } else {
+      if (selectingTimeoutRef.current) { clearTimeout(selectingTimeoutRef.current); selectingTimeoutRef.current = null; }
+      setSelectingTimedOut(false);
+    }
+  }, [isSelectingState]);
 
   return (
     <div className="fixed inset-0 bg-dark-900 flex flex-col lg:flex-row overflow-hidden" style={{ zIndex: 9999 }}>
@@ -984,7 +999,7 @@ export default function LiveDrawPage() {
           )}
 
           {/* ── LIVE: Scramble done, auto-pick in progress (brief transition) ── */}
-          {state.status === 'LIVE' && !scrambleActive && !activePick && activePrizeIdx >= 0 && scrambleBelongsToCurrentPrize && !isBetweenPrizes && (
+          {isSelectingState && !selectingTimedOut && (
             <div className="w-full max-w-lg text-center space-y-6">
               <p className="text-brand-400 font-bold text-lg uppercase tracking-widest">{currentPrize?.label}</p>
               <div className="flex flex-col items-center gap-3">

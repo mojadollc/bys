@@ -154,15 +154,22 @@ function RouletteWheel({
   const [segBlink, setSegBlink]           = useState(false);
   const [pointerDeg, setPointerDeg]       = useState(0);
 
+  const [glowPulse, setGlowPulse] = useState(false);
+  const glowPulseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const kickPointer = useCallback((isSlow: boolean) => {
     if (pointerTimerRef.current) clearTimeout(pointerTimerRef.current);
-    setPointerDeg(isSlow ? -22 : -18);
-    const snapBack = isSlow ? 180 : 120;
+    setPointerDeg(isSlow ? -24 : -19);
+    const snapBack = isSlow ? 200 : 110;
     pointerTimerRef.current = setTimeout(() => {
-      setPointerDeg(4);
-      setTimeout(() => setPointerDeg(0), 60);
+      setPointerDeg(5);
+      setTimeout(() => setPointerDeg(0), 55);
     }, snapBack);
-    audioRef.current?.playTick();
+    // Glow pulse on each tick
+    setGlowPulse(true);
+    if (glowPulseTimer.current) clearTimeout(glowPulseTimer.current);
+    glowPulseTimer.current = setTimeout(() => setGlowPulse(false), isSlow ? 180 : 80);
+    audioRef.current?.playTick(isSlow);
     onTick?.(isSlow);
   }, [onTick]);
 
@@ -274,10 +281,19 @@ function RouletteWheel({
   const CCX = SIZE / 2 + OFFSET; const CCY = SIZE / 2 + OFFSET;
   const R = SIZE / 2 - 18; const RIM = R + 12;
   const segAngle = TWO_PI / SEGMENTS;
+
+  // Chase offset: advances with wheel angle so lights appear to spin with the wheel
+  const chaseOffset = Math.floor((displayAngle / TWO_PI) * 20);
+  // Speed factor for chase gap: fast = every 4th off, slow = every 2nd off, stopped = all on
+  const chaseGap = running ? (slowdown > 0.5 ? 3 : slowdown > 0.2 ? 5 : 8) : 0;
+  // Victory flash: all lights blink gold when stopped on a number
+  const victoryFlash = !running && landingNum !== null;
+
   const glowColor = running ? (slowdown > 0.7 ? '#FF006E' : slowdown > 0.3 ? '#FB5607' : '#FFBE0B') : '#8338EC';
-  const glowBlur = running ? Math.round(40 + slowdown * 80) : 30;
-  const glowSpread = running ? Math.round(12 + slowdown * 28) : 8;
-  const glowOpacity = running ? 0.3 + slowdown * 0.5 : 0.18;
+  // Glow pulses bigger on each tick
+  const glowBlur = (running ? Math.round(40 + slowdown * 80) : 30) + (glowPulse ? 30 : 0);
+  const glowSpread = (running ? Math.round(12 + slowdown * 28) : 8) + (glowPulse ? 10 : 0);
+  const glowOpacity = (running ? 0.3 + slowdown * 0.5 : 0.18) + (glowPulse ? 0.25 : 0);
 
   return (
     <div className="flex flex-col items-center gap-4 w-full">
@@ -286,19 +302,32 @@ function RouletteWheel({
         {ticketCount > SEGMENTS && <span className="text-dark-500 ml-1">(16 shown)</span>}
       </p>
       <div className="relative mx-auto" style={{ width: 'clamp(280px, 82vw, 520px)', height: 'clamp(280px, 82vw, 520px)' }}>
-        <div className="absolute inset-0 rounded-full pointer-events-none transition-all duration-300"
-          style={{ boxShadow: `0 0 ${glowBlur}px ${glowSpread}px ${glowColor}`, opacity: glowOpacity }} />
+        <div className="absolute inset-0 rounded-full pointer-events-none"
+          style={{
+            boxShadow: `0 0 ${glowBlur}px ${glowSpread}px ${glowColor}`,
+            opacity: glowOpacity,
+            transition: glowPulse ? 'none' : 'box-shadow 0.3s ease, opacity 0.3s ease',
+          }} />
         <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox={`0 0 ${CANVAS} ${CANVAS}`}>
           <circle cx={CCX} cy={CCY} r={RIM + 18} fill="#8338EC" />
           <circle cx={CCX} cy={CCY} r={RIM + 18} fill="none" stroke="#6d28d9" strokeWidth="2" />
           {Array.from({ length: 20 }).map((_, i) => {
             const a = (i / 20) * TWO_PI - Math.PI / 2;
             const sr = RIM + 9; const sx = CCX + sr * Math.cos(a); const sy = CCY + sr * Math.sin(a);
-            const isLit = running ? (studTick + i) % 4 !== 0 : true;
+            // Chase: light is ON unless it falls in the chase gap window
+            const chasePos = (i + chaseOffset) % 20;
+            const isLit = victoryFlash
+              ? studTick % 2 === 0  // all flash together on victory
+              : chaseGap === 0
+                ? true              // stopped, no chase — all on
+                : chasePos % chaseGap !== 0; // running chase pattern
+            // Color cycles through brand palette during spin
+            const STUD_COLORS = ['#FFBE0B', '#FB5607', '#FF006E', '#8338EC', '#3A86FF'];
+            const litColor = victoryFlash ? '#FFBE0B' : STUD_COLORS[(i + chaseOffset) % STUD_COLORS.length];
             return (
               <circle key={i} cx={sx} cy={sy} r={5.5}
-                fill={isLit ? '#FFBE0B' : '#5b21b6'} opacity={isLit ? 1 : 0.42}
-                style={isLit ? { filter: 'drop-shadow(0 0 6px #FFBE0B) drop-shadow(0 0 3px #FFBE0B)' } : undefined} />
+                fill={isLit ? litColor : '#3b1f6e'} opacity={isLit ? 1 : 0.35}
+                style={isLit ? { filter: `drop-shadow(0 0 7px ${litColor}) drop-shadow(0 0 3px ${litColor})` } : undefined} />
             );
           })}
         </svg>

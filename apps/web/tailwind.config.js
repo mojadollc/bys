@@ -1,21 +1,31 @@
 /** @type {import('tailwindcss').Config} */
+// Palette: #FFBE0B · #FB5607 · #FF006E · #8338EC · #3A86FF
 module.exports = {
   content: ['./src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
+        // Primary brand — orange #FB5607
         brand: {
-          50:  '#fff8f0',
-          100: '#ffecd6',
-          200: '#ffd4a8',
-          300: '#ffb570',
-          400: '#ff8c38',
-          500: '#f97316', // BYS primary orange
-          600: '#ea6c0a',
-          700: '#c2570a',
-          800: '#9a4510',
-          900: '#7c3a10',
-          950: '#431c06',
+          50:  '#fff3ee',
+          100: '#ffe4d5',
+          200: '#ffc4a0',
+          300: '#ff9d6a',
+          400: '#fc7235',
+          500: '#FB5607', // BYS primary
+          600: '#e04400',
+          700: '#b83800',
+          800: '#8f2d00',
+          900: '#6e2400',
+          950: '#3d1200',
+        },
+        // Yellow accent — #FFBE0B
+        bys: {
+          yellow:  '#FFBE0B',
+          orange:  '#FB5607',
+          pink:    '#FF006E',
+          purple:  '#8338EC',
+          blue:    '#3A86FF',
         },
         dark: {
           900: 'var(--dark-900, #0a0a0a)',
@@ -40,15 +50,20 @@ module.exports = {
         '4xl': '2rem',
       },
       boxShadow: {
-        'brand': '0 4px 24px -4px rgba(249,115,22,0.35)',
-        'card':  '0 2px 16px -2px rgba(0,0,0,0.18)',
+        'brand':      '0 4px 24px -4px rgba(251,86,7,0.4)',
+        'brand-yellow': '0 4px 24px -4px rgba(255,190,11,0.4)',
+        'brand-pink': '0 4px 24px -4px rgba(255,0,110,0.4)',
+        'brand-purple': '0 4px 24px -4px rgba(131,56,236,0.4)',
+        'brand-blue': '0 4px 24px -4px rgba(58,134,255,0.4)',
+        'card':       '0 2px 16px -2px rgba(0,0,0,0.18)',
         'card-hover': '0 8px 32px -4px rgba(0,0,0,0.28)',
       },
       backgroundImage: {
-        'hero-gradient': 'linear-gradient(135deg, #1e293b 0%, #0f172a 50%, #1c1108 100%)',
-        'brand-gradient': 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)',
-        'brand-gradient-bar': 'linear-gradient(90deg, #f97316 0%, #ea580c 100%)',
-        'card-gradient': 'linear-gradient(180deg, transparent 40%, rgba(0,0,0,0.85) 100%)',
+        'hero-gradient':      'linear-gradient(135deg, #1a0a2e 0%, #0d0d1a 50%, #1a0800 100%)',
+        'brand-gradient':     'linear-gradient(135deg, #FFBE0B 0%, #FB5607 50%, #FF006E 100%)',
+        'brand-gradient-bar': 'linear-gradient(90deg, #FFBE0B 0%, #FB5607 50%, #FF006E 100%)',
+        'purple-gradient':    'linear-gradient(135deg, #8338EC 0%, #3A86FF 100%)',
+        'card-gradient':      'linear-gradient(180deg, transparent 40%, rgba(0,0,0,0.85) 100%)',
       },
       animation: {
         'fade-in': 'fadeIn 0.4s ease-out',

@@ -20,29 +20,20 @@
 
 @layer base {
   :root {
-    --bys-orange: #f97316;
-    --bys-orange-dark: #ea580c;
-    --bys-black: #0a0a0a;
-    --bys-dark: #111111;
+    --bys-yellow:  #FFBE0B;
+    --bys-orange:  #FB5607;
+    --bys-pink:    #FF006E;
+    --bys-purple:  #8338EC;
+    --bys-blue:    #3A86FF;
+    --bys-black:   #0a0a0a;
+    --bys-dark:    #111111;
     --bys-surface: #1a1a1a;
-    --bys-border: #2d2d2d;
-    --bys-text: #f5f5f5;
-    --bys-muted: #888888;
+    --bys-border:  #2d2d2d;
+    --bys-text:    #f5f5f5;
+    --bys-muted:   #888888;
     --nav-height: 80px;
-    /* Mobile bottom nav height + safe area */
     --mobile-nav-height: calc(4rem + env(safe-area-inset-bottom));
 
-    /* ── Light theme: slate-based neutral scale ──────────────────────
-       dark-900 (page bg)     → white
-       dark-800 (dark section / footer bg) → slate-800 (keeps white text readable)
-       dark-700 (card/input bg)  → slate-100
-       dark-600 (subtle bg)   → slate-200
-       dark-500 (border)      → slate-300
-       dark-400 (strong bdr)  → slate-400
-       dark-300 (muted icon)  → slate-500
-       dark-200 (muted text)  → slate-600
-       dark-100 (body text)   → slate-900
-    ──────────────────────────────────────────────────────────────── */
     --dark-900: #ffffff;
     --dark-800: #1e293b;
     --dark-700: #f1f5f9;
@@ -78,7 +69,7 @@
   }
 
   ::selection {
-    background-color: rgba(249, 115, 22, 0.25);
+    background-color: rgba(251, 86, 7, 0.25);
     color: #1a1a1a;
   }
 
@@ -93,13 +84,13 @@
     border-radius: 3px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #f97316;
+    background: #FB5607;
   }
 }
 
 @layer components {
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-semibold text-white bg-brand-gradient shadow-brand transition-all duration-200 hover:scale-[1.03] hover:shadow-[0_6px_28px_-4px_rgba(249,115,22,0.5)] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100;
+    @apply inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-semibold text-white bg-brand-gradient shadow-brand transition-all duration-200 hover:scale-[1.03] hover:shadow-[0_6px_28px_-4px_rgba(251,86,7,0.5)] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100;
   }
 
   .btn-secondary {
@@ -114,7 +105,6 @@
     @apply bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm transition-all duration-300 hover:shadow-md hover:border-slate-300;
   }
 
-  /* Card inside a dark section — any ancestor with bg-dark-800 */
   .bg-dark-800 .card,
   .dark-card {
     @apply bg-slate-700 border-slate-600;
@@ -156,7 +146,6 @@
     @apply text-slate-600 hover:text-slate-900 font-medium transition-colors duration-150 relative after:absolute after:bottom-0 after:left-0 after:w-0 after:h-0.5 after:bg-brand-500 after:transition-all after:duration-200 hover:after:w-full;
   }
 
-  /* ── Uniform section spacing ───────────────────────────────────── */
   section {
     @apply py-10 md:py-14;
   }
@@ -170,7 +159,7 @@
   }
 
   .gradient-text {
-    @apply bg-gradient-to-r from-brand-500 to-brand-700 bg-clip-text text-transparent;
+    @apply bg-brand-gradient bg-clip-text text-transparent;
   }
 
   .glass {
@@ -220,7 +209,7 @@
   left: 0;
   right: 0;
   z-index: 9999;
-  background: linear-gradient(90deg, #b91c1c, #f97316, #b91c1c);
+  background: linear-gradient(90deg, #8338EC, #FB5607, #FF006E, #8338EC);
   background-size: 200% 100%;
   animation: tickerBg 3s linear infinite;
   overflow: hidden;
@@ -228,7 +217,7 @@
   display: flex;
   align-items: center;
   border-top: 2px solid rgba(255,255,255,0.2);
-  box-shadow: 0 -4px 24px rgba(249,115,22,0.4);
+  box-shadow: 0 -4px 24px rgba(131,56,236,0.4);
 }
 
 @keyframes tickerBg {
@@ -357,8 +346,8 @@ body {
 }
 
 @keyframes pulseSlow {
-  0%, 100% { box-shadow: 0 0 32px -4px rgba(249,115,22,0.8); }
-  50%       { box-shadow: 0 0 52px 4px rgba(249,115,22,1); }
+  0%, 100% { box-shadow: 0 0 32px -4px rgba(251,86,7,0.8); }
+  50%       { box-shadow: 0 0 52px 4px rgba(255,0,110,1); }
 }
 
 /* Progress bar shimmer */
@@ -378,7 +367,7 @@ body {
   height: 2.25rem;
   display: flex;
   align-items: center;
-  background: linear-gradient(90deg, #fff7ed 0%, #ffedd5 30%, #fff7ed 60%, #ffedd5 100%);
+  background: linear-gradient(90deg, #fff3ee 0%, #ffe4d5 30%, #fff3ee 60%, #ffe4d5 100%);
   background-size: 300% 100%;
   animation: stripBgShift 6s ease-in-out infinite alternate;
   position: relative;
@@ -396,11 +385,11 @@ body {
 }
 .promo-strip-bg::before {
   left: 0;
-  background: linear-gradient(to right, #fff7ed, transparent);
+  background: linear-gradient(to right, #fff3ee, transparent);
 }
 .promo-strip-bg::after {
   right: 0;
-  background: linear-gradient(to left, #fff7ed, transparent);
+  background: linear-gradient(to left, #fff3ee, transparent);
 }
 
 @keyframes stripBgShift {
@@ -429,22 +418,22 @@ body {
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #c2570a;
+  color: #b83800;
   text-shadow: none;
   animation: stripTextPulse 2.4s ease-in-out infinite;
 }
 
 .promo-strip-item:nth-child(2n) {
   animation-delay: 0.6s;
-  color: #ea6c0a;
+  color: #e04400;
 }
 .promo-strip-item:nth-child(3n) {
   animation-delay: 1.2s;
-  color: #d97706;
+  color: #8338EC;
 }
 .promo-strip-item:nth-child(4n) {
   animation-delay: 1.8s;
-  color: #f97316;
+  color: #FB5607;
 }
 
 @keyframes stripTextPulse {
@@ -453,14 +442,14 @@ body {
 }
 
 .promo-strip-icon {
-  color: #f97316;
+  color: #FB5607;
   animation: stripIconBlink 1.6s ease-in-out infinite;
-  filter: drop-shadow(0 0 4px rgba(249,115,22,0.8));
+  filter: drop-shadow(0 0 4px rgba(251,86,7,0.8));
 }
 
-.promo-strip-item:nth-child(2n) .promo-strip-icon { animation-delay: 0.4s; color: #fbbf24; }
-.promo-strip-item:nth-child(3n) .promo-strip-icon { animation-delay: 0.8s; color: #fb923c; }
-.promo-strip-item:nth-child(4n) .promo-strip-icon { animation-delay: 1.2s; color: #f97316; }
+.promo-strip-item:nth-child(2n) .promo-strip-icon { animation-delay: 0.4s; color: #FFBE0B; }
+.promo-strip-item:nth-child(3n) .promo-strip-icon { animation-delay: 0.8s; color: #FF006E; }
+.promo-strip-item:nth-child(4n) .promo-strip-icon { animation-delay: 1.2s; color: #8338EC; }
 
 @keyframes stripIconBlink {
   0%, 100% { opacity: 1;   transform: scale(1);    filter: drop-shadow(0 0 4px rgba(249,115,22,0.8)); }
@@ -468,7 +457,7 @@ body {
 }
 
 .promo-strip-sep {
-  color: #f97316;
+  color: #FB5607;
   opacity: 0.4;
   font-size: 0.55rem;
   padding-left: 1.75rem;

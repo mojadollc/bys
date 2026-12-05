@@ -201,18 +201,79 @@ export function HeroSection({ campaign, raffle }: HeroProps) {
             {raffle && <span className="text-dark-100 text-sm">{raffle.maxTickets} tickets only</span>}
           </div>
 
-          <h1 className="text-5xl sm:text-6xl lg:text-7xl font-black text-white leading-[1.05] mb-6">
-            Win Your{' '}
-            <span className="gradient-text">Dream Car</span>
-            <br />Today.
-          </h1>
+          {/* ── Animated hero headline ── */}
+          <div className="mb-6 space-y-2">
+            {/* WIN badge */}
+            <div className="inline-flex items-center gap-2 mb-3">
+              <span
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full font-black text-sm tracking-widest uppercase text-black"
+                style={{
+                  background: 'linear-gradient(90deg,#facc15,#f97316,#facc15)',
+                  backgroundSize: '200% 100%',
+                  animation: 'gradShift 2s linear infinite, winPop 1.2s ease-in-out infinite',
+                  boxShadow: '0 0 20px rgba(250,204,21,0.7)',
+                }}
+              >
+                🏆 YOU COULD WIN
+              </span>
+            </div>
 
-          <p className="text-dark-100 text-xl leading-relaxed mb-8 max-w-lg">
+            {/* Prize name — shimmer + letter pop */}
+            <div className="overflow-hidden">
+              <h1
+                className="text-4xl sm:text-5xl lg:text-6xl font-black leading-[1.05] uppercase tracking-tight"
+                style={{
+                  background: 'linear-gradient(90deg,#fff 0%,#fde68a 30%,#fb923c 55%,#ff006e 75%,#fff 100%)',
+                  backgroundSize: '250% 100%',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                  animation: 'textShimmer 3s linear infinite',
+                  filter: 'drop-shadow(0 0 18px rgba(251,146,60,0.55))',
+                }}
+              >
+                {title}
+              </h1>
+            </div>
+
+            {/* Excitement sub-line */}
+            <p
+              className="text-lg sm:text-xl font-bold"
+              style={{
+                background: 'linear-gradient(90deg,#a5f3fc,#818cf8,#f0abfc)',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+                animation: 'fadeSlideUp 0.8s ease-out both',
+              }}
+            >
+              🎰 One lucky winner takes it all — could it be YOU?
+            </p>
+          </div>
+
+          <p className="text-dark-100 text-lg leading-relaxed mb-8 max-w-lg" style={{ animation: 'fadeSlideUp 1s 0.2s ease-out both' }}>
             {ticketPrice
-              ? <>Enter from just <span className="text-white font-semibold">{ticketPrice}</span> for a chance to win a <span className="text-brand-400 font-semibold">{title}</span>.</>
+              ? <>Enter from just <span className="text-white font-semibold">{ticketPrice}</span>. Every slot is a real shot at the prize.</>
               : <>Enter for a chance to win extraordinary prizes. New raffles every month.</>
             }
           </p>
+
+          <style>{`
+            @keyframes textShimmer {
+              0%   { background-position: 0% 50%; }
+              100% { background-position: 250% 50%; }
+            }
+            @keyframes winPop {
+              0%,100% { transform: scale(1); }
+              50%     { transform: scale(1.06); }
+            }
+            @keyframes fadeSlideUp {
+              from { opacity: 0; transform: translateY(18px); }
+              to   { opacity: 1; transform: translateY(0); }
+            }
+            @keyframes gradShift {
+              0%   { background-position: 0% 50%; }
+              100% { background-position: 200% 50%; }
+            }
+          `}</style>
 
           {/* Price card */}
           {raffle && ticketPrice && (

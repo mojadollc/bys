@@ -27,8 +27,8 @@ export function CheckoutConfirmModal({
 
   const inp = 'w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3.5 text-slate-900 text-base placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500 transition-all';
 
-  // Authenticated users skip the name/email form entirely
-  const needsDetails = isGuest && (!defaultName || !defaultEmail);
+  // Guests always need to provide details at payment time
+  const needsDetails = isGuest;
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -89,7 +89,7 @@ export function CheckoutConfirmModal({
               <div>
                 <p className="text-slate-700 text-sm font-semibold">Your details</p>
                 <p className="text-slate-400 text-xs mt-0.5">
-                  We&apos;ll create your account and email your login details after payment.
+                  We will be sending this ticket purchase details to your following email:
                 </p>
               </div>
               <div className="relative">
@@ -105,7 +105,8 @@ export function CheckoutConfirmModal({
               <div className="flex items-start gap-2.5 bg-brand-50 border border-brand-200 rounded-2xl px-4 py-3">
                 <Mail className="w-4 h-4 text-brand-500 flex-shrink-0 mt-0.5" />
                 <p className="text-slate-600 text-xs leading-relaxed">
-                  After payment, your BYS account will be created automatically and your login details sent to this email.
+                  <span className="font-semibold text-slate-700">A BYS account will be created automatically</span> after payment.
+                  Your ticket details and a temporary password to log in will be sent to this email.
                 </p>
               </div>
             </div>

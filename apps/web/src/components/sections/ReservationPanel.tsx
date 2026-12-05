@@ -1,9 +1,10 @@
 'use client';
 import { useState } from 'react';
 import {
-  Clock, CheckCircle2, XCircle, Ticket, ShoppingCart,
+  Clock, CheckCircle2, XCircle, ShoppingCart,
   Trash2, AlertTriangle, Info, Tag,
 } from 'lucide-react';
+import { TicketIcon } from '@/components/ui/TicketIcon';
 import type { SlotReservation } from '@bys/types';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/utils';
@@ -186,7 +187,7 @@ export function ReservationPanel({
           return (
             <div key={slot} className="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
               <div className="flex items-center gap-2">
-                <Ticket className={cn('w-3.5 h-3.5', isPaid ? 'text-emerald-500' : 'text-brand-500')} />
+                <TicketIcon size={14} />
                 <span className="text-slate-900 text-sm font-mono font-bold">#{slot}</span>
                 {isPaid && <span className="text-emerald-600 text-[9px] font-bold uppercase tracking-wide">Paid</span>}
               </div>

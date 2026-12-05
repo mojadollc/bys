@@ -30,10 +30,7 @@ export function SlotGridSection({ raffleId, ticketPrice, mechanics }: SlotGridSe
   } = useSlotGrid(raffleId, isAuthenticated);
 
   async function handleToggle(slotNumber: number) {
-    if (!isAuthenticated) {
-      setShowGuestModal(true);
-      return;
-    }
+    // Guests can freely add/remove slots — no login gate here
     await toggleSlot(slotNumber);
   }
 

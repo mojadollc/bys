@@ -30,15 +30,19 @@ const STATUS_ICON: Record<string, React.ReactNode> = {
 // How long a PENDING order is held before auto-release (matches server reconciliation: 10 min)
 const HOLD_MINUTES = 10;
 
-function PendingOrderBanner({ order, onRetry }: { order: Order; onRetry: (id: string) => void }) {
+function PendingOrderBanner({ order, onRetry, onExpired }: { order: Order; onRetry: (id: string) => void; onExpired: () => void }) {
   const createdAt   = new Date(order.createdAt).getTime();
   const expiresAt   = createdAt + HOLD_MINUTES * 60 * 1000;
   const [msLeft, setMsLeft] = useState(() => Math.max(0, expiresAt - Date.now()));
 
   useEffect(() => {
-    const t = setInterval(() => setMsLeft(Math.max(0, expiresAt - Date.now())), 1000);
+    const t = setInterval(() => {
+      const left = Math.max(0, expiresAt - Date.now());
+      setMsLeft(left);
+      if (left === 0) { clearInterval(t); setTimeout(onExpired, 2000); }
+    }, 1000);
     return () => clearInterval(t);
-  }, [expiresAt]);
+  }, [expiresAt, onExpired]);
 
   const minsLeft = Math.floor(msLeft / 60000);
   const secsLeft = Math.floor((msLeft % 60000) / 1000);
@@ -199,6 +203,7 @@ export default function MyOrdersPage() {
                   key={o.id}
                   order={o}
                   onRetry={retrying ? () => {} : handleRetryPayment}
+                  onExpired={load}
                 />
               ))}
             </div>

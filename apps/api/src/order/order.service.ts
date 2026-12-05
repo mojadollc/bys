@@ -344,7 +344,7 @@ export class OrderService {
 
   getMyOrders(userId: string) {
     return this.prisma.order.findMany({
-      where: { userId },
+      where: { userId, status: { not: 'FAILED' } },
       include: {
         raffle: { select: { id: true, title: true, status: true, drawDate: true, prizeDescription: true } },
         paymentAttempts: { orderBy: { createdAt: 'desc' }, take: 1 },
@@ -455,33 +455,36 @@ export class OrderService {
   @Cron(CronExpression.EVERY_MINUTE)
   async reconcilePendingOrders(): Promise<void> {
     const staleAt = new Date(Date.now() - 10 * 60 * 1000);
-    // Also cancel PENDING orders whose slot reservation is no longer RESERVED/CONFIRMED
-    // (covers the case where user removes slot from cart before paying)
-    const stale = await this.prisma.order.findMany({
+
+    // Fetch full details so we can release slots in Redis too
+    const staleOrders = await this.prisma.order.findMany({
       where: { status: 'PENDING', createdAt: { lt: staleAt } },
-      select: { id: true },
+      select: { id: true, raffleId: true, slotNumber: true, userId: true },
     });
-    // Find PENDING orders whose reservation was released/expired (slot removed from cart)
-    const releasedReservations = await this.prisma.slotReservation.findMany({
-      where: { state: 'EXPIRED' },
-      select: { raffleId: true, slotNumber: true },
-    });
-    const releasedSlots = releasedReservations.length
-      ? await this.prisma.order.findMany({
-          where: {
-            status: 'PENDING',
-            OR: releasedReservations.map((r) => ({ raffleId: r.raffleId, slotNumber: r.slotNumber })),
-          },
-          select: { id: true },
-        })
-      : [];
-    const allIds = [...new Set([...stale.map((o) => o.id), ...releasedSlots.map((o) => o.id)])];
-    if (!allIds.length) return;
+
+    if (!staleOrders.length) return;
+
+    // Cancel orders in DB
     await this.prisma.order.updateMany({
-      where: { id: { in: allIds } },
+      where: { id: { in: staleOrders.map((o) => o.id) } },
       data: { status: 'FAILED', cancelledAt: new Date() },
     });
-    this.logger.warn(`Reconciliation: cancelled ${allIds.length} stale/released PENDING order(s)`);
+
+    // Release each slot in Redis + DB so it becomes available again
+    for (const order of staleOrders) {
+      try {
+        await this.redis.releaseSlot(order.raffleId, order.slotNumber, order.userId);
+        await this.prisma.slotReservation.updateMany({
+          where: { raffleId: order.raffleId, slotNumber: order.slotNumber, userId: order.userId },
+          data: { state: 'EXPIRED', releasedAt: new Date() },
+        });
+        await this.redis.publishGridUpdate(order.raffleId, { event: 'RELEASED', slotNumber: order.slotNumber });
+      } catch (e) {
+        this.logger.error(`Failed to release slot #${order.slotNumber} for order ${order.id}: ${e}`);
+      }
+    }
+
+    this.logger.warn(`Reconciliation: cancelled ${staleOrders.length} stale PENDING order(s) and released their slots`);
   }
 
   // ── Internal helpers ──────────────────────────────────────────────────────────

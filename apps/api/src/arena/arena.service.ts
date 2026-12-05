@@ -705,7 +705,7 @@ export class ArenaService {
     const ev = await this.prisma.drawEvent.findUnique({
       where: { id: drawEventId },
       include: {
-        raffle: { select: { id: true, title: true, prizes: true, soldTickets: true } },
+        raffle: { select: { id: true, title: true, prizes: true, soldTickets: true, maxTickets: true } },
         liveDrawPicks: { orderBy: { prizeIndex: 'asc' } },
       },
     });
@@ -720,7 +720,7 @@ export class ArenaService {
       status: ev.status,
       raffleTitle: ev.raffle.title,
       prizes,
-      raffle: { soldTickets: ev.raffle.soldTickets },
+      raffle: { soldTickets: ev.raffle.soldTickets, maxTickets: ev.raffle.maxTickets },
       scrambleStartedAt: ev.scrambleStartedAt,
       scrambleDurationSec: ev.scrambleDurationSec,
       picks: ev.liveDrawPicks.map((p) => ({

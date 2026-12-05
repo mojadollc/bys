@@ -34,7 +34,7 @@ export default async function HomePage() {
     <div style={{ background: '#0a0a0a', color: '#f5f5f5' }}>
 
       {/* ── HERO ──────────────────────────────────────────────────────────── */}
-      <section className="relative min-h-[92vh] flex items-center overflow-hidden" style={{ paddingTop: 'var(--nav-height)' }}>
+      <section className="relative min-h-[88vh] flex items-center overflow-hidden" style={{ paddingTop: 'var(--nav-height)' }}>
 
         {/* Background image */}
         <div className="absolute inset-0">
@@ -51,7 +51,7 @@ export default async function HomePage() {
         <div className="absolute bottom-1/4 left-1/3 w-64 h-64 rounded-full blur-[80px] pointer-events-none"
           style={{ background: 'rgba(251,86,7,0.1)' }} />
 
-        <div className="relative z-10 container-bys w-full py-16">
+        <div className="relative z-10 container-bys w-full py-12">
           <div className="max-w-xl">
 
             {/* Live pill */}
@@ -179,11 +179,11 @@ export default async function HomePage() {
       </section>
 
       {/* ── STATS BAR ─────────────────────────────────────────────────────── */}
-      <section className="py-0 border-y" style={{ background: '#111111', borderColor: 'rgba(255,255,255,0.06)' }}>
+      <section className="border-y" style={{ background: '#111111', borderColor: 'rgba(255,255,255,0.06)' }}>
         <div className="container-bys">
           <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-white/5">
             {TRUST_STATS.map(({ label, value, icon }) => (
-              <div key={label} className="flex flex-col items-center justify-center py-8 px-4 gap-1">
+              <div key={label} className="flex flex-col items-center justify-center py-6 px-4 gap-1">
                 <span className="text-2xl mb-1">{icon}</span>
                 <p className="text-2xl md:text-3xl font-black text-white">{value}</p>
                 <p className="text-xs text-white/40 font-medium uppercase tracking-widest text-center">{label}</p>
@@ -195,9 +195,9 @@ export default async function HomePage() {
 
       {/* ── ACTIVE RAFFLES ────────────────────────────────────────────────── */}
       {activeRaffles.length > 0 && (
-        <section className="py-20" style={{ background: '#0a0a0a' }}>
+        <section className="py-16" style={{ background: '#0a0a0a' }}>
           <div className="container-bys">
-            <div className="flex items-end justify-between mb-10">
+            <div className="flex items-end justify-between mb-8">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.25em] mb-2" style={{ color: '#FB5607' }}>Live Now</p>
                 <h2 className="text-3xl md:text-4xl font-black text-white">Active Raffles</h2>
@@ -289,15 +289,15 @@ export default async function HomePage() {
       )}
 
       {/* ── HOW IT WORKS ──────────────────────────────────────────────────── */}
-      <section className="py-20 relative overflow-hidden" style={{ background: '#0f0f0f' }}>
+      <section className="py-16 relative overflow-hidden" style={{ background: '#0f0f0f' }}>
         {/* Subtle grid */}
         <div className="absolute inset-0 opacity-[0.03] pointer-events-none"
           style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px)', backgroundSize: '60px 60px' }} />
 
         <div className="relative container-bys">
-          <div className="text-center mb-14">
+          <div className="text-center mb-10">
             <p className="text-xs font-bold uppercase tracking-[0.25em] mb-3" style={{ color: '#8338EC' }}>Simple Process</p>
-            <h2 className="text-3xl md:text-5xl font-black text-white mb-4">How It Works</h2>
+            <h2 className="text-3xl md:text-4xl font-black text-white mb-3">How It Works</h2>
             <p className="text-white/40 max-w-md mx-auto">Four steps from slot purchase to driving your dream car home.</p>
           </div>
 
@@ -336,7 +336,7 @@ export default async function HomePage() {
             ))}
           </div>
 
-          <div className="text-center mt-10">
+          <div className="text-center mt-8">
             <Link href="/trust"
               className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold border transition-all hover:border-white/20 hover:text-white"
               style={{ background: 'rgba(255,255,255,0.04)', borderColor: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.5)' }}>
@@ -347,11 +347,11 @@ export default async function HomePage() {
       </section>
 
       {/* ── TESTIMONIALS ──────────────────────────────────────────────────── */}
-      <section className="py-20" style={{ background: '#0a0a0a' }}>
+      <section className="py-16" style={{ background: '#0a0a0a' }}>
         <div className="container-bys">
-          <div className="text-center mb-12">
+          <div className="text-center mb-10">
             <p className="text-xs font-bold uppercase tracking-[0.25em] mb-3" style={{ color: '#FF006E' }}>Real Winners</p>
-            <h2 className="text-3xl md:text-4xl font-black text-white mb-3">Every Raffle Has a Winner</h2>
+            <h2 className="text-3xl md:text-4xl font-black text-white mb-2">Every Raffle Has a Winner</h2>
             <p className="text-white/40">Here are some of theirs.</p>
           </div>
 
@@ -426,7 +426,7 @@ export default async function HomePage() {
       </section>
 
       {/* ── BOTTOM CTA ────────────────────────────────────────────────────── */}
-      <section className="py-24 relative overflow-hidden" style={{ background: '#0a0a0a' }}>
+      <section className="py-20 relative overflow-hidden" style={{ background: '#0a0a0a' }}>
         {/* Glow orbs */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full blur-[120px] pointer-events-none"
           style={{ background: 'radial-gradient(circle, rgba(131,56,236,0.12) 0%, rgba(251,86,7,0.06) 50%, transparent 70%)' }} />
@@ -439,7 +439,7 @@ export default async function HomePage() {
               One Winner.
             </span>
           </h2>
-          <p className="text-white/40 text-lg mb-10 max-w-lg mx-auto">
+          <p className="text-white/40 text-lg mb-8 max-w-lg mx-auto">
             Your dream car is waiting. Pick a slot today and be the next winner.
           </p>
 

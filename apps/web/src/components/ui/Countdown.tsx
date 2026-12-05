@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 function getTimeLeft(target: string) {
   const diff = new Date(target).getTime() - Date.now();
@@ -12,60 +12,100 @@ function getTimeLeft(target: string) {
   };
 }
 
-// Christmas light bulb colors cycling
 const BULB_COLORS = [
-  { on: '#ef4444', off: '#7f1d1d', shadow: 'rgba(239,68,68,0.9)' },   // red
-  { on: '#22c55e', off: '#14532d', shadow: 'rgba(34,197,94,0.9)' },   // green
-  { on: '#facc15', off: '#713f12', shadow: 'rgba(250,204,21,0.9)' },  // yellow
-  { on: '#3b82f6', off: '#1e3a5f', shadow: 'rgba(59,130,246,0.9)' },  // blue
-  { on: '#f97316', off: '#7c2d12', shadow: 'rgba(249,115,22,0.9)' },  // orange
-  { on: '#ec4899', off: '#831843', shadow: 'rgba(236,72,153,0.9)' },  // pink
+  { on: '#ef4444', shadow: 'rgba(239,68,68,0.9)' },
+  { on: '#22c55e', shadow: 'rgba(34,197,94,0.9)' },
+  { on: '#facc15', shadow: 'rgba(250,204,21,0.9)' },
+  { on: '#3b82f6', shadow: 'rgba(59,130,246,0.9)' },
+  { on: '#f97316', shadow: 'rgba(249,115,22,0.9)' },
+  { on: '#ec4899', shadow: 'rgba(236,72,153,0.9)' },
 ];
 
-const NUM_BULBS = 16;
-
-function ChristmasLights({ tick }: { tick: number }) {
+function LedBulbs({ tick, count = 14 }: { tick: number; count?: number }) {
   return (
-    <div className="relative flex items-end justify-center w-full mb-1" aria-hidden="true">
-      {/* Wire */}
-      <div className="absolute top-2 left-0 right-0 h-px bg-dark-400/60" />
-      {/* Bulbs */}
-      <div className="relative flex justify-between w-full px-1">
-        {Array.from({ length: NUM_BULBS }).map((_, i) => {
-          const c = BULB_COLORS[i % BULB_COLORS.length]!;
-          // Sequential wave: bulb i is ON when (tick + i) % 3 !== 0
-          const isOn = (tick + i) % 3 !== 0;
-          return (
-            <div key={i} className="flex flex-col items-center">
-              {/* Wire drop */}
-              <div className="w-px h-2 bg-dark-400/60" />
-              {/* Bulb cap */}
-              <div className="w-1.5 h-1 rounded-t-sm" style={{ background: '#555' }} />
-              {/* Bulb body */}
-              <div
-                className="w-2.5 h-3.5 rounded-b-full rounded-t-sm transition-all duration-200"
-                style={{
-                  background: isOn ? c.on : c.off,
-                  boxShadow: isOn ? `0 0 6px 3px ${c.shadow}, 0 0 12px 4px ${c.shadow}` : 'none',
-                }}
-              />
-            </div>
-          );
-        })}
-      </div>
+    <div className="relative flex items-end justify-between w-full px-1 mb-1" aria-hidden="true">
+      <div className="absolute top-[9px] left-0 right-0 h-px bg-white/10" />
+      {Array.from({ length: count }).map((_, i) => {
+        const c = BULB_COLORS[i % BULB_COLORS.length]!;
+        const isOn = (tick + i) % 3 !== 0;
+        return (
+          <div key={i} className="flex flex-col items-center">
+            <div className="w-px h-2 bg-white/20" />
+            <div className="w-1.5 h-1 rounded-t-sm bg-neutral-500" />
+            <div
+              className="w-2.5 h-3.5 rounded-b-full rounded-t-sm transition-all duration-200"
+              style={{
+                background: isOn ? c.on : '#1f1f1f',
+                boxShadow: isOn ? `0 0 6px 3px ${c.shadow}` : 'none',
+              }}
+            />
+          </div>
+        );
+      })}
     </div>
   );
 }
 
-const UNIT_COLORS = [
-  { bg: 'linear-gradient(135deg,#7f1d1d,#dc2626)', border: '#ef4444', glow: 'rgba(220,38,38,0.6)' },
-  { bg: 'linear-gradient(135deg,#14532d,#16a34a)', border: '#22c55e', glow: 'rgba(34,197,94,0.6)' },
-  { bg: 'linear-gradient(135deg,#7f1d1d,#dc2626)', border: '#ef4444', glow: 'rgba(220,38,38,0.6)' },
-  { bg: 'linear-gradient(135deg,#14532d,#16a34a)', border: '#22c55e', glow: 'rgba(34,197,94,0.6)' },
-];
+function FlipCard({ value, label, isSecs }: { value: number; label: string; isSecs: boolean }) {
+  const display = String(value).padStart(2, '0');
+  const prevRef = useRef(display);
+  const [flipping, setFlipping] = useState(false);
+
+  useEffect(() => {
+    if (prevRef.current !== display) {
+      setFlipping(true);
+      const t = setTimeout(() => setFlipping(false), 300);
+      prevRef.current = display;
+      return () => clearTimeout(t);
+    }
+  }, [display]);
+
+  return (
+    <div
+      className="relative flex flex-col items-center rounded-2xl px-4 py-3 min-w-[64px]"
+      style={{
+        background: 'rgba(255,255,255,0.06)',
+        backdropFilter: 'blur(12px)',
+        border: '1px solid rgba(255,255,255,0.12)',
+        boxShadow: isSecs
+          ? '0 0 18px 4px rgba(250,204,21,0.35), inset 0 1px 0 rgba(255,255,255,0.1)'
+          : '0 4px 24px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1)',
+        animation: isSecs ? 'secsPulse 1s ease-in-out infinite' : undefined,
+      }}
+    >
+      {/* top gloss */}
+      <div className="absolute inset-x-0 top-0 h-1/2 rounded-t-2xl bg-gradient-to-b from-white/10 to-transparent pointer-events-none" />
+      {/* divider line */}
+      <div className="absolute left-2 right-2 top-1/2 -translate-y-1/2 h-px bg-black/30 z-10" />
+
+      <span
+        className="relative z-20 text-3xl font-black tabular-nums leading-none"
+        style={{
+          color: '#fff',
+          textShadow: '0 0 12px rgba(250,204,21,0.8), 0 2px 4px rgba(0,0,0,0.6)',
+          transform: flipping ? 'rotateX(90deg)' : 'rotateX(0deg)',
+          transition: 'transform 0.15s ease-in',
+          display: 'inline-block',
+        }}
+      >
+        {display}
+      </span>
+      <span className="relative z-20 text-[10px] font-bold text-white/60 uppercase tracking-widest mt-1.5">
+        {label}
+      </span>
+
+      <style>{`
+        @keyframes secsPulse {
+          0%,100% { box-shadow: 0 0 18px 4px rgba(250,204,21,0.35), inset 0 1px 0 rgba(255,255,255,0.1); }
+          50%      { box-shadow: 0 0 28px 8px rgba(250,204,21,0.6),  inset 0 1px 0 rgba(255,255,255,0.1); }
+        }
+      `}</style>
+    </div>
+  );
+}
 
 export function Countdown({ target, compact }: { target: string; compact?: boolean }) {
-  const [t, setT]     = useState(getTimeLeft(target));
+  const [t, setT]       = useState(getTimeLeft(target));
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
@@ -77,7 +117,7 @@ export function Countdown({ target, compact }: { target: string; compact?: boole
   }, [target]);
 
   if (compact) {
-    const parts = [];
+    const parts: string[] = [];
     if (t.days > 0)  parts.push(`${t.days}d`);
     if (t.hours > 0) parts.push(`${t.hours}h`);
     parts.push(`${String(t.mins).padStart(2, '0')}m`);
@@ -96,41 +136,14 @@ export function Countdown({ target, compact }: { target: string; compact?: boole
   ];
 
   return (
-    <div className="flex flex-col items-center gap-1">
-      {/* Christmas lights string above the timer */}
-      <ChristmasLights tick={tick} />
-
+    <div className="flex flex-col items-center gap-1 w-full">
+      <LedBulbs tick={tick} />
       <div className="flex gap-2">
-        {units.map(({ label, value }, i) => {
-          const c = UNIT_COLORS[i]!;
-          const isSecs = label === 'Secs';
-          return (
-            <div
-              key={label}
-              className="relative flex flex-col items-center rounded-xl px-3 py-2 min-w-[58px] overflow-hidden"
-              style={{
-                background: c.bg,
-                border: `1.5px solid ${c.border}`,
-                boxShadow: `0 0 14px 2px ${c.glow}`,
-                transform: isSecs && tick % 2 === 0 ? 'scale(1.07)' : 'scale(1)',
-                transition: 'transform 0.25s ease, box-shadow 0.25s ease',
-              }}
-            >
-              {/* Gloss */}
-              <div className="absolute inset-0 bg-gradient-to-b from-white/15 to-transparent pointer-events-none rounded-xl" />
-              <span className="relative text-2xl font-black text-white tabular-nums drop-shadow-lg leading-none">
-                {String(value).padStart(2, '0')}
-              </span>
-              <span className="relative text-[10px] font-bold text-white/80 uppercase tracking-widest mt-1">
-                {label}
-              </span>
-            </div>
-          );
-        })}
+        {units.map(({ label, value }) => (
+          <FlipCard key={label} value={value} label={label} isSecs={label === 'Secs'} />
+        ))}
       </div>
-
-      {/* Christmas lights string below the timer */}
-      <ChristmasLights tick={tick + 3} />
+      <LedBulbs tick={tick + 3} />
     </div>
   );
 }

@@ -356,7 +356,7 @@ export default async function HomePage() {
                   <p className="text-white/60 text-sm leading-relaxed flex-1">&ldquo;{t.text}&rdquo;</p>
 
                   <div className="flex items-center gap-3 pt-3" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-                    <img src={t.avatar} alt={t.name} className="w-9 h-9 rounded-full object-cover ring-2" style={{ ringColor: accent }} />
+                    <img src={t.avatar} alt={t.name} className="w-9 h-9 rounded-full object-cover" style={{ outline: `2px solid ${accent}`, outlineOffset: '1px' }} />
                     <div>
                       <p className="text-white font-semibold text-sm">{t.name}</p>
                       <p className="text-xs font-medium" style={{ color: accent }}>{t.vehicle}</p>

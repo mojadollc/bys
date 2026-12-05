@@ -81,23 +81,23 @@ export function SlotGridSection({ raffleId, ticketPrice, mechanics }: SlotGridSe
 
           {/* Draw Mechanics — below the cart */}
           {mechanics && mechanics.length > 0 && (
-            <div className="card p-5 space-y-4">
+            <div className="rounded-2xl p-5 space-y-4" style={{ background: '#161616', border: '1px solid rgba(255,255,255,0.09)' }}>
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-brand-500" />
+                <CheckCircle2 className="w-4 h-4" style={{ color: '#f97316' }} />
                 <h3 className="text-white font-bold text-sm">Draw Mechanics</h3>
               </div>
               <div className="space-y-0">
                 {mechanics.map((m, i, arr) => (
                   <div key={m.step} className="flex gap-3">
                     <div className="flex flex-col items-center">
-                      <div className="w-7 h-7 rounded-lg bg-brand-500/10 border border-brand-500/30 flex items-center justify-center flex-shrink-0">
-                        <span className="text-brand-500 font-black text-[10px] font-mono">{m.step}</span>
+                      <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(249,115,22,0.12)', border: '1px solid rgba(249,115,22,0.3)' }}>
+                        <span className="font-black text-[10px] font-mono" style={{ color: '#f97316' }}>{m.step}</span>
                       </div>
-                      {i < arr.length - 1 && <div className="w-px flex-1 bg-dark-600 my-1" />}
+                      {i < arr.length - 1 && <div className="w-px flex-1 my-1" style={{ background: 'rgba(255,255,255,0.08)' }} />}
                     </div>
                     <div className="pb-4">
                       <p className="text-white text-xs font-semibold">{m.title}</p>
-                      <p className="text-dark-200 text-xs leading-relaxed mt-0.5">{m.description}</p>
+                      <p className="text-white/50 text-xs leading-relaxed mt-0.5">{m.description}</p>
                     </div>
                   </div>
                 ))}

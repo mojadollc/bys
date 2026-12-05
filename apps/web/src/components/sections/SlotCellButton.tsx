@@ -13,11 +13,11 @@ interface SlotCellProps {
 
 // State → tint overlay color on top of the ticket image
 function tintStyle(isMine: boolean, isAvailable: boolean, isReserved: boolean, isPaid: boolean, isOwn: boolean) {
-  if (isMine)                return { tint: 'rgba(249,115,22,0.55)', text: '#fff',     label: '✓ cart', labelColor: 'rgba(255,255,255,0.85)' };
-  if (isAvailable)           return { tint: 'rgba(0,0,0,0)',         text: '#fff',     label: 'open',   labelColor: 'rgba(255,255,255,0.6)'  };
-  if (isReserved)            return { tint: 'rgba(0,0,0,0.55)',      text: '#fbbf24',  label: 'held',   labelColor: 'rgba(251,191,36,0.7)'   };
-  if (isPaid && isOwn)       return { tint: 'rgba(5,46,22,0.6)',     text: '#34d399',  label: 'mine',   labelColor: 'rgba(52,211,153,0.8)'   };
-  /* sold */                 return { tint: 'rgba(0,0,0,0.72)',      text: '#374151',  label: 'sold',   labelColor: '#374151'                };
+  if (isMine)                return { tint: 'rgba(249,115,22,0.65)', text: '#fff',     label: '✓ MINE', labelColor: '#fff'                   };
+  if (isAvailable)           return { tint: 'rgba(0,0,0,0.15)',      text: '#fff',     label: 'OPEN',   labelColor: 'rgba(255,255,255,0.75)' };
+  if (isReserved)            return { tint: 'rgba(0,0,0,0.65)',      text: '#fbbf24',  label: 'HELD',   labelColor: '#fbbf24'                };
+  if (isPaid && isOwn)       return { tint: 'rgba(5,46,22,0.7)',     text: '#34d399',  label: 'MINE',   labelColor: '#34d399'                };
+  /* sold */                 return { tint: 'rgba(0,0,0,0.78)',      text: '#6b7280',  label: 'SOLD',   labelColor: '#6b7280'                };
 }
 
 export function SlotCellButton({
@@ -45,18 +45,23 @@ export function SlotCellButton({
         aria-label={`Slot ${cell.slotNumber}`}
         className={cn(
           'relative inline-flex items-center justify-center select-none focus:outline-none transition-all duration-150',
-          'min-w-[52px] h-10',
+          'min-w-[56px] h-11',
           isAvailable && 'cursor-pointer hover:scale-105 active:scale-95',
           isMine      && 'cursor-pointer active:scale-95',
           (isReserved || isPaid) && 'cursor-not-allowed',
         )}
       >
-        {/* Ticket image as background */}
-        <img src={TICKET_IMG} alt="" aria-hidden className="absolute inset-0 w-full h-full object-fill" style={{ opacity: isReserved || (isPaid && !cell.isOwn) ? 0.25 : 1 }} />
-        {/* Tint overlay */}
+        <img src={TICKET_IMG} alt="" aria-hidden className="absolute inset-0 w-full h-full object-fill" style={{ opacity: isReserved || (isPaid && !cell.isOwn) ? 0.2 : 1 }} />
         <div className="absolute inset-0 rounded" style={{ background: tint }} />
-        {/* Slot number */}
-        <span className="relative z-10 font-black font-mono text-xs leading-none" style={{ color: text, textShadow: '0 1px 3px rgba(0,0,0,0.8)' }}>
+        {/* Dark backing for number legibility */}
+        <span
+          className="relative z-10 font-black font-mono leading-none tabular-nums text-sm"
+          style={{
+            color: text,
+            textShadow: '0 0 6px rgba(0,0,0,1), 0 1px 4px rgba(0,0,0,1), 0 0 2px rgba(0,0,0,1)',
+            WebkitTextStroke: '0.3px rgba(0,0,0,0.6)',
+          }}
+        >
           {cell.slotNumber}
         </span>
       </button>
@@ -71,25 +76,35 @@ export function SlotCellButton({
       aria-label={`Slot ${cell.slotNumber} — ${label}`}
       className={cn(
         'relative w-full flex flex-col items-center justify-center gap-0.5',
-        'min-h-[64px] select-none focus:outline-none transition-all duration-150',
+        'min-h-[72px] select-none focus:outline-none transition-all duration-150',
         isAvailable && 'cursor-pointer hover:scale-[1.06] active:scale-[0.97]',
         isMine      && 'cursor-pointer active:scale-[0.97]',
         (isReserved || (isPaid && !cell.isOwn)) && 'cursor-not-allowed',
       )}
     >
-      {/* Ticket image fills the whole button */}
-      <img src={TICKET_IMG} alt="" aria-hidden className="absolute inset-0 w-full h-full object-fill" style={{ opacity: isReserved || (isPaid && !cell.isOwn) ? 0.2 : 1 }} />
-      {/* Tint overlay */}
+      <img src={TICKET_IMG} alt="" aria-hidden className="absolute inset-0 w-full h-full object-fill" style={{ opacity: isReserved || (isPaid && !cell.isOwn) ? 0.18 : 1 }} />
       <div className="absolute inset-0" style={{ background: tint }} />
 
-      {/* Slot number on top */}
-      <span className="relative z-10 font-black font-mono leading-none tabular-nums text-sm"
-        style={{ color: text, textShadow: '0 1px 4px rgba(0,0,0,0.9)' }}>
+      {/* Slot number — large, bold, with strong shadow for contrast */}
+      <span
+        className="relative z-10 font-black font-mono leading-none tabular-nums text-base"
+        style={{
+          color: text,
+          textShadow: '0 0 8px rgba(0,0,0,1), 0 2px 6px rgba(0,0,0,1), 0 0 2px rgba(0,0,0,1)',
+          WebkitTextStroke: '0.4px rgba(0,0,0,0.5)',
+          letterSpacing: '-0.02em',
+        }}
+      >
         {cell.slotNumber}
       </span>
       {/* State label */}
-      <span className="relative z-10 text-[8px] font-bold uppercase tracking-wider leading-none"
-        style={{ color: labelColor, textShadow: '0 1px 3px rgba(0,0,0,0.9)' }}>
+      <span
+        className="relative z-10 text-[9px] font-black uppercase tracking-widest leading-none"
+        style={{
+          color: labelColor,
+          textShadow: '0 0 6px rgba(0,0,0,1), 0 1px 3px rgba(0,0,0,1)',
+        }}
+      >
         {label}
       </span>
     </button>

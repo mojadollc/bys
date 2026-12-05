@@ -74,16 +74,18 @@ export function RaffleCard({ raffle }: { raffle: Raffle }) {
           <p className="text-slate-400 text-sm line-clamp-2 leading-relaxed">{raffle.description}</p>
         </div>
 
-        {/* Progress */}
-        <div className="space-y-1.5">
-          <div className="flex justify-between items-center">
-            <span className="text-slate-500 text-xs">Tickets sold</span>
-            <span className={`text-xs font-bold ${soldPct >= 90 ? 'text-red-400' : soldPct >= 70 ? 'text-orange-400' : 'text-emerald-400'}`}>
-              {soldPct.toFixed(0)}%
-            </span>
+        {/* Progress — only shown at ≥50% sold */}
+        {soldPct >= 50 && (
+          <div className="space-y-1.5">
+            <div className="flex justify-between items-center">
+              <span className="text-slate-500 text-xs">Tickets sold</span>
+              <span className={`text-xs font-bold ${soldPct >= 90 ? 'text-red-400' : soldPct >= 70 ? 'text-orange-400' : 'text-emerald-400'}`}>
+                {soldPct.toFixed(0)}%
+              </span>
+            </div>
+            <ProgressBar sold={raffle.soldTickets} max={raffle.maxTickets} />
           </div>
-          <ProgressBar sold={raffle.soldTickets} max={raffle.maxTickets} />
-        </div>
+        )}
 
         {/* Countdown */}
         {raffle.status === 'ACTIVE' && (

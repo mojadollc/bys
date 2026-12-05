@@ -76,31 +76,26 @@ export default async function RaffleDetailPage({ params }: { params: { id: strin
             </div>
           </div>
 
-          {/* Progress + countdown strip */}
-          <div className="px-4 py-3 border-b border-dark-600 space-y-2">
-            <ProgressBar sold={raffle.soldTickets} max={raffle.maxTickets} />
-            {(() => {
-              const pct = raffle.maxTickets > 0 ? (raffle.soldTickets / raffle.maxTickets) * 100 : 0;
-              const threshold = (raffle as { countdownThreshold?: number }).countdownThreshold ?? 50;
-              const showCountdown = pct >= threshold;
-              return (
+          {/* Progress + countdown strip — only shown at ≥50% sold */}
+          {(() => {
+            const pct = raffle.maxTickets > 0 ? (raffle.soldTickets / raffle.maxTickets) * 100 : 0;
+            const threshold = (raffle as { countdownThreshold?: number }).countdownThreshold ?? 50;
+            if (pct < 50) return null;
+            return (
+              <div className="px-4 py-3 border-b border-dark-600 space-y-2">
+                <ProgressBar sold={raffle.soldTickets} max={raffle.maxTickets} />
                 <div className="flex items-center justify-between text-xs text-dark-300">
                   <span>{raffle.soldTickets.toLocaleString()} / {raffle.maxTickets.toLocaleString()} slots taken</span>
-                  {raffle.status === 'ACTIVE' && showCountdown && (
+                  {raffle.status === 'ACTIVE' && pct >= threshold && (
                     <div className="flex items-center gap-2">
                       <span>Closes in</span>
                       <Countdown target={raffle.drawDate} compact />
                     </div>
                   )}
-                  {raffle.status === 'ACTIVE' && !showCountdown && (
-                    <span className="text-dark-500 text-[10px]">
-                      Countdown shows at {threshold}% sold
-                    </span>
-                  )}
                 </div>
-              );
-            })()}
-          </div>
+              </div>
+            );
+          })()}
 
           {/* Slot grid — the main action */}
           {raffle.status === 'ACTIVE' ? (
@@ -246,20 +241,21 @@ export default async function RaffleDetailPage({ params }: { params: { id: strin
                 <p className="text-dark-200 text-sm mb-1">Ticket Price</p>
                 <p className="text-4xl font-black text-white">{formatPrice(raffle.ticketPrice)}</p>
               </div>
-              <ProgressBar sold={raffle.soldTickets} max={raffle.maxTickets} />
               {(() => {
                 const pct = raffle.maxTickets > 0 ? (raffle.soldTickets / raffle.maxTickets) * 100 : 0;
                 const threshold = (raffle as { countdownThreshold?: number }).countdownThreshold ?? 50;
-                return raffle.status === 'ACTIVE' && pct >= threshold ? (
-                  <div>
-                    <p className="text-dark-200 text-xs mb-2">Draw closes</p>
-                    <Countdown target={raffle.drawDate} />
-                  </div>
-                ) : raffle.status === 'ACTIVE' ? (
-                  <p className="text-dark-500 text-xs">
-                    Countdown visible after {threshold}% sold ({Math.round(raffle.maxTickets * threshold / 100)} slots)
-                  </p>
-                ) : null;
+                if (pct < 50) return null;
+                return (
+                  <>
+                    <ProgressBar sold={raffle.soldTickets} max={raffle.maxTickets} />
+                    {raffle.status === 'ACTIVE' && pct >= threshold && (
+                      <div>
+                        <p className="text-dark-200 text-xs mb-2">Draw closes</p>
+                        <Countdown target={raffle.drawDate} />
+                      </div>
+                    )}
+                  </>
+                );
               })()}
               <div className="border-t border-dark-600" />
               <div className="space-y-2 text-sm text-dark-100">

@@ -66,6 +66,10 @@ function FullBar({ sold, max, className }: { sold: number; max: number; classNam
 
   const Icon = urgency.icon;
 
+  const REVEAL_AT = 50;
+
+  if (pct < REVEAL_AT) return null;
+
   return (
     <div className={cn('space-y-4', className)}>
 

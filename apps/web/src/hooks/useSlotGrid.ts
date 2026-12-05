@@ -148,6 +148,27 @@ export function useSlotGrid(raffleId: string, isAuthenticated: boolean): SlotGri
     setError(null);
     const inCart = cartRef.current.includes(slotNumber);
 
+    // ── Guest (not authenticated): local cart only, no API calls ──────────────
+    if (!isAuthenticated) {
+      const cell = cellsRef.current.find((c) => c.slotNumber === slotNumber);
+      if (inCart) {
+        setCart((c) => c.filter((s) => s !== slotNumber));
+        setCells((prev) => prev.map((c) =>
+          c.slotNumber === slotNumber
+            ? { ...c, state: 'AVAILABLE' as const, isOwn: false, buyerInitial: null, expiresAt: null }
+            : c
+        ));
+      } else {
+        if (!cell || cell.state !== 'AVAILABLE') return;
+        setCart((c) => [...c, slotNumber]);
+        setCells((prev) => prev.map((c) =>
+          c.slotNumber === slotNumber ? { ...c, state: 'MINE' as const, isOwn: true } : c
+        ));
+      }
+      return;
+    }
+
+    // ── Authenticated: reserve via API ────────────────────────────────────────
     if (inCart) {
       // Never release a CONFIRMED (paid) slot
       const cell = cellsRef.current.find((c) => c.slotNumber === slotNumber);
@@ -196,8 +217,17 @@ export function useSlotGrid(raffleId: string, isAuthenticated: boolean): SlotGri
   // ── Remove single slot from cart ──────────────────────────────────────────────
   const removeFromCart = useCallback(async (slotNumber: number) => {
     setError(null);
+    if (!isAuthenticated) {
+      setCart((c) => c.filter((s) => s !== slotNumber));
+      setCells((prev) => prev.map((c) =>
+        c.slotNumber === slotNumber
+          ? { ...c, state: 'AVAILABLE' as const, isOwn: false, buyerInitial: null, expiresAt: null }
+          : c
+      ));
+      return;
+    }
     const cell = cellsRef.current.find((c) => c.slotNumber === slotNumber);
-    if (cell?.state === 'CONFIRMED') return; // paid — cannot remove
+    if (cell?.state === 'CONFIRMED') return;
     try {
       setCells((prev) => prev.map((c) =>
         c.slotNumber === slotNumber
@@ -217,6 +247,13 @@ export function useSlotGrid(raffleId: string, isAuthenticated: boolean): SlotGri
   // ── Clear cart (only RESERVED slots — skip CONFIRMED/paid) ───────────────────
   const clearCart = useCallback(async () => {
     setError(null);
+    if (!isAuthenticated) {
+      setCart([]);
+      setCells((prev) => prev.map((c) =>
+        c.isOwn ? { ...c, state: 'AVAILABLE' as const, isOwn: false, buyerInitial: null, expiresAt: null } : c
+      ));
+      return;
+    }
     const currentCart = cartRef.current;
     const currentCells = cellsRef.current;
     const confirmedSlots = new Set(

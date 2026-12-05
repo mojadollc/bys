@@ -54,7 +54,35 @@ export default async function HomePage() {
         <div className="relative z-10 container-bys w-full py-12">
           <div className="max-w-xl">
 
-            {/* Live pill */}
+            {/* Social proof — avatar strip — TOP */}
+            <div className="flex items-center gap-3 mb-6">
+              <div className="flex -space-x-2.5">
+                {[
+                  'https://i.pravatar.cc/80?img=11',
+                  'https://i.pravatar.cc/80?img=5',
+                  'https://i.pravatar.cc/80?img=15',
+                ].map((src, i) => (
+                  <img key={i} src={src} alt="member"
+                    className="w-8 h-8 rounded-full object-cover"
+                    style={{ border: '2px solid #0a0a0a', boxShadow: '0 0 0 1px rgba(255,190,11,0.4)' }} />
+                ))}
+                <div className="w-8 h-8 rounded-full flex items-center justify-center text-white text-[9px] font-black flex-shrink-0"
+                  style={{ border: '2px solid #0a0a0a', background: 'linear-gradient(135deg, #FFBE0B, #FB5607)', boxShadow: '0 0 0 1px rgba(255,190,11,0.4)' }}>
+                  +99
+                </div>
+              </div>
+              <div>
+                <p className="text-white text-xs font-bold leading-tight">180,000+ members</p>
+                <div className="flex items-center gap-0.5 mt-0.5">
+                  {[...Array(5)].map((_, i) => (
+                    <Star key={i} className="w-2.5 h-2.5" style={{ fill: '#FFBE0B', color: '#FFBE0B' }} />
+                  ))}
+                  <span className="text-white/40 text-[10px] ml-1">Trusted platform</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Live pill */}}
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full mb-6 border"
               style={{ background: 'rgba(255,255,255,0.05)', borderColor: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(8px)' }}>
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
@@ -122,7 +150,7 @@ export default async function HomePage() {
             )}
 
             {/* CTAs */}
-            <div className="flex flex-wrap gap-3 mb-10">
+            <div className="flex flex-wrap gap-3 mb-8">
               <Link href={raffleHref}
                 className="inline-flex items-center gap-2 px-7 py-4 rounded-xl font-bold text-white text-base transition-all hover:scale-[1.03] active:scale-[0.98]"
                 style={{ background: 'linear-gradient(135deg, #FFBE0B, #FB5607)', boxShadow: '0 8px 32px rgba(251,86,7,0.4)' }}>
@@ -136,43 +164,14 @@ export default async function HomePage() {
               </Link>
             </div>
 
-            {/* Social proof — avatar strip */}
-            <div className="flex flex-wrap items-center gap-5">
-              <div className="flex items-center gap-3">
-                <div className="flex -space-x-2.5">
-                  {[
-                    'https://i.pravatar.cc/80?img=11',
-                    'https://i.pravatar.cc/80?img=5',
-                    'https://i.pravatar.cc/80?img=15',
-                  ].map((src, i) => (
-                    <img key={i} src={src} alt="member"
-                      className="w-9 h-9 rounded-full object-cover"
-                      style={{ border: '2px solid #0a0a0a', boxShadow: '0 0 0 1px rgba(255,190,11,0.3)' }} />
-                  ))}
-                  <div className="w-9 h-9 rounded-full flex items-center justify-center text-white text-[10px] font-black flex-shrink-0"
-                    style={{ border: '2px solid #0a0a0a', background: 'linear-gradient(135deg, #FFBE0B, #FB5607)', boxShadow: '0 0 0 1px rgba(255,190,11,0.3)' }}>
-                    +99
-                  </div>
-                </div>
-                <div>
-                  <p className="text-white text-sm font-bold">180,000+ members</p>
-                  <div className="flex items-center gap-1 mt-0.5">
-                    {[...Array(5)].map((_, i) => (
-                      <Star key={i} className="w-3 h-3" style={{ fill: '#FFBE0B', color: '#FFBE0B' }} />
-                    ))}
-                    <span className="text-white/40 text-xs ml-1">Trusted platform</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap gap-4 text-sm text-white/40">
-                <span className="flex items-center gap-1.5">
-                  <Trophy className="w-4 h-4" style={{ color: '#FFBE0B' }} /> Live Verified Draws
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <Shield className="w-4 h-4" style={{ color: '#8338EC' }} /> DTI Registered
-                </span>
-              </div>
+            {/* Trust badges row */}
+            <div className="flex flex-wrap gap-4 text-sm text-white/40">
+              <span className="flex items-center gap-1.5">
+                <Trophy className="w-4 h-4" style={{ color: '#FFBE0B' }} /> Live Verified Draws
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Shield className="w-4 h-4" style={{ color: '#8338EC' }} /> DTI Registered
+              </span>
             </div>
           </div>
         </div>

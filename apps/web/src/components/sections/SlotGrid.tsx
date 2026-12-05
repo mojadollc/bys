@@ -72,8 +72,9 @@ export function SlotGrid({
             {counts.available.toLocaleString()} available
           </span>
           {cart.length > 0 && (
-            <span
-              className="px-3 py-1.5 rounded-full text-xs font-black text-white"
+            <button
+              onClick={() => setModalOpen(true)}
+              className="px-3 py-1.5 rounded-full text-xs font-black text-white transition-all hover:scale-105 active:scale-95"
               style={{
                 background: 'linear-gradient(135deg, rgba(249,115,22,0.3), rgba(234,88,12,0.2))',
                 border: '1px solid rgba(249,115,22,0.4)',
@@ -81,7 +82,7 @@ export function SlotGrid({
               }}
             >
               {cart.length} in cart
-            </span>
+            </button>
           )}
           {counts.reserved > 0 && (
             <span
@@ -128,26 +129,29 @@ export function SlotGrid({
         </div>
 
         {/* ── Open full picker CTA ── */}
-        <button
+        <div
+          role="button"
+          tabIndex={0}
           onClick={() => setModalOpen(true)}
-          className="w-full flex items-center justify-between gap-3 rounded-2xl px-5 py-4 transition-all duration-200 group hover:scale-[1.01] active:scale-[0.99]"
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setModalOpen(true); }}
+          className="w-full flex items-center justify-between gap-3 rounded-2xl px-5 py-4 cursor-pointer transition-all duration-200 hover:scale-[1.01] active:scale-[0.99] select-none"
           style={{
             background: 'linear-gradient(145deg, rgba(249,115,22,0.08), rgba(234,88,12,0.05))',
             border: '1px solid rgba(249,115,22,0.2)',
             boxShadow: '0 4px 24px rgba(0,0,0,0.3)',
           }}
           onMouseEnter={(e) => {
-            e.currentTarget.style.border = '1px solid rgba(249,115,22,0.4)';
-            e.currentTarget.style.boxShadow = '0 4px 32px rgba(249,115,22,0.15)';
+            (e.currentTarget as HTMLDivElement).style.border = '1px solid rgba(249,115,22,0.4)';
+            (e.currentTarget as HTMLDivElement).style.boxShadow = '0 4px 32px rgba(249,115,22,0.15)';
           }}
           onMouseLeave={(e) => {
-            e.currentTarget.style.border = '1px solid rgba(249,115,22,0.2)';
-            e.currentTarget.style.boxShadow = '0 4px 24px rgba(0,0,0,0.3)';
+            (e.currentTarget as HTMLDivElement).style.border = '1px solid rgba(249,115,22,0.2)';
+            (e.currentTarget as HTMLDivElement).style.boxShadow = '0 4px 24px rgba(0,0,0,0.3)';
           }}
         >
           <div className="flex items-center gap-3">
             <div
-              className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-all group-hover:scale-110"
+              className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
               style={{
                 background: 'linear-gradient(135deg, rgba(249,115,22,0.2), rgba(234,88,12,0.15))',
                 border: '1px solid rgba(249,115,22,0.3)',
@@ -163,32 +167,27 @@ export function SlotGrid({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 flex-shrink-0">
+          <div className="flex items-center gap-2 flex-shrink-0 pointer-events-none">
             {cart.length > 0 && (
-              <button
-                onClick={(e) => { e.stopPropagation(); setModalOpen(true); }}
-                className="flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full text-orange-300 transition-all hover:scale-110 active:scale-95"
+              <div
+                className="flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full text-orange-300"
                 style={{ background: 'rgba(249,115,22,0.15)', border: '1px solid rgba(249,115,22,0.25)' }}
-                title="Open cart"
-                aria-label="Open slot picker cart"
               >
                 <ShoppingCart className="w-3 h-3" /> {cart.length}
-              </button>
+              </div>
             )}
-            <button
-              onClick={(e) => { e.stopPropagation(); setModalOpen(true); }}
-              className="flex items-center gap-1.5 text-white text-xs font-black px-4 py-2 rounded-xl transition-all group-hover:scale-105 hover:brightness-110 active:scale-95"
+            <div
+              className="flex items-center gap-1.5 text-white text-xs font-black px-4 py-2 rounded-xl"
               style={{
                 background: 'linear-gradient(135deg, #f97316, #ea580c)',
                 boxShadow: '0 0 20px rgba(249,115,22,0.35)',
               }}
-              aria-label="Pick slots"
             >
               <TicketIcon size={14} />
               Pick Slots
-            </button>
+            </div>
           </div>
-        </button>
+        </div>
       </div>
 
       {modalOpen && (

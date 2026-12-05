@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 
 const FLAKES = ['❄', '❅', '❆', '✦', '⋆'];
 const ICONS  = ['🎄', '🎅', '⭐', '🎁', '🔔', '🦌'];
@@ -12,6 +13,7 @@ const STATIC_MESSAGES = [
 ];
 
 export function ChristmasOverlay() {
+  const pathname = usePathname();
   const [messages, setMessages] = useState<string[]>(STATIC_MESSAGES);
 
   useEffect(() => {
@@ -31,6 +33,8 @@ export function ChristmasOverlay() {
   }, []);
 
   const allMessages = [...messages, ...messages];
+
+  if (pathname.startsWith('/auth') || pathname.startsWith('/admin')) return null;
 
   return (
     <>

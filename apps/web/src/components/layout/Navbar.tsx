@@ -87,9 +87,9 @@ export function Navbar() {
               <Image
                 src="/logo-desktop.png"
                 alt="MyLuckyWheels"
-                width={220}
-                height={56}
-                className="h-14 w-auto object-contain transition-transform duration-200 hover:scale-110"
+                width={260}
+                height={68}
+                className="h-16 w-auto object-contain transition-transform duration-200 hover:scale-110"
                 priority
               />
             </div>
@@ -98,9 +98,9 @@ export function Navbar() {
               <Image
                 src="/logo-mobile.png"
                 alt="MyLuckyWheels"
-                width={36}
-                height={36}
-                className="h-9 w-auto object-contain"
+                width={44}
+                height={44}
+                className="h-11 w-auto object-contain"
                 priority
               />
             </div>

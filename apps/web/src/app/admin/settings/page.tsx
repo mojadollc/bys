@@ -5,7 +5,7 @@ import { authApi } from '@/lib/auth/api';
 import { adminApi } from '@/lib/auth/admin-api';
 import {
   Eye, EyeOff, Save, Lock, User, CheckCircle2, Mail,
-  Settings, CreditCard, Copy, ExternalLink, Cloud, Loader2, Check, RefreshCw, Flame,
+  Settings, CreditCard, Copy, ExternalLink, Cloud, Loader2, Check, RefreshCw, Flame, Timer,
 } from 'lucide-react';
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? 'https://bys.beegoo.app/api';
@@ -108,6 +108,7 @@ export default function AdminSettingsPage() {
         R2_SECRET_ACCESS_KEY: env.R2_SECRET_ACCESS_KEY || f.R2_SECRET_ACCESS_KEY,
         R2_PUBLIC_URL:      env.R2_PUBLIC_URL      || f.R2_PUBLIC_URL,
       }));
+      if (env.SLOT_TTL_SECONDS) setSlotTtlMinutes(String(Math.round(+env.SLOT_TTL_SECONDS / 60)));
       setPay((f) => ({
         PAYMENT_PROVIDER:    env.PAYMENT_PROVIDER    || f.PAYMENT_PROVIDER,
         MOCK_WEBHOOK_SECRET: env.MOCK_WEBHOOK_SECRET || f.MOCK_WEBHOOK_SECRET,
@@ -137,6 +138,12 @@ export default function AdminSettingsPage() {
   const [payErr, setPayErr] = useState('');
 
   const [fbStatus, setFbStatus] = useState<{ configured: boolean; projectId: string | null } | null>(null);
+
+  // Slot hold duration
+  const [slotTtlMinutes, setSlotTtlMinutes] = useState('3');
+  const [slotTtlSaving, setSlotTtlSaving] = useState(false);
+  const [slotTtlMsg, setSlotTtlMsg] = useState('');
+  const [slotTtlErr, setSlotTtlErr] = useState('');
 
   async function handleProfileSave(e: React.FormEvent) {
     e.preventDefault(); setProfileErr(''); setProfileMsg(''); setProfileSaving(true);
@@ -229,6 +236,17 @@ export default function AdminSettingsPage() {
   }
 
   const webhookUrl = `${BASE}/orders/webhook/${pay.PAYMENT_PROVIDER === 'mock' ? 'mock' : pay.PAYMENT_PROVIDER}`;
+
+  async function handleSlotTtlSave(e: React.FormEvent) {
+    e.preventDefault(); setSlotTtlErr(''); setSlotTtlMsg(''); setSlotTtlSaving(true);
+    const mins = parseInt(slotTtlMinutes, 10);
+    if (isNaN(mins) || mins < 1 || mins > 60) { setSlotTtlErr('Must be between 1 and 60 minutes'); setSlotTtlSaving(false); return; }
+    try {
+      await adminApi.saveEnvVars({ SLOT_TTL_SECONDS: String(mins * 60) });
+      setSlotTtlMsg(`Saved — slots now held for ${mins} minute${mins !== 1 ? 's' : ''}. Takes effect on next reservation.`);
+    } catch (err: unknown) { setSlotTtlErr(err instanceof Error ? err.message : 'Failed'); }
+    finally { setSlotTtlSaving(false); }
+  }
 
   return (
     <div className="space-y-6 max-w-2xl">
@@ -505,6 +523,35 @@ export default function AdminSettingsPage() {
             <ExternalLink className="w-3.5 h-3.5" /> Firebase Console
           </a>
         </div>
+      </Card>
+
+      {/* Slot Hold Duration */}
+      <Card icon={Timer} title="Slot Hold Duration">
+        <form onSubmit={handleSlotTtlSave} className="space-y-4">
+          {slotTtlErr && <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">{slotTtlErr}</p>}
+          {slotTtlMsg && <p className="text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-3 py-2 flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5" />{slotTtlMsg}</p>}
+          <p className="text-xs text-gray-400">How long a selected slot is exclusively held for a user before it is released back to the pool.</p>
+          <div className="flex items-center gap-3">
+            <div className="w-32">
+              <label className={labelCls}>Minutes (1–60)</label>
+              <input
+                type="number" min={1} max={60} required
+                value={slotTtlMinutes}
+                onChange={(e) => setSlotTtlMinutes(e.target.value)}
+                className="w-full rounded-lg border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
+              />
+            </div>
+            <div className="pt-5 text-xs text-gray-500">
+              = {isNaN(parseInt(slotTtlMinutes)) ? '—' : parseInt(slotTtlMinutes) * 60} seconds
+              <code className="ml-2 text-indigo-400 bg-gray-800 border border-gray-700 px-1.5 py-0.5 rounded">SLOT_TTL_SECONDS</code>
+            </div>
+          </div>
+          <div className="flex justify-end">
+            <button type="submit" disabled={slotTtlSaving} className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white rounded-lg transition-colors">
+              {slotTtlSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />} Save
+            </button>
+          </div>
+        </form>
       </Card>
 
       {/* Platform config */}

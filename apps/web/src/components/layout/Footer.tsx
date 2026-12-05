@@ -42,9 +42,104 @@ const SOCIALS = [
   { href: 'https://tiktok.com',    Icon: IconTiktok,    label: 'TikTok',    color: '#FFBE0B' },
 ];
 
+const CONFETTI_PIECES = [
+  { left: '62%', delay: '0s',   dur: '3.2s', color: '#FFBE0B', size: 7,  shape: 'rect' },
+  { left: '67%', delay: '0.4s', dur: '2.8s', color: '#FF006E', size: 5,  shape: 'circle' },
+  { left: '72%', delay: '0.8s', dur: '3.5s', color: '#3A86FF', size: 6,  shape: 'rect' },
+  { left: '77%', delay: '0.2s', dur: '2.6s', color: '#FB5607', size: 8,  shape: 'circle' },
+  { left: '82%', delay: '1.0s', dur: '3.0s', color: '#8338EC', size: 5,  shape: 'rect' },
+  { left: '87%', delay: '0.6s', dur: '3.8s', color: '#FFBE0B', size: 6,  shape: 'circle' },
+  { left: '91%', delay: '1.4s', dur: '2.9s', color: '#FF006E', size: 7,  shape: 'rect' },
+  { left: '95%', delay: '0.3s', dur: '3.3s', color: '#3A86FF', size: 5,  shape: 'circle' },
+  { left: '65%', delay: '1.8s', dur: '2.7s', color: '#FB5607', size: 6,  shape: 'rect' },
+  { left: '79%', delay: '1.2s', dur: '3.6s', color: '#8338EC', size: 8,  shape: 'circle' },
+  { left: '70%', delay: '2.0s', dur: '3.1s', color: '#FFBE0B', size: 5,  shape: 'rect' },
+  { left: '85%', delay: '1.6s', dur: '2.5s', color: '#FF006E', size: 7,  shape: 'circle' },
+];
+
 export function Footer() {
   return (
-    <footer style={{ background: '#0a0a0a', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+    <footer style={{ background: '#0a0a0a', borderTop: '1px solid rgba(255,255,255,0.06)', position: 'relative', overflow: 'hidden' }}>
+      {/* Spinning wheel decoration */}
+      <div style={{
+        position: 'absolute', right: '-80px', bottom: '-60px',
+        width: '340px', height: '340px',
+        transform: 'rotate(-25deg)',
+        pointerEvents: 'none', zIndex: 0,
+      }}>
+        <style>{`
+          @keyframes wheelSpin {
+            from { transform: rotate(0deg); }
+            to   { transform: rotate(360deg); }
+          }
+          @keyframes confettiFall {
+            0%   { transform: translateY(-10px) rotate(0deg);   opacity: 1; }
+            80%  { opacity: 1; }
+            100% { transform: translateY(180px) rotate(720deg); opacity: 0; }
+          }
+        `}</style>
+        <svg
+          viewBox="0 0 200 200"
+          style={{ width: '100%', height: '100%', animation: 'wheelSpin 18s linear infinite' }}
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          {/* 8 wheel segments */}
+          {[
+            { start: 0,   end: 45,  color: 'rgba(255,190,11,0.18)' },
+            { start: 45,  end: 90,  color: 'rgba(255,0,110,0.18)' },
+            { start: 90,  end: 135, color: 'rgba(58,134,255,0.18)' },
+            { start: 135, end: 180, color: 'rgba(251,86,7,0.18)' },
+            { start: 180, end: 225, color: 'rgba(131,56,236,0.18)' },
+            { start: 225, end: 270, color: 'rgba(255,190,11,0.18)' },
+            { start: 270, end: 315, color: 'rgba(255,0,110,0.18)' },
+            { start: 315, end: 360, color: 'rgba(58,134,255,0.18)' },
+          ].map(({ start, end, color }, i) => {
+            const toRad = (d: number) => (d * Math.PI) / 180;
+            const x1 = 100 + 90 * Math.cos(toRad(start));
+            const y1 = 100 + 90 * Math.sin(toRad(start));
+            const x2 = 100 + 90 * Math.cos(toRad(end));
+            const y2 = 100 + 90 * Math.sin(toRad(end));
+            return (
+              <path key={i}
+                d={`M100,100 L${x1},${y1} A90,90 0 0,1 ${x2},${y2} Z`}
+                fill={color}
+                stroke="rgba(255,255,255,0.12)"
+                strokeWidth="1"
+              />
+            );
+          })}
+          {/* Spoke lines */}
+          {[0,45,90,135,180,225,270,315].map((deg, i) => {
+            const toRad = (d: number) => (d * Math.PI) / 180;
+            return (
+              <line key={i}
+                x1="100" y1="100"
+                x2={100 + 90 * Math.cos(toRad(deg))}
+                y2={100 + 90 * Math.sin(toRad(deg))}
+                stroke="rgba(255,255,255,0.15)" strokeWidth="1"
+              />
+            );
+          })}
+          {/* Outer ring */}
+          <circle cx="100" cy="100" r="90" fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="2" />
+          {/* Inner hub */}
+          <circle cx="100" cy="100" r="12" fill="rgba(255,190,11,0.3)" stroke="rgba(255,190,11,0.5)" strokeWidth="2" />
+        </svg>
+      </div>
+
+      {/* Confetti pieces */}
+      {CONFETTI_PIECES.map((p, i) => (
+        <div key={i} style={{
+          position: 'absolute', top: 0, left: p.left,
+          width: p.size, height: p.shape === 'rect' ? p.size * 1.6 : p.size,
+          borderRadius: p.shape === 'circle' ? '50%' : '2px',
+          background: p.color,
+          opacity: 0.7,
+          animation: `confettiFall ${p.dur} ${p.delay} ease-in infinite`,
+          pointerEvents: 'none', zIndex: 1,
+        }} />
+      ))}
+
       {/* Top gradient accent line */}
       <div className="h-px w-full" style={{ background: 'linear-gradient(90deg, transparent, #FFBE0B, #FB5607, #FF006E, #8338EC, transparent)' }} />
 

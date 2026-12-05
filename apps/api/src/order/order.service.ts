@@ -574,7 +574,7 @@ export class OrderService {
       grandTotalCents: orders.reduce((s, o) => s + o.amountCents + (o.feeCents ?? 0), 0),
       purchasedAt:  first.paidAt ?? new Date(),
       drawDate:     first.raffle.drawDate,
-      dashboardUrl: `${webUrl}/dashboard/tickets?payment=success`,
+      dashboardUrl: `${webUrl}/dashboard/orders?payment=success`,
     });
   }
 

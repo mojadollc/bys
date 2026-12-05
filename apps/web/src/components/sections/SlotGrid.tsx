@@ -165,23 +165,28 @@ export function SlotGrid({
 
           <div className="flex items-center gap-2 flex-shrink-0">
             {cart.length > 0 && (
-              <span
-                className="flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full text-orange-300"
+              <button
+                onClick={(e) => { e.stopPropagation(); setModalOpen(true); }}
+                className="flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full text-orange-300 transition-all hover:scale-110 active:scale-95"
                 style={{ background: 'rgba(249,115,22,0.15)', border: '1px solid rgba(249,115,22,0.25)' }}
+                title="Open cart"
+                aria-label="Open slot picker cart"
               >
                 <ShoppingCart className="w-3 h-3" /> {cart.length}
-              </span>
+              </button>
             )}
-            <div
-              className="flex items-center gap-1.5 text-white text-xs font-black px-4 py-2 rounded-xl transition-all group-hover:scale-105"
+            <button
+              onClick={(e) => { e.stopPropagation(); setModalOpen(true); }}
+              className="flex items-center gap-1.5 text-white text-xs font-black px-4 py-2 rounded-xl transition-all group-hover:scale-105 hover:brightness-110 active:scale-95"
               style={{
                 background: 'linear-gradient(135deg, #f97316, #ea580c)',
                 boxShadow: '0 0 20px rgba(249,115,22,0.35)',
               }}
+              aria-label="Pick slots"
             >
               <TicketIcon size={14} />
               Pick Slots
-            </div>
+            </button>
           </div>
         </button>
       </div>

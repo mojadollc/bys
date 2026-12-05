@@ -51,7 +51,7 @@ export class HitPayProvider implements PaymentProvider {
       currency,
       email,
       name: customerName,
-      redirect_url: process.env['HITPAY_REDIRECT_URL'] ?? '',
+      redirect_url: process.env['HITPAY_REDIRECT_URL'] ?? 'https://bys.beegoo.app/dashboard/orders?payment=success',
       webhook:      process.env['HITPAY_WEBHOOK_URL'] ?? '',
       reference_number: referenceNumber,
     });

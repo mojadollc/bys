@@ -106,6 +106,7 @@ export class AdminController {
       'NEXT_PUBLIC_FIREBASE_API_KEY', 'NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN',
       'NEXT_PUBLIC_FIREBASE_PROJECT_ID', 'NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET',
       'NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID', 'NEXT_PUBLIC_FIREBASE_APP_ID',
+      'SLOT_TTL_SECONDS',
     ];
     return Object.fromEntries(keys.map((k) => [k, process.env[k] ?? '']));
   }
@@ -133,7 +134,7 @@ export class AdminController {
 
       // 4. Upsert each key — always double-quote, escape backslashes + quotes + newlines
       // PAYMENT_PROVIDER is always written even if value is 'mock' (falsy check would skip it)
-      const alwaysWrite = new Set(['PAYMENT_PROVIDER']);
+      const alwaysWrite = new Set(['PAYMENT_PROVIDER', 'SLOT_TTL_SECONDS']);
       for (const [key, value] of Object.entries(body)) {
         if (!value && !alwaysWrite.has(key)) continue;
         const safe = (value ?? '')

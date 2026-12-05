@@ -7,7 +7,10 @@ import { PrismaService } from '../common/prisma.service';
 import { RedisService } from '../common/redis.service';
 import { ReserveSlotDto, ReleaseSlotDto, ConfirmSlotDto } from './slot.dto';
 
-export const RESERVATION_TTL_SECONDS = 600; // 10 minutes
+export const RESERVATION_TTL_SECONDS = 180; // default 3 minutes
+export function getReservationTtl(): number {
+  return +(process.env['SLOT_TTL_SECONDS'] ?? RESERVATION_TTL_SECONDS);
+}
 
 export interface SlotCell {
   slotNumber: number;
@@ -113,10 +116,11 @@ export class SlotService {
     }
 
     // Atomic Redis claim
-    const result = await this.redis.claimSlot(dto.raffleId, dto.slotNumber, userId, RESERVATION_TTL_SECONDS);
+    const ttl = getReservationTtl();
+    const result = await this.redis.claimSlot(dto.raffleId, dto.slotNumber, userId, ttl);
     if (result === 0) throw new ConflictException('Slot is already taken. Please choose another.');
 
-    const expiresAt = new Date(Date.now() + RESERVATION_TTL_SECONDS * 1000);
+    const expiresAt = new Date(Date.now() + ttl * 1000);
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { name: true } });
     const buyerInitial = (user?.name ?? 'U').charAt(0).toUpperCase();
 
@@ -218,13 +222,13 @@ export class SlotService {
 
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { name: true } });
     const buyerInitial = (user?.name ?? 'U').charAt(0).toUpperCase();
-    const expiresAt = new Date(Date.now() + RESERVATION_TTL_SECONDS * 1000);
+    const expiresAt = new Date(Date.now() + getReservationTtl() * 1000);
     const reserved: number[] = [];
     const failed: number[] = [];
 
     for (const slotNumber of slotNumbers) {
       if (slotNumber < 1 || slotNumber > raffle.maxTickets) { failed.push(slotNumber); continue; }
-      const result = await this.redis.claimSlot(raffleId, slotNumber, userId, RESERVATION_TTL_SECONDS);
+      const result = await this.redis.claimSlot(raffleId, slotNumber, userId, getReservationTtl());
       if (result === 0) { failed.push(slotNumber); continue; }
 
       await this.prisma.slotReservation.upsert({

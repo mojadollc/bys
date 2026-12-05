@@ -155,7 +155,12 @@ export default function MyOrdersPage() {
     }
   }
 
-  const pendingOrders = orders.filter((o) => o.status === 'PENDING');
+  const HOLD_MS = HOLD_MINUTES * 60 * 1000;
+  const pendingOrders = orders.filter((o) => {
+    if (o.status !== 'PENDING') return false;
+    // Hide if older than the hold window — cron hasn't swept it yet
+    return Date.now() - new Date(o.createdAt).getTime() < HOLD_MS;
+  });
   const otherOrders   = orders.filter((o) => o.status !== 'PENDING');
 
   return (

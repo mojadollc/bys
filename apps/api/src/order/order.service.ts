@@ -343,8 +343,14 @@ export class OrderService {
   }
 
   getMyOrders(userId: string) {
+    const staleAt = new Date(Date.now() - 10 * 60 * 1000);
     return this.prisma.order.findMany({
-      where: { userId, status: { not: 'FAILED' } },
+      where: {
+        userId,
+        status: { notIn: ['FAILED', 'CANCELLED'] },
+        // Exclude PENDING orders older than 10 min — they are stale/abandoned
+        NOT: { status: 'PENDING', createdAt: { lt: staleAt } },
+      },
       include: {
         raffle: { select: { id: true, title: true, status: true, drawDate: true, prizeDescription: true } },
         paymentAttempts: { orderBy: { createdAt: 'desc' }, take: 1 },
@@ -456,7 +462,6 @@ export class OrderService {
   async reconcilePendingOrders(): Promise<void> {
     const staleAt = new Date(Date.now() - 10 * 60 * 1000);
 
-    // Fetch full details so we can release slots in Redis too
     const staleOrders = await this.prisma.order.findMany({
       where: { status: 'PENDING', createdAt: { lt: staleAt } },
       select: { id: true, raffleId: true, slotNumber: true, userId: true },
@@ -464,13 +469,13 @@ export class OrderService {
 
     if (!staleOrders.length) return;
 
-    // Cancel orders in DB
+    // Mark as CANCELLED (abandoned/expired, not a payment failure)
     await this.prisma.order.updateMany({
       where: { id: { in: staleOrders.map((o) => o.id) } },
-      data: { status: 'FAILED', cancelledAt: new Date() },
+      data: { status: 'CANCELLED', cancelledAt: new Date() },
     });
 
-    // Release each slot in Redis + DB so it becomes available again
+    // Release each slot in Redis + DB
     for (const order of staleOrders) {
       try {
         await this.redis.releaseSlot(order.raffleId, order.slotNumber, order.userId);
@@ -484,7 +489,7 @@ export class OrderService {
       }
     }
 
-    this.logger.warn(`Reconciliation: cancelled ${staleOrders.length} stale PENDING order(s) and released their slots`);
+    this.logger.warn(`Reconciliation: cancelled ${staleOrders.length} abandoned PENDING order(s) and released their slots`);
   }
 
   // ── Internal helpers ──────────────────────────────────────────────────────────

@@ -54,8 +54,11 @@ export function ReservationPanel({
   const activeReservations = reservations.filter((r) => r.state === 'RESERVED');
   const isExpiring = secondsLeft > 0 && secondsLeft <= 60;
   const reservedSlotSet = new Set(reservations.map((r) => r.slotNumber));
-  const confirmedInCart = cart.filter((s) => !reservedSlotSet.has(s));
-  // For unauthenticated guests, all cart slots are "pending" (no server reservations yet)
+  // confirmedInCart = slots in cart that were previously paid (not in active reservations)
+  // Only meaningful for authenticated users — guests have no server reservations at all
+  const confirmedInCart = isAuthenticated
+    ? cart.filter((s) => !reservedSlotSet.has(s))
+    : [];
   const pendingInCart = isAuthenticated
     ? cart.filter((s) => reservedSlotSet.has(s))
     : cart;

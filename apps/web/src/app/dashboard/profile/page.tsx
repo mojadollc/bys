@@ -94,28 +94,28 @@ export default function ProfilePage() {
 
       {/* ── Action required banner ── */}
       {isIncomplete && (
-        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4 space-y-3">
+        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 space-y-3">
           <div className="flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0" />
-            <p className="text-amber-300 text-sm font-bold">Action required to buy tickets</p>
+            <AlertTriangle className="w-4 h-4 text-amber-500 flex-shrink-0" />
+            <p className="text-amber-700 text-sm font-bold">Action required to buy tickets</p>
           </div>
           <div className="space-y-2">
             {needsEmailVerification && (
-              <Link href="/auth/verify-email" className="flex items-center justify-between bg-dark-800 rounded-xl px-3 py-2.5 active:bg-dark-700 transition-colors">
+              <Link href="/auth/verify-email" className="flex items-center justify-between bg-white border border-amber-200 rounded-xl px-3 py-2.5 active:bg-amber-50 transition-colors">
                 <div className="flex items-center gap-2">
-                  <Mail className="w-4 h-4 text-red-400" />
-                  <span className="text-white text-sm">Verify your email</span>
+                  <Mail className="w-4 h-4 text-red-500" />
+                  <span className="text-slate-700 text-sm">Verify your email</span>
                 </div>
-                <ChevronRight className="w-4 h-4 text-dark-400" />
+                <ChevronRight className="w-4 h-4 text-slate-400" />
               </Link>
             )}
             {needsPhone && (
-              <Link href="/auth/verify-phone" className="flex items-center justify-between bg-dark-800 rounded-xl px-3 py-2.5 active:bg-dark-700 transition-colors">
+              <Link href="/auth/verify-phone" className="flex items-center justify-between bg-white border border-amber-200 rounded-xl px-3 py-2.5 active:bg-amber-50 transition-colors">
                 <div className="flex items-center gap-2">
-                  <Phone className="w-4 h-4 text-red-400" />
-                  <span className="text-white text-sm">Add phone number</span>
+                  <Phone className="w-4 h-4 text-red-500" />
+                  <span className="text-slate-700 text-sm">Add phone number</span>
                 </div>
-                <ChevronRight className="w-4 h-4 text-dark-400" />
+                <ChevronRight className="w-4 h-4 text-slate-400" />
               </Link>
             )}
           </div>

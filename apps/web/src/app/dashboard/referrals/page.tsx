@@ -5,12 +5,12 @@ import { authApi, type ReferralData, type ReferralLink } from '@/lib/auth/api';
 import { formatDate } from '@/lib/utils';
 
 export default function ReferralsPage() {
-  const [data, setData]           = useState<ReferralData | null>(null);
-  const [link, setLink]           = useState<ReferralLink | null>(null);
-  const [loading, setLoading]     = useState(true);
+  const [data, setData]               = useState<ReferralData | null>(null);
+  const [link, setLink]               = useState<ReferralLink | null>(null);
+  const [loading, setLoading]         = useState(true);
   const [linkLoading, setLinkLoading] = useState(false);
-  const [copied, setCopied]       = useState(false);
-  const [showQr, setShowQr]       = useState(false);
+  const [copied, setCopied]           = useState(false);
+  const [showQr, setShowQr]           = useState(false);
 
   useEffect(() => {
     authApi.getMyReferrals()
@@ -40,17 +40,17 @@ export default function ReferralsPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-black text-white mb-1">My Referrals</h1>
-        <p className="text-dark-100">Invite friends and earn 100 reward points for each one who joins.</p>
+        <h1 className="text-2xl md:text-3xl font-black text-slate-900 mb-1">My Referrals</h1>
+        <p className="text-slate-500 text-sm">Invite friends and earn 100 reward points for each one who joins.</p>
       </div>
 
       {/* Referral link card */}
       <div className="card p-6">
-        <h2 className="text-lg font-bold text-white mb-4">Your Referral Link</h2>
+        <h2 className="text-lg font-bold text-slate-900 mb-4">Your Referral Link</h2>
         <div className="flex gap-3">
           <input
             readOnly value={loading ? 'Loading…' : (link?.url ?? referralUrl)}
-            className="input flex-1 font-mono text-sm text-brand-400"
+            className="input flex-1 font-mono text-sm text-brand-600"
           />
           <button onClick={copyLink} className="btn-secondary px-4 flex-shrink-0 flex items-center gap-2">
             {copied ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
@@ -61,18 +61,17 @@ export default function ReferralsPage() {
             QR
           </button>
         </div>
-        <p className="text-dark-300 text-xs mt-2">Share this link. When someone registers using it, you earn 100 points.</p>
+        <p className="text-slate-500 text-xs mt-2">Share this link. When someone registers using it, you earn 100 points.</p>
 
-        {/* QR code panel */}
         {showQr && link && (
-          <div className="mt-4 flex flex-col items-center gap-3 p-4 bg-dark-700 rounded-xl border border-dark-500">
+          <div className="mt-4 flex flex-col items-center gap-3 p-4 bg-slate-50 rounded-xl border border-slate-200">
             <img src={link.qrDataUrl} alt="Referral QR code" className="w-40 h-40 rounded-lg" />
             <div className="text-center">
-              <p className="text-white text-sm font-semibold">Scan to register with your referral</p>
-              <p className="text-dark-300 text-xs mt-1">{link.clicks} clicks · {link.conversions} conversions</p>
+              <p className="text-slate-900 text-sm font-semibold">Scan to register with your referral</p>
+              <p className="text-slate-500 text-xs mt-1">{link.clicks} clicks · {link.conversions} conversions</p>
             </div>
             <a href={link.url} target="_blank" rel="noopener noreferrer"
-              className="text-brand-400 hover:text-brand-300 text-xs flex items-center gap-1">
+              className="text-brand-600 hover:text-brand-700 text-xs flex items-center gap-1">
               Open link <ExternalLink className="w-3 h-3" />
             </a>
           </div>
@@ -82,30 +81,30 @@ export default function ReferralsPage() {
       {/* Stats */}
       <div className="grid grid-cols-2 gap-4">
         <div className="card p-5 text-center">
-          <p className="text-4xl font-black text-white mb-1">{loading ? '—' : (data?.referrals.length ?? 0)}</p>
-          <p className="text-dark-200 text-sm">Total Referrals</p>
+          <p className="text-4xl font-black text-slate-900 mb-1">{loading ? '—' : (data?.referrals.length ?? 0)}</p>
+          <p className="text-slate-500 text-sm">Total Referrals</p>
         </div>
         <div className="card p-5 text-center">
-          <p className="text-4xl font-black text-brand-400 mb-1">{loading ? '—' : (data?.totalPoints ?? 0)}</p>
-          <p className="text-dark-200 text-sm">Total Points Earned</p>
+          <p className="text-4xl font-black text-brand-600 mb-1">{loading ? '—' : (data?.totalPoints ?? 0)}</p>
+          <p className="text-slate-500 text-sm">Total Points Earned</p>
         </div>
       </div>
 
       {/* Referral list */}
       <div>
-        <h2 className="text-lg font-bold text-white mb-4">People You've Referred</h2>
+        <h2 className="text-lg font-bold text-slate-900 mb-4">People You&apos;ve Referred</h2>
         {loading ? (
           <div className="flex justify-center py-10"><Loader2 className="w-6 h-6 text-brand-500 animate-spin" /></div>
         ) : !data?.referrals.length ? (
           <div className="card p-10 text-center">
-            <Users className="w-10 h-10 text-dark-400 mx-auto mb-3" />
-            <p className="text-dark-200">No referrals yet. Share your link to get started!</p>
+            <Users className="w-10 h-10 text-slate-300 mx-auto mb-3" />
+            <p className="text-slate-500">No referrals yet. Share your link to get started!</p>
           </div>
         ) : (
           <div className="card overflow-hidden">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-dark-500 text-dark-200 text-xs uppercase tracking-wider">
+                <tr className="border-b border-slate-200 text-slate-500 text-xs uppercase tracking-wider">
                   <th className="text-left px-5 py-3">Name</th>
                   <th className="text-left px-5 py-3">Email</th>
                   <th className="text-left px-5 py-3">Joined</th>
@@ -114,11 +113,11 @@ export default function ReferralsPage() {
               </thead>
               <tbody>
                 {data.referrals.map((r) => (
-                  <tr key={r.id} className="border-b border-dark-600 last:border-0 hover:bg-dark-700/50">
-                    <td className="px-5 py-4 text-white font-medium">{r.referred.name}</td>
-                    <td className="px-5 py-4 text-dark-100">{r.referred.email}</td>
-                    <td className="px-5 py-4 text-dark-100">{formatDate(r.referred.createdAt)}</td>
-                    <td className="px-5 py-4 text-emerald-400 font-bold">+100</td>
+                  <tr key={r.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
+                    <td className="px-5 py-4 text-slate-900 font-medium">{r.referred.name}</td>
+                    <td className="px-5 py-4 text-slate-600">{r.referred.email}</td>
+                    <td className="px-5 py-4 text-slate-600">{formatDate(r.referred.createdAt)}</td>
+                    <td className="px-5 py-4 text-emerald-600 font-bold">+100</td>
                   </tr>
                 ))}
               </tbody>

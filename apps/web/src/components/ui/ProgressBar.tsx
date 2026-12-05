@@ -47,12 +47,8 @@ function CompactBar({ sold, max, className }: { sold: number; max: number; class
   );
 }
 
-/* ── full variant ── */
-export function ProgressBar({ sold, max, className, compact }: {
-  sold: number; max: number; className?: string; compact?: boolean;
-}) {
-  if (compact) return <CompactBar sold={sold} max={max} className={className} />;
-
+/* ── full variant (non-compact) ── */
+function FullBar({ sold, max, className }: { sold: number; max: number; className?: string }) {
   const pct       = progressPercent(sold, max);
   const remaining = max - sold;
   const animSold  = useCountUp(sold);
@@ -176,4 +172,11 @@ export function ProgressBar({ sold, max, className, compact }: {
       `}</style>
     </div>
   );
+}
+
+export function ProgressBar({ sold, max, className, compact }: {
+  sold: number; max: number; className?: string; compact?: boolean;
+}) {
+  if (compact) return <CompactBar sold={sold} max={max} className={className} />;
+  return <FullBar sold={sold} max={max} className={className} />;
 }

@@ -1,5 +1,6 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, ShoppingCart, Mail, User, Phone, ChevronRight, Ticket, Lock } from 'lucide-react';
 
 interface Props {
@@ -26,9 +27,15 @@ export function CheckoutConfirmModal({
   const [name,  setName]  = useState(defaultName);
   const [email, setEmail] = useState(defaultEmail);
   const [phone, setPhone] = useState(defaultPhone);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = ''; };
+  }, []);
 
   const inp = 'w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3.5 text-slate-900 text-base placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500 transition-all';
-
   const needsDetails = isGuest;
 
   function handleSubmit(e: React.FormEvent) {
@@ -40,19 +47,28 @@ export function CheckoutConfirmModal({
     onConfirm(n, em, ph);
   }
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+  if (!mounted) return null;
+
+  return createPortal(
+    /* Backdrop — sits above everything including navbar (z-[200]) */
+    <div className="fixed inset-0 z-[200] flex flex-col justify-end sm:justify-center sm:items-center sm:p-4">
+      {/* Dimmed backdrop */}
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
 
-      <div className="relative w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col"
-        style={{ maxHeight: 'calc(100dvh - 72px)', marginTop: 'auto' }}>
-
+      {/* Sheet — on mobile slides up from bottom, on desktop centered card */}
+      <div
+        className="relative w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col"
+        style={{
+          /* Leave room for navbar (72px) on desktop; on mobile just cap at 92dvh */
+          maxHeight: 'min(92dvh, calc(100dvh - 80px))',
+        }}
+      >
         {/* Mobile drag handle */}
         <div className="flex justify-center pt-3 pb-1 sm:hidden flex-shrink-0">
           <div className="w-10 h-1 rounded-full bg-slate-200" />
         </div>
 
-        {/* Header */}
+        {/* Sticky header */}
         <div className="flex items-center justify-between px-5 pt-4 pb-4 border-b border-slate-100 flex-shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-brand-gradient flex items-center justify-center flex-shrink-0">
@@ -68,7 +84,8 @@ export function CheckoutConfirmModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="px-5 pb-6 pt-5 space-y-5 overflow-y-auto flex-1">
+        {/* Scrollable body */}
+        <form onSubmit={handleSubmit} className="px-5 pb-8 pt-5 space-y-5 overflow-y-auto flex-1 overscroll-contain">
 
           {/* Order summary */}
           <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
@@ -138,6 +155,7 @@ export function CheckoutConfirmModal({
           </button>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

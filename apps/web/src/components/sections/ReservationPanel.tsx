@@ -202,7 +202,9 @@ export function ReservationPanel({
       {/* Slot list */}
       <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
         {cart.map((slot) => {
-          const isPaid = confirmedInCart.includes(slot);
+          // Only show Paid badge when the cell is genuinely CONFIRMED (paid) in the grid
+          const cell = reservations.find((r) => r.slotNumber === slot);
+          const isPaid = !cell && confirmedInCart.includes(slot) && isAuthenticated;
           return (
             <div key={slot} className="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
               <div className="flex items-center gap-2">

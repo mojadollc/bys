@@ -41,18 +41,19 @@ export function CheckoutConfirmModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
 
-      <div className="relative w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden">
+      <div className="relative w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col"
+        style={{ maxHeight: 'calc(100dvh - 72px)', marginTop: 'auto' }}>
 
         {/* Mobile drag handle */}
-        <div className="flex justify-center pt-3 pb-1 sm:hidden">
+        <div className="flex justify-center pt-3 pb-1 sm:hidden flex-shrink-0">
           <div className="w-10 h-1 rounded-full bg-slate-200" />
         </div>
 
         {/* Header */}
-        <div className="flex items-center justify-between px-5 pt-4 pb-4 border-b border-slate-100">
+        <div className="flex items-center justify-between px-5 pt-4 pb-4 border-b border-slate-100 flex-shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-brand-gradient flex items-center justify-center flex-shrink-0">
               <ShoppingCart className="w-4 h-4 text-white" />
@@ -67,7 +68,7 @@ export function CheckoutConfirmModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="px-5 pb-6 pt-5 space-y-5">
+        <form onSubmit={handleSubmit} className="px-5 pb-6 pt-5 space-y-5 overflow-y-auto flex-1">
 
           {/* Order summary */}
           <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">

@@ -13,6 +13,7 @@ import {
   type AdminDrawEvent, type AdminDrawSnapshot,
   type AdminWitness, type AdminWinnerClaim,
 } from '@/lib/auth/admin-api';
+import { authApi } from '@/lib/auth/api';
 import { isSoundEnabled, setSoundEnabled, useSoundEngine } from '@/hooks/useSoundEngine';
 
 // ── Publish Winner Story Button ───────────────────────────────────────────────
@@ -563,6 +564,30 @@ function EventCard({ event, open, setOpen, onRefresh }: {
   const [authRef, setAuthRef]   = useState('');
   const [mechDesc, setMechDesc] = useState('');
 
+  // ── Auto-fill legal auth fields when card opens ──
+  useEffect(() => {
+    if (!open || event.mechanic) return;
+    // Generate AUTH-YYYY-MMDD ref from the event's scheduled date
+    const d = new Date(event.scheduledAt);
+    const year  = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day   = String(d.getDate()).padStart(2, '0');
+    setAuthRef(`AUTH-${year}-${month}${day}`);
+    // Auto-fill mechanic description
+    const raffleName = event.raffle?.title ?? 'this raffle';
+    setMechDesc(
+      `Electronic random draw conducted via the BYS Draw Arena platform. ` +
+      `All eligible paid tickets for "${raffleName}" are entered into the system. ` +
+      `A cryptographically random selection is made from the verified ticket pool snapshot. ` +
+      `The draw is conducted live and streamed publicly for full transparency.`
+    );
+    // Auto-fill admin name + role from JWT profile
+    authApi.getProfile().then((user) => {
+      setWName(user.name);
+      setWRole(user.role === 'ADMIN' ? 'Draw Administrator' : 'Sub-Administrator');
+    }).catch(() => {});
+  }, [open, event.mechanic, event.scheduledAt, event.raffle?.title]);
+
   const evData = event as unknown as {
     raffle?: { prizes?: Array<{ label: string }> };
     liveDrawPicks?: Array<{ prizeIndex: number; isRevealed: boolean; ticketNumber?: number; winnerName?: string }>;
@@ -663,8 +688,14 @@ function EventCard({ event, open, setOpen, onRefresh }: {
                   </div>
                 )}
                 <div className="grid grid-cols-2 gap-2">
-                  <input value={wName} onChange={(e) => setWName(e.target.value)} placeholder="Witness name" className={inp} />
-                  <input value={wRole} onChange={(e) => setWRole(e.target.value)} placeholder="Role / Title" className={inp} />
+                  <div className="relative">
+                    <input value={wName} onChange={(e) => setWName(e.target.value)} placeholder="Witness name" className={inp} />
+                    {wName && <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded">AUTO</span>}
+                  </div>
+                  <div className="relative">
+                    <input value={wRole} onChange={(e) => setWRole(e.target.value)} placeholder="Role / Title" className={inp} />
+                    {wRole && <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded">AUTO</span>}
+                  </div>
                 </div>
                 <button onClick={() => act('witness', () => adminApi.addWitness(event.id, { witnessName: wName, witnessRole: wRole }).then(() => { setWName(''); setWRole(''); }))}
                   disabled={!!busy || !wName || !wRole}
@@ -684,8 +715,21 @@ function EventCard({ event, open, setOpen, onRefresh }: {
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <input value={authRef} onChange={(e) => setAuthRef(e.target.value)} placeholder="Legal auth ref (e.g. AUTH-2025-001)" className={inp} />
-                    <input value={mechDesc} onChange={(e) => setMechDesc(e.target.value)} placeholder="Draw mechanic description" className={inp} />
+                    <div className="relative">
+                      <input value={authRef} onChange={(e) => setAuthRef(e.target.value)}
+                        placeholder="Legal auth ref" className={inp} />
+                      {authRef && (
+                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded">AUTO</span>
+                      )}
+                    </div>
+                    <div className="relative">
+                      <textarea value={mechDesc} onChange={(e) => setMechDesc(e.target.value)}
+                        placeholder="Draw mechanic description" rows={3}
+                        className={`${inp} resize-none`} />
+                      {mechDesc && (
+                        <span className="absolute right-3 top-3 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded">AUTO</span>
+                      )}
+                    </div>
                     <button onClick={() => act('mechanic', () => adminApi.recordMechanic(event.id, { legalAuthRef: authRef, mechanicDesc: mechDesc }))}
                       disabled={!!busy || !authRef || !mechDesc}
                       className="flex items-center gap-2 text-sm font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-4 py-2.5 rounded-xl hover:bg-emerald-500/15 transition-colors disabled:opacity-40 touch-manipulation">

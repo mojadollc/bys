@@ -192,13 +192,96 @@ function ActivityLog({ eventId }: { eventId: string }) {
 
 // ── Live draw controls ────────────────────────────────────────────────────────
 
+// ── Admin mini-wheel state machine ──────────────────────────────────────────
+// phases: idle → spinning → stopping → masked → (reveal button active)
+type WheelPhase = 'idle' | 'spinning' | 'stopping' | 'masked';
+
+function AdminWheelDisplay({ ticketNumber, phase, onStopped }: {
+  ticketNumber: number | null;
+  phase: WheelPhase;
+  onStopped: () => void;
+}) {
+  const [blink, setBlink] = useState(true);
+  const stoppedFired = useRef(false);
+
+  useEffect(() => {
+    if (phase === 'stopping' && !stoppedFired.current) {
+      stoppedFired.current = true;
+      const t = setTimeout(onStopped, 2400);
+      return () => clearTimeout(t);
+    }
+  }, [phase, onStopped]);
+
+  useEffect(() => {
+    if (phase !== 'masked') return;
+    const id = setInterval(() => setBlink((b) => !b), 400);
+    return () => clearInterval(id);
+  }, [phase]);
+
+  if (phase === 'idle') return null;
+
+  const digits = (ticketNumber ?? 0) >= 10000 ? 5 : 4;
+  const ticketStr = String(ticketNumber ?? 0).padStart(digits, '0');
+
+  return (
+    <div className="rounded-xl overflow-hidden border border-indigo-500/30 bg-indigo-500/5">
+      {/* Spinning bar */}
+      {(phase === 'spinning' || phase === 'stopping') && (
+        <div className="px-4 py-4 flex flex-col items-center gap-3">
+          <div className="flex gap-1.5">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="w-2 h-8 rounded-full animate-pulse"
+                style={{
+                  backgroundColor: ['#8338EC','#FFBE0B','#FB5607','#FF006E','#3A86FF','#FFBE0B','#8338EC','#FB5607'][i],
+                  animationDelay: `${i * 0.1}s`,
+                  animationDuration: phase === 'stopping' ? '0.6s' : '0.2s',
+                }} />
+            ))}
+          </div>
+          <p className="text-indigo-300 text-xs font-bold uppercase tracking-widest animate-pulse">
+            {phase === 'stopping' ? '⏳ Wheel slowing…' : '🎡 Wheel spinning…'}
+          </p>
+        </div>
+      )}
+
+      {/* Masked number — blinking */}
+      {phase === 'masked' && (
+        <div className="px-4 py-5 flex flex-col items-center gap-3"
+          style={{ background: blink ? 'rgba(240,174,2,0.12)' : 'rgba(240,174,2,0.04)', transition: 'background 0.2s' }}>
+          <p className="text-amber-400/70 text-[10px] font-bold uppercase tracking-widest">Wheel stopped on</p>
+          <div className="relative">
+            {/* Masked overlay */}
+            <p className="font-black font-mono text-4xl"
+              style={{
+                color: blink ? '#F0AE02' : '#E6603A',
+                textShadow: blink ? '0 0 24px #F0AE02, 0 0 48px #F0AE0255' : '0 0 12px #E6603A55',
+                transition: 'color 0.2s, text-shadow 0.2s',
+              }}>
+              #{ticketStr}
+            </p>
+          </div>
+          <div className="flex gap-1.5">
+            {[0,1,2,3,4].map((i) => (
+              <div key={i} className="w-2 h-2 rounded-full animate-pulse"
+                style={{ backgroundColor: '#F0AE02', animationDelay: `${i * 0.12}s` }} />
+            ))}
+          </div>
+          <p className="text-amber-300/80 text-xs font-semibold">✅ Winner selected — ready to reveal!</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefresh: () => void }) {
   const [busy, setBusy]               = useState('');
   const [err, setErr]                 = useState('');
   const [scrambleSec, setScrambleSec] = useState(30);
   const [now, setNow]                 = useState(Date.now());
   const [replayKey, setReplayKey]     = useState(0);
+  const [adminWheelPhase, setAdminWheelPhase] = useState<WheelPhase>('idle');
   const revealFiredRef                = useRef<Set<number>>(new Set());
+  const wheelPhasePickRef             = useRef<number>(-1);
   const { playTicketReveal }          = useSoundEngine();
 
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(id); }, []);
@@ -240,8 +323,31 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
     && !picks.find((p) => p.prizeIndex === activePickIdx)
     && new Date(scrambleStartedAt).getTime() > lastRevealedAt;
 
-  // Wheel is fully stopped when: pick exists, scramble done, not yet revealed
-  const wheelStopped = !!(pendingRevealPick && !scrambleActive);
+  // Wheel phase: spinning while scramble active, stopping when scramble ends, masked after pick
+  useEffect(() => {
+    if (scrambleActive && adminWheelPhase === 'idle') {
+      setAdminWheelPhase('spinning');
+    }
+    if (!scrambleActive && adminWheelPhase === 'spinning') {
+      setAdminWheelPhase('stopping');
+    }
+  }, [scrambleActive, adminWheelPhase]);
+
+  // When pick arrives, go to masked
+  useEffect(() => {
+    if (pendingRevealPick && adminWheelPhase !== 'masked' && wheelPhasePickRef.current !== pendingRevealPick.prizeIndex) {
+      wheelPhasePickRef.current = pendingRevealPick.prizeIndex;
+      setAdminWheelPhase('masked');
+    }
+  }, [pendingRevealPick, adminWheelPhase]);
+
+  // Reset wheel phase when prize changes
+  useEffect(() => {
+    if (!pendingRevealPick && adminWheelPhase === 'masked') {
+      setAdminWheelPhase('idle');
+      wheelPhasePickRef.current = -1;
+    }
+  }, [pendingRevealPick, adminWheelPhase]);
 
   const autoPickFiredRef = useRef<string>('');
   useEffect(() => {
@@ -262,9 +368,11 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
   }
 
   async function handleReveal(prizeIndex: number) {
-    if (revealFiredRef.current.has(prizeIndex)) return; // prevent duplicate
+    if (revealFiredRef.current.has(prizeIndex)) return;
     if (!confirm(`Reveal the winner for ${prizes[prizeIndex]?.label ?? `Prize ${prizeIndex + 1}`}? This will be broadcast to all public viewers.`)) return;
     revealFiredRef.current.add(prizeIndex);
+    setAdminWheelPhase('idle');
+    wheelPhasePickRef.current = -1;
     playTicketReveal();
     await act(`reveal-${prizeIndex}`, () => adminApi.revealPrize(event.id, prizeIndex));
   }
@@ -346,13 +454,21 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
                     ))}
                   </div>
                 </div>
-                <button onClick={() => act('scramble', () => adminApi.startScramble(event.id, scrambleSec))}
+                <button onClick={() => { setAdminWheelPhase('idle'); act('scramble', () => adminApi.startScramble(event.id, scrambleSec)); }}
                   disabled={!!busy || !!scrambleActive} className={`w-full ${btnPrimary}`}>
                   {busy === 'scramble' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
                   {scrambleActive ? `🎲 Spinning… ${scrambleRemaining.toFixed(1)}s` : '▶ Spin the Wheel'}
                 </button>
+                {/* Admin wheel animation during scramble */}
+                {(adminWheelPhase === 'spinning' || adminWheelPhase === 'stopping') && (
+                  <AdminWheelDisplay
+                    ticketNumber={null}
+                    phase={adminWheelPhase}
+                    onStopped={() => setAdminWheelPhase('stopping')}
+                  />
+                )}
                 {scrambleActive && <p className="text-xs text-indigo-300 text-center animate-pulse">Winner auto-selected when wheel stops</p>}
-                {!scrambleActive && scrambleWasStarted && (
+                {!scrambleActive && scrambleWasStarted && adminWheelPhase === 'idle' && (
                   <div className="space-y-2">
                     <p className="text-xs text-amber-400 text-center animate-pulse">⏳ Selecting winner…</p>
                     <button onClick={() => act(`pick-${activePickIdx}`, () => adminApi.pickPrize(event.id, activePickIdx))}
@@ -365,36 +481,29 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
               </>
             )}
 
-            {/* ── PROMINENT REVEAL WINNING TICKET BUTTON ── */}
+            {/* ── REVEAL WINNING TICKET ── */}
             {pendingRevealPick && !pendingRevealPick.isRevealed && (
               <div className="space-y-3">
-                {/* Ticket number display */}
-                <div className="rounded-xl px-4 py-3 text-center" style={{ background: 'rgba(251,191,36,0.06)', border: '1px solid rgba(251,191,36,0.2)' }}>
-                  <p className="text-amber-400/70 text-[10px] font-bold uppercase tracking-widest mb-1">Wheel landed on</p>
-                  <p className="text-white font-black font-mono text-3xl">#{String(pendingRevealPick.ticketNumber ?? 0).padStart(4, '0')}</p>
-                  <p className="text-amber-400/50 text-xs mt-1">
-                    {wheelStopped ? '✅ Wheel stopped — ready to reveal' : '⏳ Wheel still animating…'}
-                  </p>
-                </div>
+                {/* Blinking masked wheel display */}
+                <AdminWheelDisplay
+                  ticketNumber={pendingRevealPick.ticketNumber ?? null}
+                  phase={adminWheelPhase === 'idle' ? 'masked' : adminWheelPhase}
+                  onStopped={() => setAdminWheelPhase('masked')}
+                />
 
-                {/* THE REVEAL BUTTON */}
+                {/* Reveal button — always active once pick exists */}
                 <div className="relative">
-                  {/* Pulsing glow behind button */}
-                  {wheelStopped && (
-                    <div className="absolute inset-0 rounded-xl blur-xl animate-pulse"
-                      style={{ background: 'rgba(240,174,2,0.4)' }} />
-                  )}
+                  <div className="absolute inset-0 rounded-xl blur-xl animate-pulse"
+                    style={{ background: 'rgba(240,174,2,0.4)' }} />
                   <button
                     onClick={() => handleReveal(pendingRevealPick.prizeIndex)}
-                    disabled={!!busy || !wheelStopped || revealFiredRef.current.has(pendingRevealPick.prizeIndex)}
+                    disabled={!!busy || revealFiredRef.current.has(pendingRevealPick.prizeIndex)}
                     className="relative w-full flex items-center justify-center gap-3 py-5 px-6 rounded-xl font-black text-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed touch-manipulation"
                     style={{
-                      background: wheelStopped
-                        ? 'linear-gradient(135deg, #F0AE02 0%, #E6603A 50%, #F0AE02 100%)'
-                        : 'rgba(100,80,0,0.3)',
-                      color: wheelStopped ? '#000' : '#888',
-                      boxShadow: wheelStopped ? '0 0 32px rgba(240,174,2,0.5), 0 4px 24px rgba(230,96,58,0.4)' : 'none',
-                      border: `2px solid ${wheelStopped ? 'rgba(240,174,2,0.8)' : 'rgba(100,80,0,0.3)'}`,
+                      background: 'linear-gradient(135deg, #F0AE02 0%, #E6603A 50%, #F0AE02 100%)',
+                      color: '#000',
+                      boxShadow: '0 0 32px rgba(240,174,2,0.5), 0 4px 24px rgba(230,96,58,0.4)',
+                      border: '2px solid rgba(240,174,2,0.8)',
                     }}
                   >
                     {busy === `reveal-${pendingRevealPick.prizeIndex}`
@@ -404,10 +513,6 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
                     REVEAL WINNING TICKET
                   </button>
                 </div>
-
-                {!wheelStopped && (
-                  <p className="text-xs text-gray-500 text-center">Button activates when wheel fully stops</p>
-                )}
                 {revealFiredRef.current.has(pendingRevealPick.prizeIndex) && (
                   <p className="text-xs text-emerald-400 text-center">✅ Reveal sent — broadcasting to all viewers</p>
                 )}

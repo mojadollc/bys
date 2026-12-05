@@ -878,7 +878,9 @@ export default function LiveDrawPage() {
   }, [isSelectingState]);
 
   // Mystery phase: wheel stopped, pick committed, not yet revealed
-  const isMysteryPhase = !!(activePick && !activePick.isRevealed && activePick.wheelPhase === 'stopped' && !scrambleActive);
+  // wheelPhase may not always be set by API — fall back to: pick exists + scramble not active
+  const isMysteryPhase = !!(activePick && !activePick.isRevealed && !scrambleActive &&
+    (activePick.wheelPhase === 'stopped' || activePick.wheelPhase === 'revealed' || !activePick.wheelPhase));
 
   if (!state) {
     return (
@@ -1005,75 +1007,13 @@ export default function LiveDrawPage() {
             </div>
           )}
 
-          {/* ── LIVE: Wheel animates to winning number → Mystery phase ── */}
+          {/* ── LIVE: Pick exists, scramble done → Mystery phase ── */}
           {state.status === 'LIVE' && activePick && !activePick.isRevealed && !scrambleActive && (
             <div className="w-full max-w-2xl text-center space-y-5">
               <p className="text-brand-400 font-bold text-lg uppercase tracking-widest">{currentPrize?.label}</p>
-
-              {/* Wheel decelerates and locks onto winning ticket */}
-              {activePick.wheelPhase !== 'stopped' && (
-                <RouletteWheel
-                  ticketCount={totalTickets} running={false} slowdown={1}
-                  landingTarget={activePick.ticketNumber ?? null} highlightWhenStopped={true}
-                />
-              )}
-
-              {/* Mystery ticket — wheel stopped, waiting for admin reveal */}
-              {isMysteryPhase && (
-                <div className="animate-pop-in" style={{ animationDuration: '0.6s', animationFillMode: 'both' }}>
-                  {/* Dimmed wheel background */}
-                  <div className="relative">
-                    <div className="opacity-20 pointer-events-none">
-                      <RouletteWheel
-                        ticketCount={totalTickets} running={false} slowdown={0}
-                        landingTarget={activePick.ticketNumber ?? null}
-                        highlightWhenStopped={false} hideNumbers={true}
-                      />
-                    </div>
-                    {/* Mystery ticket overlay */}
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <MysteryTicket ticketNumber={activePick.ticketNumber} totalTickets={totalTickets} />
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Wheel still animating to stop */}
-              {!isMysteryPhase && (
-                <div className="animate-pop-in" style={{ animationDuration: '0.8s', animationDelay: '2.4s', animationFillMode: 'both' }}>
-                  <div className="relative mx-auto max-w-sm">
-                    <div className="absolute inset-0 rounded-3xl blur-2xl bg-amber-500/30 animate-pulse" />
-                    <div className="relative border-2 border-amber-400/70 rounded-3xl overflow-hidden"
-                      style={{ background: 'linear-gradient(160deg, #1a1200 0%, #0d1117 60%)' }}>
-                      <div className="h-1 w-full" style={{ background: 'linear-gradient(90deg, transparent, #fbbf24, #f97316, #fbbf24, transparent)' }} />
-                      <div className="px-6 py-6 flex flex-col items-center gap-4">
-                        <div className="space-y-1">
-                          <p className="text-amber-400/70 text-xs font-bold uppercase tracking-widest">Wheel landed on</p>
-                          <p className="font-black font-mono text-6xl text-white"
-                            style={{ textShadow: '0 0 32px rgba(255,190,11,0.8), 0 0 64px rgba(251,86,7,0.4)' }}>
-                            #{padTicket(activePick.ticketNumber ?? 0, totalTickets)}
-                          </p>
-                        </div>
-                        <div className="w-full h-px" style={{ background: 'linear-gradient(90deg, transparent, rgba(251,191,36,0.4), transparent)' }} />
-                        <div className="w-full rounded-2xl px-5 py-4 flex flex-col items-center gap-3"
-                          style={{ background: 'rgba(251,191,36,0.06)', border: '1px solid rgba(251,191,36,0.2)' }}>
-                          <div className="text-4xl animate-pulse">🎴</div>
-                          <p className="text-amber-300 font-black text-xl uppercase tracking-wide">Winner Selected!</p>
-                          <p className="text-slate-400 text-sm">The winning ticket has been locked in.<br />The host will reveal the winner shortly…</p>
-                          <div className="flex gap-2 mt-1">
-                            {[0,1,2,3,4].map((i) => (
-                              <div key={i} className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"
-                                style={{ animationDelay: `${i * 0.15}s` }} />
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="h-1 w-full" style={{ background: 'linear-gradient(90deg, transparent, #f97316, #fbbf24, #f97316, transparent)' }} />
-                    </div>
-                  </div>
-                </div>
-              )}
-
+              <div className="animate-pop-in" style={{ animationDuration: '0.6s', animationFillMode: 'both' }}>
+                <MysteryTicket ticketNumber={activePick.ticketNumber} totalTickets={totalTickets} />
+              </div>
               {allRevealed.length > 0 && <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} />}
             </div>
           )}

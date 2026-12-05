@@ -123,7 +123,7 @@ function buildWheelNums(max: number): number[] {
 }
 
 function RouletteWheel({
-  ticketCount, running, slowdown, onTick, landingTarget, highlightWhenStopped, hideNumbers,
+  ticketCount, running, slowdown, onTick, landingTarget, highlightWhenStopped, hideNumbers, idle,
 }: {
   ticketCount: number;
   running: boolean;
@@ -132,6 +132,7 @@ function RouletteWheel({
   landingTarget?: number | null;
   highlightWhenStopped?: boolean;
   hideNumbers?: boolean;
+  idle?: boolean; // standby mode: spins slowly with random light show, no audio
 }) {
   const max = Math.max(ticketCount, SEGMENTS + 1);
   const [nums, setNums] = useState<number[]>(() => buildWheelNums(max));
@@ -277,6 +278,52 @@ function RouletteWheel({
     return () => cancelAnimationFrame(rafRef.current);
   }, [running, slowdown, kickPointer, max, snapping]);
 
+  // ── Idle mode: slow auto-spin with no audio ──────────────────────────────
+  const idleRafRef = useRef<number>(0);
+  const idleAngleRef = useRef(0);
+  const [idleAngle, setIdleAngle] = useState(0);
+  const [idleLitMap, setIdleLitMap] = useState<boolean[]>(() => Array.from({ length: 20 }, () => true));
+  const idleLightTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    if (!idle) return;
+    // Slow constant spin
+    let last = performance.now();
+    function frame(now: number) {
+      const dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      idleAngleRef.current = (idleAngleRef.current + TWO_PI * 0.18 * dt) % TWO_PI;
+      setIdleAngle(idleAngleRef.current);
+      idleRafRef.current = requestAnimationFrame(frame);
+    }
+    idleRafRef.current = requestAnimationFrame(frame);
+    // Random light show: every 120ms pick a random pattern
+    idleLightTimer.current = setInterval(() => {
+      const PATTERNS = [
+        // chase forward
+        (i: number, t: number) => (i + t) % 4 !== 0,
+        // chase backward
+        (i: number, t: number) => (20 - i + t) % 4 !== 0,
+        // alternating pairs
+        (i: number, t: number) => Math.floor((i + t) / 2) % 2 === 0,
+        // every other
+        (i: number, t: number) => (i + t) % 2 === 0,
+        // all on
+        () => true,
+        // random sparkle
+        () => Math.random() > 0.35,
+      ];
+      const tick = Math.floor(Date.now() / 120);
+      const patternIdx = Math.floor(tick / 8) % PATTERNS.length;
+      const fn = PATTERNS[patternIdx]!;
+      setIdleLitMap(Array.from({ length: 20 }, (_, i) => fn(i, tick % 8)));
+    }, 120);
+    return () => {
+      cancelAnimationFrame(idleRafRef.current);
+      if (idleLightTimer.current) clearInterval(idleLightTimer.current);
+    };
+  }, [idle]);
+
   const SIZE = 540; const CANVAS = SIZE + 80; const OFFSET = 40;
   const CCX = SIZE / 2 + OFFSET; const CCY = SIZE / 2 + OFFSET;
   const R = SIZE / 2 - 18; const RIM = R + 12;
@@ -289,11 +336,15 @@ function RouletteWheel({
   // Victory flash: all lights blink gold when stopped on a number
   const victoryFlash = !running && landingNum !== null;
 
-  const glowColor = running ? (slowdown > 0.7 ? '#FF006E' : slowdown > 0.3 ? '#FB5607' : '#FFBE0B') : '#8338EC';
-  // Glow pulses bigger on each tick
-  const glowBlur = (running ? Math.round(40 + slowdown * 80) : 30) + (glowPulse ? 30 : 0);
-  const glowSpread = (running ? Math.round(12 + slowdown * 28) : 8) + (glowPulse ? 10 : 0);
-  const glowOpacity = (running ? 0.3 + slowdown * 0.5 : 0.18) + (glowPulse ? 0.25 : 0);
+  // Idle glow cycles through brand colors
+  const IDLE_GLOW_COLORS = ['#8338EC', '#FFBE0B', '#FB5607', '#FF006E', '#3A86FF'];
+  const idleGlowColor = IDLE_GLOW_COLORS[Math.floor(studTick / 3) % IDLE_GLOW_COLORS.length] ?? '#8338EC';
+
+  const renderAngle = idle ? idleAngle : displayAngle;
+  const glowColor = idle ? idleGlowColor : (running ? (slowdown > 0.7 ? '#FF006E' : slowdown > 0.3 ? '#FB5607' : '#FFBE0B') : '#8338EC');
+  const glowBlur = idle ? 22 : (running ? Math.round(40 + slowdown * 80) : 30) + (glowPulse ? 30 : 0);
+  const glowSpread = idle ? 5 : (running ? Math.round(12 + slowdown * 28) : 8) + (glowPulse ? 10 : 0);
+  const glowOpacity = idle ? 0.20 : (running ? 0.3 + slowdown * 0.5 : 0.18) + (glowPulse ? 0.25 : 0);
 
   return (
     <div className="flex flex-col items-center gap-4 w-full">
@@ -316,14 +367,17 @@ function RouletteWheel({
             const sr = RIM + 9; const sx = CCX + sr * Math.cos(a); const sy = CCY + sr * Math.sin(a);
             // Chase: light is ON unless it falls in the chase gap window
             const chasePos = (i + chaseOffset) % 20;
-            const isLit = victoryFlash
-              ? studTick % 2 === 0  // all flash together on victory
-              : chaseGap === 0
-                ? true              // stopped, no chase — all on
-                : chasePos % chaseGap !== 0; // running chase pattern
-            // Color cycles through brand palette during spin
+            const isLit = idle
+              ? (idleLitMap[i] ?? true)
+              : victoryFlash
+                ? studTick % 2 === 0
+                : chaseGap === 0
+                  ? true
+                  : chasePos % chaseGap !== 0;
             const STUD_COLORS = ['#FFBE0B', '#FB5607', '#FF006E', '#8338EC', '#3A86FF'];
-            const litColor = victoryFlash ? '#FFBE0B' : STUD_COLORS[(i + chaseOffset) % STUD_COLORS.length];
+            const litColor = idle
+              ? STUD_COLORS[(i + Math.floor(studTick / 2)) % STUD_COLORS.length] ?? '#FFBE0B'
+              : victoryFlash ? '#FFBE0B' : STUD_COLORS[(i + chaseOffset) % STUD_COLORS.length] ?? '#FFBE0B';
             return (
               <circle key={i} cx={sx} cy={sy} r={5.5}
                 fill={isLit ? litColor : '#3b1f6e'} opacity={isLit ? 1 : 0.35}
@@ -332,7 +386,7 @@ function RouletteWheel({
           })}
         </svg>
         <svg className="absolute inset-0 w-full h-full" viewBox={`0 0 ${CANVAS} ${CANVAS}`}
-          style={{ transform: `rotate(${displayAngle}rad)`, willChange: 'transform' }}>
+          style={{ transform: `rotate(${renderAngle}rad)`, willChange: 'transform' }}>
           <defs>
             <radialGradient id="hubBYS" cx="50%" cy="50%" r="50%">
               <stop offset="0%" stopColor="#FFBE0B" />
@@ -990,14 +1044,26 @@ export default function LiveDrawPage() {
             </div>
           )}
 
-          {/* ── NOT LIVE YET ── */}
+          {/* ── NOT LIVE YET: standby idle wheel ── */}
           {state.status !== 'LIVE' && state.status !== 'COMPLETED' && (
-            <div className="text-center space-y-4">
-              <div className="w-20 h-20 rounded-2xl bg-dark-700 border border-dark-600 flex items-center justify-center mx-auto">
-                <Ticket className="w-10 h-10 text-dark-300" />
+            <div className="w-full max-w-2xl flex flex-col items-center gap-5">
+              <div className="text-center space-y-2">
+                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border text-sm font-semibold"
+                  style={{ background: 'rgba(131,56,236,0.1)', borderColor: 'rgba(131,56,236,0.3)', color: '#a78bfa' }}>
+                  <span className="w-2 h-2 rounded-full bg-violet-400 animate-pulse" />
+                  STANDBY — Draw Starting Soon
+                </div>
+                <h2 className="text-white font-black text-xl">{state.raffleTitle}</h2>
+                <p className="text-dark-400 text-sm">The host will begin shortly. Stay tuned!</p>
               </div>
-              <p className="text-dark-200 text-lg">Waiting for the draw to start…</p>
-              <p className="text-dark-400 text-sm">The host will begin shortly. Stay tuned!</p>
+              <RouletteWheel
+                ticketCount={totalTickets}
+                running={false}
+                slowdown={0}
+                landingTarget={null}
+                idle={true}
+                hideNumbers={false}
+              />
             </div>
           )}
 

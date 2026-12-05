@@ -82,7 +82,7 @@ export default async function HomePage() {
               </div>
             </div>
 
-            {/* Live pill */}}
+            {/* Live pill */}
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full mb-6 border"
               style={{ background: 'rgba(255,255,255,0.05)', borderColor: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(8px)' }}>
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />

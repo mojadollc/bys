@@ -421,10 +421,18 @@ function RouletteWheel({
             const needleInWheel = ((-displayAngle % TWO_PI) + TWO_PI) % TWO_PI;
             const hitIdx = Math.floor(((needleInWheel + Math.PI / 2 + TWO_PI) % TWO_PI) / segAngle) % SEGMENTS;
             const sA = hitIdx * segAngle - Math.PI / 2; const eA = sA + segAngle;
+            // Full gold cover that blinks on/off hard
             return (
-              <path d={`M ${CCX} ${CCY} L ${CCX + R * Math.cos(sA)} ${CCY + R * Math.sin(sA)} A ${R} ${R} 0 0 1 ${CCX + R * Math.cos(eA)} ${CCY + R * Math.sin(eA)} Z`}
-                fill="#FFBE0B" opacity={segBlink ? 0.45 : 0}
-                style={{ filter: 'drop-shadow(0 0 12px #FFBE0B)', transition: 'opacity 0.15s ease' }} />
+              <>
+                {/* Solid gold fill — blinks fully on/off */}
+                <path d={`M ${CCX} ${CCY} L ${CCX + R * Math.cos(sA)} ${CCY + R * Math.sin(sA)} A ${R} ${R} 0 0 1 ${CCX + R * Math.cos(eA)} ${CCY + R * Math.sin(eA)} Z`}
+                  fill="#FFBE0B" opacity={segBlink ? 1 : 0}
+                  style={{ filter: 'drop-shadow(0 0 18px #FFBE0B) drop-shadow(0 0 8px #F0AE02)', transition: 'opacity 0.12s ease' }} />
+                {/* Bright white flash overlay on blink-on */}
+                <path d={`M ${CCX} ${CCY} L ${CCX + R * Math.cos(sA)} ${CCY + R * Math.sin(sA)} A ${R} ${R} 0 0 1 ${CCX + R * Math.cos(eA)} ${CCY + R * Math.sin(eA)} Z`}
+                  fill="#ffffff" opacity={segBlink ? 0.35 : 0}
+                  style={{ transition: 'opacity 0.12s ease' }} />
+              </>
             );
           })()}
           <circle cx={CCX} cy={CCY} r={R} fill="none" stroke="#8338EC" strokeWidth="3" opacity="0.9" />
@@ -507,69 +515,100 @@ function ScrambleCountdown({ startedAt, durationSec, onSlowdown }: {
   );
 }
 
-// ── Grand Confetti Cannon ─────────────────────────────────────────────────────
+// ── Grand Confetti — 3-blast cannon ──────────────────────────────────────────
 
 const CONFETTI_COLORS = [BRAND.gold, BRAND.orange, BRAND.pink, BRAND.blue, BRAND.purple, BRAND.yellow, '#ffffff'];
 
-function GrandConfetti({ phase }: { phase: 'mystery' | 'reveal' | 'celebrate' }) {
-  const pieces = Array.from({ length: phase === 'celebrate' ? 120 : 40 }, (_, i) => ({
+function ConfettiBurst({ seed }: { seed: number }) {
+  // seed changes each wave so React remounts with fresh random values
+  const pieces = Array.from({ length: 90 }, (_, i) => ({
     id: i,
     left: `${Math.random() * 100}%`,
-    delay: `${Math.random() * (phase === 'celebrate' ? 2 : 0.5)}s`,
-    dur: `${2 + Math.random() * 3}s`,
-    color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
-    size: `${5 + Math.random() * 10}px`,
-    isCircle: Math.random() > 0.5,
-    fromLeft: i < 20,
+    delay: `${Math.random() * 0.5}s`,
+    dur: `${2 + Math.random() * 2.5}s`,
+    color: CONFETTI_COLORS[i % CONFETTI_COLORS.length] ?? BRAND.gold,
+    w: `${6 + Math.random() * 10}px`,
+    h: `${6 + Math.random() * 10}px`,
+    isCircle: Math.random() > 0.45,
+    rot: `${Math.floor(Math.random() * 360)}deg`,
   }));
-
-  if (phase === 'mystery') return null;
-
+  const cannonL = Array.from({ length: 40 }, (_, i) => ({
+    id: i,
+    w: `${7 + Math.random() * 9}px`, h: `${7 + Math.random() * 9}px`,
+    color: CONFETTI_COLORS[i % CONFETTI_COLORS.length] ?? BRAND.gold,
+    circle: Math.random() > 0.5,
+    dur: `${0.65 + Math.random() * 0.7}s`,
+    cx: `${60 + Math.random() * 280}px`,
+    cy: `${-(80 + Math.random() * 300)}px`,
+    delay: `${Math.random() * 0.25}s`,
+  }));
+  const cannonR = Array.from({ length: 40 }, (_, i) => ({
+    id: i,
+    w: `${7 + Math.random() * 9}px`, h: `${7 + Math.random() * 9}px`,
+    color: CONFETTI_COLORS[i % CONFETTI_COLORS.length] ?? BRAND.gold,
+    circle: Math.random() > 0.5,
+    dur: `${0.65 + Math.random() * 0.7}s`,
+    cx: `${-(60 + Math.random() * 280)}px`,
+    cy: `${-(80 + Math.random() * 300)}px`,
+    delay: `${Math.random() * 0.25}s`,
+  }));
   return (
-    <div className="pointer-events-none fixed inset-0 overflow-hidden z-50">
+    <div className="pointer-events-none fixed inset-0 overflow-hidden" style={{ zIndex: 9998 }}>
       {/* Left cannon */}
-      {phase === 'celebrate' && (
-        <div className="absolute bottom-0 left-0 w-1 h-1">
-          {Array.from({ length: 30 }, (_, i) => (
-            <div key={i} className="absolute animate-cannon-left"
-              style={{
-                width: `${6 + Math.random() * 8}px`, height: `${6 + Math.random() * 8}px`,
-                backgroundColor: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
-                borderRadius: Math.random() > 0.5 ? '50%' : '2px',
-                '--dur': `${0.8 + Math.random() * 0.8}s`,
-                '--cx': `${Math.random() * 200}px`,
-                '--cy': `${-Math.random() * 200}px`,
-                animationDelay: `${Math.random() * 0.4}s`,
-              } as React.CSSProperties} />
-          ))}
-        </div>
-      )}
+      <div className="absolute bottom-0 left-0 w-1 h-1">
+        {cannonL.map((p) => (
+          <div key={p.id} className="absolute animate-cannon-left"
+            style={{
+              width: p.w, height: p.h, backgroundColor: p.color,
+              borderRadius: p.circle ? '50%' : '3px',
+              '--dur': p.dur, '--cx': p.cx, '--cy': p.cy,
+              animationDelay: p.delay,
+            } as React.CSSProperties} />
+        ))}
+      </div>
       {/* Right cannon */}
-      {phase === 'celebrate' && (
-        <div className="absolute bottom-0 right-0 w-1 h-1">
-          {Array.from({ length: 30 }, (_, i) => (
-            <div key={i} className="absolute animate-cannon-right"
-              style={{
-                width: `${6 + Math.random() * 8}px`, height: `${6 + Math.random() * 8}px`,
-                backgroundColor: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
-                borderRadius: Math.random() > 0.5 ? '50%' : '2px',
-                '--dur': `${0.8 + Math.random() * 0.8}s`,
-                '--cx': `${-Math.random() * 200}px`,
-                '--cy': `${-Math.random() * 200}px`,
-                animationDelay: `${Math.random() * 0.4}s`,
-              } as React.CSSProperties} />
-          ))}
-        </div>
-      )}
+      <div className="absolute bottom-0 right-0 w-1 h-1">
+        {cannonR.map((p) => (
+          <div key={p.id} className="absolute animate-cannon-right"
+            style={{
+              width: p.w, height: p.h, backgroundColor: p.color,
+              borderRadius: p.circle ? '50%' : '3px',
+              '--dur': p.dur, '--cx': p.cx, '--cy': p.cy,
+              animationDelay: p.delay,
+            } as React.CSSProperties} />
+        ))}
+      </div>
       {/* Rain */}
       {pieces.map((p) => (
-        <div key={p.id} className="absolute top-0 animate-confetti-fall"
-          style={{ left: p.left, animationDelay: p.delay, animationDuration: p.dur,
-            width: p.size, height: p.size, backgroundColor: p.color,
-            borderRadius: p.isCircle ? '50%' : '2px' }} />
+        <div key={`${seed}-${p.id}`} className="absolute top-0 animate-confetti-fall"
+          style={{
+            left: p.left, animationDelay: p.delay, animationDuration: p.dur,
+            width: p.w, height: p.h, backgroundColor: p.color,
+            borderRadius: p.isCircle ? '50%' : '3px',
+            transform: `rotate(${p.rot})`,
+          }} />
       ))}
     </div>
   );
+}
+
+function GrandConfetti({ blastCount }: { blastCount: number }) {
+  const [waves, setWaves] = useState<number[]>([]);
+  const firedRef = useRef(0);
+  useEffect(() => {
+    if (blastCount <= 0) { setWaves([]); firedRef.current = 0; return; }
+    if (firedRef.current < 1) { firedRef.current = 1; setWaves([Date.now()]); }
+    const t2 = setTimeout(() => {
+      if (firedRef.current < 2) { firedRef.current = 2; setWaves((w) => [...w, Date.now()]); }
+    }, 1800);
+    const t3 = setTimeout(() => {
+      if (firedRef.current < 3) { firedRef.current = 3; setWaves((w) => [...w, Date.now()]); }
+    }, 3600);
+    return () => { clearTimeout(t2); clearTimeout(t3); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [blastCount]);
+  if (waves.length === 0) return null;
+  return <>{waves.map((seed) => <ConfettiBurst key={seed} seed={seed} />)}</>;
 }
 
 // ── Mystery Ticket (public waits for admin reveal) ────────────────────────────
@@ -630,71 +669,133 @@ function MysteryTicket({ ticketNumber, totalTickets }: { ticketNumber: number | 
   );
 }
 
-// ── Winner Reveal Card ────────────────────────────────────────────────────────
+// ── Winner Reveal Card — full-screen cinematic modal ─────────────────────────
+
+function nameInitials(name: string | null | undefined): string {
+  if (!name) return '?';
+  return name.trim().split(/\s+/).map((w) => w[0]?.toUpperCase() ?? '').join('').slice(0, 3);
+}
 
 function WinnerRevealCard({ pick, raffleTitle, prizeLabel }: {
   pick: LiveDrawState['picks'][0];
   raffleTitle: string;
   prizeLabel: string;
 }) {
-  const [phase, setPhase] = useState<'flip' | 'number' | 'name' | 'full'>('flip');
-  const [flipping, setFlipping] = useState(true);
+  // phase: ticket → initials → name → full
+  const [phase, setPhase] = useState<0 | 1 | 2 | 3>(0);
+  const digits = (pick.ticketNumber ?? 0) >= 10000 ? 5 : 4;
+  const ticketStr = String(pick.ticketNumber ?? 0).padStart(digits, '0');
+  const initials = nameInitials(pick.winnerName);
 
   useEffect(() => {
-    const t1 = setTimeout(() => { setFlipping(false); setPhase('number'); }, 800);
-    const t2 = setTimeout(() => setPhase('name'), 1800);
-    const t3 = setTimeout(() => setPhase('full'), 2800);
+    const t1 = setTimeout(() => setPhase(1), 900);   // show initials on ticket
+    const t2 = setTimeout(() => setPhase(2), 2000);  // reveal full name
+    const t3 = setTimeout(() => setPhase(3), 3200);  // show prize details
     return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
   }, []);
 
-  const digits = (pick.ticketNumber ?? 0) >= 10000 ? 5 : 4;
-  const ticketStr = String(pick.ticketNumber ?? 0).padStart(digits, '0');
-
   return (
-    <div className="w-full max-w-lg mx-auto px-1">
-      {/* Winner card */}
-      <div className={`relative rounded-3xl overflow-hidden border-2 text-center transition-all duration-700 animate-golden-glow ${
-        phase === 'full' ? 'border-amber-400/80' : 'border-amber-400/40'
-      }`} style={{ background: 'linear-gradient(160deg, #1a1200 0%, #0d1117 60%)' }}>
-        {/* Gold shimmer top */}
-        <div className="h-1.5 w-full" style={{ background: `linear-gradient(90deg, transparent, ${BRAND.gold}, ${BRAND.orange}, ${BRAND.gold}, transparent)` }} />
+    // Full-screen overlay
+    <div className="fixed inset-0 flex items-center justify-center z-[9990] px-4"
+      style={{ background: 'radial-gradient(ellipse at center, rgba(240,174,2,0.18) 0%, rgba(0,0,0,0.92) 70%)' }}>
 
-        <div className="px-6 py-8 space-y-5">
-          <div className="text-5xl">🏆</div>
-          <p className="text-amber-400 font-black text-xs uppercase tracking-widest">CONGRATULATIONS!</p>
+      {/* Spotlight beam */}
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+        <div className="w-[700px] h-[700px] rounded-full animate-spotlight"
+          style={{ background: 'radial-gradient(circle, rgba(240,174,2,0.22) 0%, transparent 65%)' }} />
+      </div>
 
-          {/* Ticket number */}
-          <div className={`transition-all duration-500 ${flipping ? 'animate-ticket-flip' : ''}`}>
-            <p className="text-amber-400/60 text-xs font-bold uppercase tracking-widest mb-1">Winning Ticket</p>
-            <p className="font-black font-mono text-7xl text-white animate-winner-entrance"
-              style={{ textShadow: `0 0 40px ${BRAND.gold}, 0 0 80px ${BRAND.orange}55` }}>
-              #{ticketStr}
-            </p>
-          </div>
+      <div className="relative w-full max-w-md flex flex-col items-center gap-5 z-10">
 
-          {/* Winner name — appears after pause */}
-          {(phase === 'name' || phase === 'full') && (
-            <div className="border-t border-amber-400/20 pt-5 space-y-1 animate-winner-entrance">
-              <p className="text-dark-300 text-xs uppercase tracking-widest">Winner</p>
-              <p className="text-3xl sm:text-4xl font-black text-white break-words">{pick.winnerName}</p>
-            </div>
-          )}
-
-          {/* Prize + campaign details */}
-          {phase === 'full' && (
-            <div className="space-y-2 animate-winner-entrance">
-              <div className="rounded-2xl px-4 py-3 border border-amber-400/20 bg-amber-500/5">
-                <p className="text-amber-400 font-bold text-sm">{prizeLabel}</p>
-                <p className="text-dark-300 text-xs mt-0.5">{raffleTitle}</p>
-              </div>
-              <p className="text-dark-500 text-xs">
-                {new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
-              </p>
-            </div>
-          )}
+        {/* Prize label badge */}
+        <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full border-2 animate-pop-in"
+          style={{ borderColor: BRAND.gold, background: 'rgba(240,174,2,0.12)' }}>
+          <span className="text-lg">🏆</span>
+          <span className="text-white font-black text-sm uppercase tracking-widest">{prizeLabel}</span>
         </div>
 
-        <div className="h-1.5 w-full" style={{ background: `linear-gradient(90deg, transparent, ${BRAND.orange}, ${BRAND.gold}, ${BRAND.orange}, transparent)` }} />
+        {/* CONGRATULATIONS */}
+        <p className="text-amber-400 font-black text-xl sm:text-3xl uppercase tracking-widest text-center animate-pulse">
+          🎉 CONGRATULATIONS! 🎉
+        </p>
+
+        {/* Animated ticket card */}
+        <div className="w-full animate-winner-entrance"
+          style={{ filter: `drop-shadow(0 0 40px ${BRAND.gold}) drop-shadow(0 0 80px ${BRAND.orange}88)` }}>
+          <div className="relative rounded-3xl overflow-hidden border-4 text-center"
+            style={{ borderColor: BRAND.gold, background: 'linear-gradient(160deg, #1a0e00 0%, #0d0800 50%, #0a0d1a 100%)' }}>
+
+            {/* Shimmer top */}
+            <div className="h-2 w-full" style={{ background: `linear-gradient(90deg, transparent, ${BRAND.gold}, ${BRAND.orange}, ${BRAND.gold}, transparent)` }} />
+
+            <div className="px-6 py-8 space-y-4">
+              {/* Ticket number — digit-by-digit reveal */}
+              <div>
+                <p className="text-amber-400/60 text-xs font-bold uppercase tracking-widest mb-2">Winning Ticket</p>
+                <div className="flex items-center justify-center gap-1">
+                  <span className="text-amber-400/80 font-black font-mono text-4xl sm:text-6xl">#</span>
+                  {ticketStr.split('').map((d, i) => (
+                    <span key={i} className="font-black font-mono text-4xl sm:text-6xl transition-all duration-300"
+                      style={{
+                        color: '#ffffff',
+                        textShadow: `0 0 30px ${BRAND.gold}, 0 0 60px ${BRAND.orange}88`,
+                        opacity: phase >= 0 ? 1 : 0,
+                        transform: phase >= 0 ? 'translateY(0) scale(1)' : 'translateY(20px) scale(0.5)',
+                        transitionDelay: `${i * 80}ms`,
+                      }}>
+                      {d}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {/* Initials circle — appears at phase 1 */}
+              <div className={`flex flex-col items-center gap-2 transition-all duration-700 ${
+                phase >= 1 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
+              }`} style={{ transitionDelay: '0ms' }}>
+                <div className="w-20 h-20 rounded-full flex items-center justify-center border-4 shadow-2xl"
+                  style={{
+                    borderColor: BRAND.gold,
+                    background: `linear-gradient(135deg, ${BRAND.purple}, ${BRAND.orange})`,
+                    boxShadow: `0 0 32px ${BRAND.gold}88`,
+                  }}>
+                  <span className="text-white font-black text-2xl tracking-tight">{initials}</span>
+                </div>
+                <p className="text-amber-400/70 text-xs font-bold uppercase tracking-widest">Winner</p>
+              </div>
+
+              {/* Full name — appears at phase 2 */}
+              {phase >= 2 && (
+                <div className="animate-winner-entrance border-t pt-4" style={{ borderColor: `${BRAND.gold}33` }}>
+                  <p className="text-white font-black text-2xl sm:text-4xl break-words leading-tight">
+                    {pick.winnerName}
+                  </p>
+                </div>
+              )}
+
+              {/* Prize details — appears at phase 3 */}
+              {phase >= 3 && (
+                <div className="animate-winner-entrance rounded-2xl px-4 py-3 border"
+                  style={{ borderColor: `${BRAND.gold}33`, background: 'rgba(240,174,2,0.06)' }}>
+                  <p className="text-amber-400 font-bold text-sm">{prizeLabel}</p>
+                  <p className="text-slate-400 text-xs mt-0.5">{raffleTitle}</p>
+                </div>
+              )}
+            </div>
+
+            {/* Shimmer bottom */}
+            <div className="h-2 w-full" style={{ background: `linear-gradient(90deg, transparent, ${BRAND.orange}, ${BRAND.gold}, ${BRAND.orange}, transparent)` }} />
+          </div>
+        </div>
+
+        {/* Blast congratulations text */}
+        {phase >= 2 && (
+          <div className="flex flex-wrap justify-center gap-3 animate-winner-entrance">
+            {['🎊','🎉','🏆','🎊','🎉'].map((e, i) => (
+              <span key={i} className="text-3xl animate-bounce" style={{ animationDelay: `${i * 0.12}s` }}>{e}</span>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -844,7 +945,7 @@ export default function LiveDrawPage() {
   const [state, setState] = useState<LiveDrawState | null>(null);
   const [logOpen, setLogOpen] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
-  const { playTick, playSlowTick, playTicketReveal, playWinnerBlast, playCrowdCheer, playFireworks, playVictoryMusic } = useSoundEngine();
+  const { playTick, playSlowTick, playTicketReveal, playWinnerBlast, playCrowdCheer, playFireworks, playVictoryMusic, playApplause, playWhistle } = useSoundEngine();
 
   const handleTick = useCallback((isSlow: boolean) => {
     if (isSlow) playSlowTick(); else playTick();
@@ -860,7 +961,7 @@ export default function LiveDrawPage() {
   function toggleSound() { const next = !soundOn; setSoundOn(next); setSoundEnabled(next); }
 
   // ── Celebration state ──────────────────────────────────────────────────────
-  const [confettiPhase, setConfettiPhase] = useState<'none' | 'mystery' | 'reveal' | 'celebrate'>('none');
+  const [confettiBlasts, setConfettiBlasts] = useState(0);
   const [justRevealedIdx, setJustRevealedIdx] = useState<number | null>(null);
   const [scrambleSlowdown, setScrambleSlowdown] = useState(0);
   const prevRevealedCount = useRef(0);
@@ -875,17 +976,16 @@ export default function LiveDrawPage() {
 
   useEffect(() => { poll(); const id = setInterval(poll, 2000); return () => clearInterval(id); }, [poll]);
 
-  // Detect new pick (wheel stopped) → show mystery ticket
+  // Detect new pick (wheel stopped) → mystery phase (no confetti yet)
   useEffect(() => {
     if (!state) return;
     const stoppedPicks = state.picks.filter((p) => p.wheelPhase === 'stopped');
     if (stoppedPicks.length > prevPickCount.current) {
       prevPickCount.current = stoppedPicks.length;
-      setConfettiPhase('mystery');
     }
   }, [state]);
 
-  // Detect new reveal → cinematic sequence
+  // Detect new reveal → 3-blast cinematic sequence
   useEffect(() => {
     if (!state) return;
     const revealedCount = state.picks.filter((p) => p.isRevealed).length;
@@ -895,23 +995,22 @@ export default function LiveDrawPage() {
       if (latest && !celebrationFiredRef.current.has(latest.prizeIndex)) {
         celebrationFiredRef.current.add(latest.prizeIndex);
         setJustRevealedIdx(latest.prizeIndex);
-        setConfettiPhase('reveal');
+        // Reset blast counter so GrandConfetti fires fresh 3 waves
+        setConfettiBlasts(0);
         // Ticket reveal sound immediately
         playTicketReveal();
-        // Winner blast + crowd at 1s
-        setTimeout(() => { playWinnerBlast(); setConfettiPhase('celebrate'); }, 1000);
-        // Crowd cheer at 1.5s
-        setTimeout(() => playCrowdCheer(), 1500);
-        // Fireworks at 2s
-        setTimeout(() => playFireworks(), 2000);
-        // Victory music at 2.5s
-        setTimeout(() => playVictoryMusic(), 2500);
-        // Stop confetti after 8s
+        // Blast 1 — winner blast + applause at 0.8s
+        setTimeout(() => { setConfettiBlasts(1); playWinnerBlast(); playApplause(); }, 800);
+        // Blast 2 — crowd cheer + whistle at 2.6s
+        setTimeout(() => { playFireworks(); playCrowdCheer(); playWhistle(); }, 2600);
+        // Blast 3 — victory music at 4.4s
+        setTimeout(() => { playVictoryMusic(); playFireworks(); }, 4400);
+        // Clear after 12s
         if (confettiTimer.current) clearTimeout(confettiTimer.current);
-        confettiTimer.current = setTimeout(() => setConfettiPhase('none'), 8000);
+        confettiTimer.current = setTimeout(() => { setConfettiBlasts(0); setJustRevealedIdx(null); }, 12000);
       }
     }
-  }, [state, playTicketReveal, playWinnerBlast, playCrowdCheer, playFireworks, playVictoryMusic]);
+  }, [state, playTicketReveal, playWinnerBlast, playCrowdCheer, playFireworks, playVictoryMusic, playApplause, playWhistle]);
 
   // ── Derived state ──────────────────────────────────────────────────────────
   const totalTickets = state?.raffle?.soldTickets || state?.raffle?.maxTickets || 20;
@@ -975,8 +1074,17 @@ export default function LiveDrawPage() {
 
   return (
     <div className="fixed inset-0 bg-dark-900 flex flex-col lg:flex-row overflow-hidden" style={{ zIndex: 9999 }}>
-      {/* Confetti layer */}
-      {confettiPhase !== 'none' && <GrandConfetti phase={confettiPhase} />}
+      {/* Winner reveal — full-screen cinematic overlay */}
+      {justRevealedPick && (
+        <WinnerRevealCard
+          pick={justRevealedPick}
+          raffleTitle={state.raffleTitle}
+          prizeLabel={justRevealedPick.prizeLabel}
+        />
+      )}
+
+      {/* Confetti layer — 3 sequential blasts */}
+      <GrandConfetti blastCount={confettiBlasts} />
 
       {/* Ambient glow */}
       <div className="pointer-events-none fixed inset-0">
@@ -1022,25 +1130,52 @@ export default function LiveDrawPage() {
             </p>
           </div>
 
-          {/* Prize progress pills */}
-          {state.prizes.length > 1 && (
-            <div className="flex flex-wrap justify-center gap-2">
-              {state.prizes.map((prize, i) => {
-                const pick = state.picks.find((p) => p.prizeIndex === i);
-                const isRevealed = pick?.isRevealed;
-                const isPicked = !!pick && !isRevealed;
-                const isActive = i === activePrizeIdx;
-                return (
-                  <div key={i} className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
-                    isRevealed ? 'bg-green-500/15 border-green-500/40 text-green-400'
-                    : isPicked  ? 'bg-amber-500/15 border-amber-500/40 text-amber-400'
-                    : isActive  ? 'bg-brand-500/20 border-brand-500/60 text-brand-300 animate-pulse'
-                                : 'bg-dark-700 border-dark-600 text-dark-400'
-                  }`}>
-                    {isRevealed ? '✅' : isPicked ? '🎯' : isActive ? '🎲' : '⏳'} {prize.label}
-                  </div>
-                );
-              })}
+          {/* Prize scoreboard — always visible during live draw */}
+          {state.prizes.length > 0 && (
+            <div className="w-full max-w-lg">
+              <div className="rounded-2xl border border-dark-700 bg-dark-800/80 overflow-hidden">
+                <div className="px-4 py-2 border-b border-dark-700 flex items-center gap-2">
+                  <Trophy className="w-3.5 h-3.5 text-amber-400" />
+                  <span className="text-xs font-black text-white uppercase tracking-widest">Prize Draw Order</span>
+                </div>
+                <div className="divide-y divide-dark-700">
+                  {state.prizes.map((prize, i) => {
+                    const pick = state.picks.find((p) => p.prizeIndex === i);
+                    const isRevealed = pick?.isRevealed;
+                    const isPicked = !!pick && !isRevealed;
+                    const isActive = i === activePrizeIdx || (!!activePick && activePick.prizeIndex === i);
+                    return (
+                      <div key={i} className={`flex items-center gap-3 px-4 py-3 transition-all ${
+                        isActive ? 'bg-brand-500/10' : ''
+                      }`}>
+                        <span className="text-lg flex-shrink-0">
+                          {isRevealed ? '✅' : isPicked ? '🎯' : isActive ? '🎲' : '⏳'}
+                        </span>
+                        <div className="flex-1 min-w-0">
+                          <p className={`text-sm font-bold truncate ${
+                            isRevealed ? 'text-emerald-400'
+                            : isPicked  ? 'text-amber-400'
+                            : isActive  ? 'text-brand-300'
+                                        : 'text-dark-400'
+                          }`}>{prize.label}</p>
+                          {isRevealed && pick && (
+                            <p className="text-xs text-dark-300 truncate">{pick.winnerName} · #{String(pick.ticketNumber ?? 0).padStart(4, '0')}</p>
+                          )}
+                          {isActive && !isRevealed && !isPicked && (
+                            <p className="text-xs text-brand-400 animate-pulse">Spinning now…</p>
+                          )}
+                          {isPicked && (
+                            <p className="text-xs text-amber-400 animate-pulse">Winner selected — awaiting reveal</p>
+                          )}
+                        </div>
+                        {isActive && !isRevealed && (
+                          <span className="flex-shrink-0 w-2 h-2 rounded-full bg-brand-500 animate-pulse" />
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           )}
 
@@ -1072,11 +1207,15 @@ export default function LiveDrawPage() {
             <div className="w-full max-w-2xl space-y-5">
               <div className="text-center space-y-1">
                 <p className="text-brand-400 font-bold text-xl animate-pulse">🎲 Shuffling all tickets…</p>
-                {currentPrize && <p className="text-white font-semibold">Drawing for: {currentPrize.label}</p>}
+                {currentPrize && (
+                  <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-brand-500/40 bg-brand-500/10">
+                    <span className="w-2 h-2 rounded-full bg-brand-400 animate-pulse" />
+                    <p className="text-white font-black text-sm">Now Drawing: {currentPrize.label}</p>
+                  </div>
+                )}
               </div>
               <ScrambleCountdown startedAt={state.scrambleStartedAt!} durationSec={state.scrambleDurationSec!} onSlowdown={setScrambleSlowdown} />
               <RouletteWheel ticketCount={totalTickets} running={true} slowdown={scrambleSlowdown} onTick={handleTick} landingTarget={null} />
-              {allRevealed.length > 0 && <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} />}
             </div>
           )}
 
@@ -1085,14 +1224,18 @@ export default function LiveDrawPage() {
             <div className="w-full max-w-lg text-center space-y-6">
               <WaitingNextPrizeCard nextPrizeLabel={state.prizes[activePrizeIdx]?.label ?? `Prize ${activePrizeIdx + 1}`} nextPrizeNumber={activePrizeIdx + 1} />
               <RouletteWheel ticketCount={totalTickets} running={false} slowdown={0} landingTarget={null} />
-              {allRevealed.length > 0 && <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} />}
             </div>
           )}
 
           {/* ── LIVE: Selecting winner (brief) ── */}
           {isSelectingState && (
             <div className="w-full max-w-lg text-center space-y-6">
-              <p className="text-brand-400 font-bold text-lg uppercase tracking-widest">{currentPrize?.label}</p>
+              {currentPrize && (
+                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-amber-500/40 bg-amber-500/10">
+                  <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+                  <p className="text-white font-black text-sm">{currentPrize.label}</p>
+                </div>
+              )}
               <div className="flex flex-col items-center gap-3">
                 <Loader2 className="w-8 h-8 text-brand-400 animate-spin" />
                 <p className="text-dark-200 text-sm animate-pulse">
@@ -1100,36 +1243,30 @@ export default function LiveDrawPage() {
                 </p>
               </div>
               <RouletteWheel ticketCount={totalTickets} running={false} slowdown={0} landingTarget={null} idle={true} />
-              {allRevealed.length > 0 && <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} />}
             </div>
           )}
 
           {/* ── LIVE: Pick exists, scramble done → Mystery phase ── */}
           {state.status === 'LIVE' && activePick && !activePick.isRevealed && !scrambleActive && (
             <div className="w-full max-w-2xl text-center space-y-5">
-              <p className="text-brand-400 font-bold text-lg uppercase tracking-widest">{currentPrize?.label}</p>
+              {currentPrize && (
+                <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border-2 border-amber-400/60 bg-amber-500/10">
+                  <span className="text-xl">🎯</span>
+                  <p className="text-white font-black text-base">{currentPrize.label}</p>
+                </div>
+              )}
               <div className="animate-pop-in" style={{ animationDuration: '0.6s', animationFillMode: 'both' }}>
                 <MysteryTicket ticketNumber={activePick.ticketNumber} totalTickets={totalTickets} />
               </div>
-              {allRevealed.length > 0 && <RevealedBoard picks={state.picks} raffleTitle={state.raffleTitle} />}
             </div>
           )}
 
-          {/* ── Winner just revealed — cinematic card ── */}
-          {justRevealedPick && (
-            <div className="w-full space-y-6">
-              <WinnerRevealCard
-                pick={justRevealedPick}
-                raffleTitle={state.raffleTitle}
-                prizeLabel={justRevealedPick.prizeLabel}
-              />
-              {allRevealed.length > 1 && (
-                <RevealedBoard picks={state.picks.filter((p) => p.prizeIndex !== justRevealedPick.prizeIndex)} raffleTitle={state.raffleTitle} />
-              )}
-              {justRevealedPick.prizeIndex + 1 < state.prizes.length && !isAllDone && (
-                <p className="text-dark-400 text-sm text-center animate-pulse">⏳ Next up: {state.prizes[justRevealedPick.prizeIndex + 1]?.label}</p>
-              )}
-            </div>
+          {/* ── Winner just revealed — shown as fixed overlay above, board below ── */}
+          {justRevealedPick && allRevealed.length > 1 && (
+            <RevealedBoard picks={state.picks.filter((p) => p.prizeIndex !== justRevealedPick.prizeIndex)} raffleTitle={state.raffleTitle} />
+          )}
+          {justRevealedPick && justRevealedPick.prizeIndex + 1 < state.prizes.length && !isAllDone && (
+            <p className="text-dark-400 text-sm text-center animate-pulse">⏳ Next up: {state.prizes[justRevealedPick.prizeIndex + 1]?.label}</p>
           )}
 
           {/* ── ALL DONE ── */}

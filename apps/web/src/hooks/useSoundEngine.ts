@@ -184,7 +184,7 @@ export function useSoundEngine() {
       const osc = c.createOscillator(); const gain = c.createGain();
       osc.connect(gain); gain.connect(c.destination);
       osc.type = 'triangle';
-      const t = c.currentTime + timing[i];
+      const t = c.currentTime + (timing[i] ?? 0);
       osc.frequency.setValueAtTime(freq, t);
       gain.gain.setValueAtTime(0, t);
       gain.gain.linearRampToValueAtTime(0.12, t + 0.04);
@@ -193,5 +193,51 @@ export function useSoundEngine() {
     });
   }, []);
 
-  return { playTick, playSlowTick, playBlast, playTicketReveal, playWinnerBlast, playCrowdCheer, playFireworks, playVictoryMusic };
+  // Applause / clapping — rhythmic noise bursts
+  const playApplause = useCallback(() => {
+    if (!isSoundEnabled()) return;
+    const c = ctx(); if (!c) return;
+    for (let clap = 0; clap < 12; clap++) {
+      const delay = clap * 0.18 + Math.random() * 0.04;
+      const bufSize = Math.floor(c.sampleRate * 0.06);
+      const buf = c.createBuffer(1, bufSize, c.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufSize, 1.5);
+      const src = c.createBufferSource(); src.buffer = buf;
+      const gain = c.createGain();
+      gain.gain.setValueAtTime(0.28 + Math.random() * 0.1, c.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + delay + 0.07);
+      const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1200;
+      src.connect(hp); hp.connect(gain); gain.connect(c.destination);
+      src.start(c.currentTime + delay);
+    }
+  }, []);
+
+  // Whistle — sharp ascending tone
+  const playWhistle = useCallback(() => {
+    if (!isSoundEnabled()) return;
+    const c = ctx(); if (!c) return;
+    const osc = c.createOscillator(); const gain = c.createGain();
+    osc.connect(gain); gain.connect(c.destination);
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(1400, c.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(2800, c.currentTime + 0.25);
+    osc.frequency.exponentialRampToValueAtTime(2200, c.currentTime + 0.55);
+    gain.gain.setValueAtTime(0, c.currentTime);
+    gain.gain.linearRampToValueAtTime(0.22, c.currentTime + 0.05);
+    gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.6);
+    osc.start(c.currentTime); osc.stop(c.currentTime + 0.65);
+    // Second whistle slightly delayed
+    const osc2 = c.createOscillator(); const gain2 = c.createGain();
+    osc2.connect(gain2); gain2.connect(c.destination);
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(1600, c.currentTime + 0.7);
+    osc2.frequency.exponentialRampToValueAtTime(3200, c.currentTime + 0.95);
+    gain2.gain.setValueAtTime(0, c.currentTime + 0.7);
+    gain2.gain.linearRampToValueAtTime(0.18, c.currentTime + 0.75);
+    gain2.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 1.1);
+    osc2.start(c.currentTime + 0.7); osc2.stop(c.currentTime + 1.15);
+  }, []);
+
+  return { playTick, playSlowTick, playBlast, playTicketReveal, playWinnerBlast, playCrowdCheer, playFireworks, playVictoryMusic, playApplause, playWhistle };
 }

@@ -409,8 +409,11 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
         <div className="rounded-xl border border-indigo-500/20 bg-indigo-500/5 overflow-hidden">
           <div className="px-4 py-2.5 bg-indigo-500/10 border-b border-indigo-500/15 flex items-center gap-2">
             <span className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">Now Drawing</span>
-            <span className="text-white font-semibold text-xs">
+            <span className="text-white font-black text-sm">
               {prizes[activePrizeIdx >= 0 ? activePrizeIdx : pendingRevealPick!.prizeIndex]?.label}
+            </span>
+            <span className="ml-auto text-[10px] text-indigo-400 font-semibold">
+              Prize {(activePrizeIdx >= 0 ? activePrizeIdx : pendingRevealPick!.prizeIndex) + 1} of {prizes.length}
             </span>
           </div>
           <div className="p-4 space-y-3">
@@ -431,7 +434,10 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
                 <button onClick={() => { setAdminWheelPhase('idle'); act('scramble', () => adminApi.startScramble(event.id, scrambleSec)); }}
                   disabled={!!busy || !!scrambleActive} className={`w-full ${btnPrimary}`}>
                   {busy === 'scramble' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
-                  {scrambleActive ? `🎲 Spinning… ${scrambleRemaining.toFixed(1)}s` : '▶ Spin the Wheel'}
+                  {scrambleActive
+                    ? `🎲 Spinning… ${scrambleRemaining.toFixed(1)}s`
+                    : `▶ Spin Wheel — ${prizes[activePickIdx]?.label ?? 'Prize'}`
+                  }
                 </button>
                 {/* Admin wheel animation during scramble */}
                 {(adminWheelPhase === 'spinning' || adminWheelPhase === 'stopping') && (

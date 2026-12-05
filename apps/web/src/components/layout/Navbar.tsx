@@ -6,13 +6,14 @@ import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import {
   LayoutDashboard, LogOut, User, ChevronDown,
-  Home, Tv2, Megaphone, CalendarDays, ShieldCheck, Settings, Ticket, Menu, X,
+  Home, Tv2, Megaphone, CalendarDays, ShieldCheck, Settings, Menu, X,
 } from 'lucide-react';
+import { TicketIcon } from '@/components/ui/TicketIcon';
 import { useAuth } from '@/context/AuthContext';
 
 const NAV_LINKS = [
   { href: '/',          label: 'Home',        icon: Home },
-  { href: '/raffles',   label: 'Raffles',     icon: Ticket },
+  { href: '/raffles',   label: 'Raffles',     icon: TicketIcon },
   { href: '/arena',     label: 'Live Arena',  icon: Tv2 },
   { href: '/campaigns', label: 'Campaigns',   icon: Megaphone },
   { href: '/events',    label: 'Events',      icon: CalendarDays },
@@ -66,7 +67,7 @@ export function Navbar() {
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2 flex-shrink-0 group">
             <div className="w-7 h-7 rounded-md flex items-center justify-center flex-shrink-0 bg-white/20 backdrop-blur-sm">
-              <Ticket className="w-3.5 h-3.5 text-white" />
+              <TicketIcon size={16} />
             </div>
             <span className="text-sm font-black text-white tracking-tight drop-shadow-sm">
               My<span className="text-white/80">Lucky</span>Wheels
@@ -193,7 +194,9 @@ export function Navbar() {
                       'flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all',
                       active ? 'text-white bg-white/25' : 'text-white/80 hover:text-white hover:bg-white/15',
                     )}>
-                    <Icon className="w-4 h-4" />
+                    {href === '/raffles'
+                      ? <TicketIcon size={16} />
+                      : <Icon className="w-4 h-4" />}
                     {label}
                     {active && <span className="ml-auto w-1.5 h-1.5 rounded-full" style={{ background: '#FFBE0B' }} />}
                   </Link>

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowRight, Shield, Trophy, Zap, CheckCircle2, Star, Play, Ticket } from 'lucide-react';
+import { ArrowRight, Shield, Trophy, Zap, CheckCircle2, Star, Play } from 'lucide-react';
+import { TicketIcon } from '@/components/ui/TicketIcon';
 import { Countdown } from '@/components/ui/Countdown';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { api } from '@/lib/api';
@@ -462,7 +463,7 @@ export default async function HomePage() {
             <Link href="/raffles"
               className="inline-flex items-center gap-2 px-8 py-4 rounded-xl font-bold text-white text-lg transition-all hover:scale-[1.03] active:scale-[0.98]"
               style={{ background: 'linear-gradient(135deg, #FFBE0B, #FB5607)', boxShadow: '0 8px 40px rgba(251,86,7,0.4)' }}>
-              <Ticket className="w-5 h-5" /> Pick a Slot
+              <TicketIcon size={20} /> Pick a Slot
             </Link>
             <Link href="/trust"
               className="inline-flex items-center gap-2 px-8 py-4 rounded-xl font-bold text-white/70 text-lg border border-white/10 hover:border-white/20 hover:text-white transition-all"

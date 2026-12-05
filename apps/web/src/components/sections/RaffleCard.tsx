@@ -5,7 +5,8 @@ import { Badge } from '@/components/ui/Badge';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Countdown } from '@/components/ui/Countdown';
 import { formatPrice } from '@/lib/utils';
-import { Ticket, Flame, Trophy } from 'lucide-react';
+import { Flame } from 'lucide-react';
+import { TicketIcon } from '@/components/ui/TicketIcon';
 
 export function RaffleCard({ raffle }: { raffle: Raffle }) {
   const image = raffle.imageUrl || 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=800&q=80';
@@ -58,7 +59,7 @@ export function RaffleCard({ raffle }: { raffle: Raffle }) {
         <div className="absolute bottom-3 right-3">
           <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white backdrop-blur-md"
             style={{ background: 'rgba(0,0,0,0.55)', border: '1px solid rgba(255,255,255,0.12)' }}>
-            <Ticket className="w-3 h-3 text-orange-400" />
+            <TicketIcon size={14} />
             {raffle.soldTickets.toLocaleString()} / {raffle.maxTickets.toLocaleString()}
           </span>
         </div>
@@ -107,7 +108,7 @@ export function RaffleCard({ raffle }: { raffle: Raffle }) {
                 background: 'linear-gradient(135deg, #f97316, #ea580c)',
                 boxShadow: '0 4px 20px -4px rgba(249,115,22,0.5)',
               }}>
-              <Trophy className="w-4 h-4" /> Enter Now
+              <TicketIcon size={16} /> Enter Now
             </span>
           ) : (
             <span className="flex items-center gap-2 px-5 py-2.5 rounded-2xl text-sm font-bold text-slate-300 transition-all"

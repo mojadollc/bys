@@ -179,9 +179,16 @@ export function Countdown({ target, compact }: { target: string; compact?: boole
     if (t.days > 0)  parts.push(`${t.days}d`);
     if (t.hours > 0) parts.push(`${t.hours}h`);
     parts.push(`${String(t.mins).padStart(2, '0')}m`);
+    if (t.days === 0 && t.hours === 0) parts.push(`${String(t.secs).padStart(2, '0')}s`);
     return (
-      <span className="text-white font-bold tabular-nums">
-        {parts.join(' ')}{t.days === 0 && t.hours === 0 ? ` ${String(t.secs).padStart(2, '0')}s` : ''}
+      <span className="inline-flex items-center gap-1 font-black tabular-nums text-white"
+        style={{ fontVariantNumeric: 'tabular-nums' }}>
+        {parts.map((p, i) => (
+          <span key={i} className="inline-flex items-center justify-center px-2 py-0.5 rounded-lg text-sm"
+            style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)' }}>
+            {p}
+          </span>
+        ))}
       </span>
     );
   }

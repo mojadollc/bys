@@ -6,7 +6,7 @@ import type { Transporter } from 'nodemailer';
 export interface GuestWelcomeData {
   toEmail:      string;
   toName:       string;
-  tempPassword: string;
+  setupUrl:     string;  // secure one-time password-setup link
   dashboardUrl: string;
 }
 
@@ -168,19 +168,16 @@ export class EmailService {
         </td></tr>
         <tr><td style="padding:32px;">
           <p style="margin:0 0 16px;color:#94a3b8;font-size:15px;">Hi <strong style="color:#e2e8f0;">${data.toName}</strong>,</p>
-          <p style="margin:0 0 24px;color:#94a3b8;font-size:15px;">A BYS account was automatically created for you when you purchased your ticket. Here are your login details:</p>
-          <table width="100%" cellpadding="0" cellspacing="0" style="background:#0f0f1a;border-radius:12px;border:1px solid #2a2a3a;margin-bottom:24px;">
-            <tr><td style="padding:14px 16px;border-bottom:1px solid #2a2a3a;color:#64748b;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Email</td>
-                <td style="padding:14px 16px;border-bottom:1px solid #2a2a3a;color:#e2e8f0;text-align:right;font-size:14px;">${data.toEmail}</td></tr>
-            <tr><td style="padding:14px 16px;color:#64748b;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Temporary Password</td>
-                <td style="padding:14px 16px;color:#f97316;text-align:right;font-size:16px;font-weight:900;font-family:monospace;letter-spacing:2px;">${data.tempPassword}</td></tr>
-          </table>
-          <p style="margin:0 0 24px;color:#64748b;font-size:13px;">⚠️ Please log in and change your password as soon as possible.</p>
+          <p style="margin:0 0 24px;color:#94a3b8;font-size:15px;">A BYS account was automatically created for you when you purchased your ticket. Click the button below to set your password and access your account:</p>
           <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:24px;">
             <tr><td align="center">
-              <a href="${data.dashboardUrl}" style="display:inline-block;background:linear-gradient(135deg,#f97316,#ea580c);color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:14px 32px;border-radius:10px;">Go to My Dashboard →</a>
+              <a href="${data.setupUrl}" style="display:inline-block;background:linear-gradient(135deg,#f97316,#ea580c);color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:16px 36px;border-radius:10px;">Set My Password →</a>
             </td></tr>
           </table>
+          <p style="margin:0 0 16px;color:#64748b;font-size:13px;text-align:center;">This link expires in 48 hours. If you did not make this purchase, you can safely ignore this email.</p>
+          <div style="background:#0f0f1a;border-radius:10px;border:1px solid #2a2a3a;padding:12px 16px;margin-bottom:24px;">
+            <p style="margin:0;color:#64748b;font-size:11px;word-break:break-all;">${data.setupUrl}</p>
+          </div>
           <p style="margin:0;color:#475569;font-size:13px;text-align:center;">Questions? <a href="mailto:support@bys.beegoo.app" style="color:#f97316;">support@bys.beegoo.app</a></p>
         </td></tr>
         <tr><td style="background:#0f0f1a;padding:16px 32px;text-align:center;border-top:1px solid #2a2a3a;">
@@ -195,9 +192,9 @@ export class EmailService {
       await this.transporter.sendMail({
         from: this.from,
         to: `${data.toName} <${data.toEmail}>`,
-        subject: '🎉 Welcome to BYS — Your account details',
+        subject: '🎉 Welcome to BYS — Set your password',
         html,
-        text: `Welcome to BYS!\n\nEmail: ${data.toEmail}\nTemporary Password: ${data.tempPassword}\n\nPlease log in and change your password.\n${data.dashboardUrl}`,
+        text: `Welcome to BYS!\n\nA BYS account was created for you. Set your password here:\n${data.setupUrl}\n\nThis link expires in 48 hours.`,
       });
       this.logger.log(`Guest welcome email sent to ${data.toEmail}`);
     } catch (e) {

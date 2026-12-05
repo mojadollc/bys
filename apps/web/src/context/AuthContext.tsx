@@ -7,7 +7,7 @@ interface AuthState {
   user: AuthUser | null;
   loading: boolean;
   login:        (email: string, password: string) => Promise<void>;
-  guestLogin:   (name: string, email: string) => Promise<void>;
+  guestLogin:   (name: string, email: string, phone?: string) => Promise<void>;
   upgradeGuest: (password: string) => Promise<void>;
   register:     (data: { email: string; name: string; password: string; referralCode?: string }) => Promise<{ verifyToken: string }>;
   logout:       () => Promise<void>;
@@ -39,8 +39,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [refreshUser]);
 
-  const guestLogin = useCallback(async (name: string, email: string) => {
-    const data = await authApi.guestLogin({ name, email });
+  const guestLogin = useCallback(async (name: string, email: string, phone?: string) => {
+    const data = await authApi.guestLogin({ name, email, phone });
     tokenStore.setTokens(data.accessToken, data.refreshToken);
     setUser(data.user);
   }, []);

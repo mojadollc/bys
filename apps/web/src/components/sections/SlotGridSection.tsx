@@ -1,12 +1,10 @@
 'use client';
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+
 import { RefreshCw, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useSlotGrid } from '@/hooks/useSlotGrid';
 import { SlotGrid } from './SlotGrid';
 import { ReservationPanel } from './ReservationPanel';
-import { GuestCheckoutModal } from '@/components/auth/GuestCheckoutModal';
 import type { RaffleMechanic } from '@bys/types';
 
 interface SlotGridSectionProps {
@@ -17,9 +15,7 @@ interface SlotGridSectionProps {
 
 export function SlotGridSection({ raffleId, ticketPrice, mechanics }: SlotGridSectionProps) {
   const { user } = useAuth();
-  const router   = useRouter();
   const isAuthenticated = !!user;
-  const [showGuestModal, setShowGuestModal] = useState(false);
 
   const {
     cells, loading, error,
@@ -29,23 +25,8 @@ export function SlotGridSection({ raffleId, ticketPrice, mechanics }: SlotGridSe
     toggleSlot, removeFromCart, clearCart, confirmAll, refresh,
   } = useSlotGrid(raffleId, isAuthenticated);
 
-  async function handleToggle(slotNumber: number) {
-    // Guests can freely add/remove slots — no login gate here
-    await toggleSlot(slotNumber);
-  }
-
-  function handleLoginPrompt() {
-    setShowGuestModal(true);
-  }
-
   return (
     <div className="space-y-6">
-      {showGuestModal && (
-        <GuestCheckoutModal
-          onClose={() => setShowGuestModal(false)}
-          onSuccess={() => { setShowGuestModal(false); refresh(); }}
-        />
-      )}
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-xl font-bold text-white">Choose Your Slots</h2>
@@ -73,7 +54,7 @@ export function SlotGridSection({ raffleId, ticketPrice, mechanics }: SlotGridSe
           <SlotGrid
             cells={cells}
             loading={loading}
-            onToggleSlot={handleToggle}
+            onToggleSlot={toggleSlot}
             onRefresh={refresh}
             cart={cart}
             ticketPrice={ticketPrice}
@@ -95,7 +76,7 @@ export function SlotGridSection({ raffleId, ticketPrice, mechanics }: SlotGridSe
             onRemove={removeFromCart}
             onClearCart={clearCart}
             isAuthenticated={isAuthenticated}
-            onLoginPrompt={handleLoginPrompt}
+            onLoginPrompt={() => {}}
           />
 
           {/* Draw Mechanics — below the cart */}

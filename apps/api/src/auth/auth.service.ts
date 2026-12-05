@@ -44,29 +44,34 @@ export class AuthService {
       if (!existing.isGuest) {
         throw new ConflictException('An account with this email already exists. Please sign in.');
       }
+      // Update phone if provided and not yet set
+      if (dto.phone && !existing.phone) {
+        await this.prisma.user.update({ where: { id: existing.id }, data: { phone: dto.phone } });
+      }
       const safeUser = await this.prisma.user.findUnique({ where: { id: existing.id }, select: { ...SAFE_USER, isGuest: true } });
       const tokens = await this.generateTokens(existing.id, existing.email, existing.role);
       return { user: safeUser, ...tokens, isNewGuest: false };
     }
 
-    // Generate a readable 10-char temp password: e.g. "Bx7#mK2!qP"
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!@#';
-    const tempPassword = Array.from({ length: 10 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
-    const passwordHash = await bcrypt.hash(tempPassword, 10);
+    const passwordHash = await bcrypt.hash(randomBytes(32).toString('hex'), 10);
 
     const user = await this.prisma.user.create({
-      data: { email: dto.email, name: dto.name, passwordHash, isGuest: true },
+      data: { email: dto.email, name: dto.name, phone: dto.phone ?? null, passwordHash, isGuest: true },
       select: { ...SAFE_USER, isGuest: true },
     });
 
     const tokens = await this.generateTokens(user.id, user.email, user.role);
 
-    // Send welcome email with temp password — fire and forget
+    // Send password-setup link (secure token, not plaintext password)
+    const setupToken = randomBytes(32).toString('hex');
+    await this.prisma.passwordReset.create({
+      data: { email: user.email, token: setupToken, expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000) },
+    });
     const webUrl = this.config.get<string>('WEB_URL', 'https://bys.beegoo.app');
     this.email.sendGuestWelcome({
       toEmail: user.email,
       toName: user.name,
-      tempPassword,
+      setupUrl: `${webUrl}/auth/reset-password?token=${setupToken}`,
       dashboardUrl: `${webUrl}/dashboard`,
     }).catch(() => {});
 
@@ -215,12 +220,13 @@ export class AuthService {
     if (!record || record.used || record.expiresAt < new Date()) throw new BadRequestException('Invalid or expired reset token');
 
     const passwordHash = await bcrypt.hash(dto.password, 12);
-    await this.prisma.user.update({ where: { email: record.email }, data: { passwordHash } });
+    // Also clear isGuest flag — guest setting their password becomes a full account
+    await this.prisma.user.update({ where: { email: record.email }, data: { passwordHash, isGuest: false } });
     await this.prisma.passwordReset.update({ where: { id: record.id }, data: { used: true } });
     await this.prisma.refreshToken.deleteMany({ where: { user: { email: record.email } } });
 
     const user = await this.prisma.user.findUnique({ where: { email: record.email }, select: { id: true } });
-    if (user) await this.createNotification(user.id, 'PASSWORD_CHANGED', 'Password Changed', 'Your password was reset successfully.');
+    if (user) await this.createNotification(user.id, 'PASSWORD_CHANGED', 'Password Set', 'Your password has been set. Welcome to BYS!');
     return { message: 'Password reset successfully' };
   }
 

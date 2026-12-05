@@ -4,6 +4,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 export class GuestLoginDto {
   @ApiProperty() @IsString() name!: string;
   @ApiProperty() @IsEmail()  email!: string;
+  @ApiPropertyOptional() @IsString() @IsOptional() phone?: string;
 }
 
 export class RegisterDto {

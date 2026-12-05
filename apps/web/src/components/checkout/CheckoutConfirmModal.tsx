@@ -1,15 +1,16 @@
 'use client';
 import { useState } from 'react';
-import { X, ShoppingCart, Mail, User, ChevronRight, Ticket, Lock } from 'lucide-react';
+import { X, ShoppingCart, Mail, User, Phone, ChevronRight, Ticket, Lock } from 'lucide-react';
 
 interface Props {
   slots: number[];
   totalCents: number;
   defaultName: string;
   defaultEmail: string;
+  defaultPhone?: string;
   raffleTitle?: string;
   isGuest?: boolean;
-  onConfirm: (name: string, email: string) => void;
+  onConfirm: (name: string, email: string, phone: string) => void;
   onClose: () => void;
   loading: boolean;
 }
@@ -19,23 +20,24 @@ function fmt(cents: number) {
 }
 
 export function CheckoutConfirmModal({
-  slots, totalCents, defaultName, defaultEmail,
+  slots, totalCents, defaultName, defaultEmail, defaultPhone = '',
   raffleTitle, isGuest, onConfirm, onClose, loading,
 }: Props) {
   const [name,  setName]  = useState(defaultName);
   const [email, setEmail] = useState(defaultEmail);
+  const [phone, setPhone] = useState(defaultPhone);
 
   const inp = 'w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3.5 text-slate-900 text-base placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500 transition-all';
 
-  // Guests always need to provide details at payment time
   const needsDetails = isGuest;
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const n = needsDetails ? name.trim() : defaultName;
+    const n  = needsDetails ? name.trim()  : defaultName;
     const em = needsDetails ? email.trim() : defaultEmail;
+    const ph = needsDetails ? phone.trim() : (defaultPhone ?? '');
     if (!n || !em) return;
-    onConfirm(n, em);
+    onConfirm(n, em, ph);
   }
 
   return (
@@ -56,7 +58,7 @@ export function CheckoutConfirmModal({
               <ShoppingCart className="w-4 h-4 text-white" />
             </div>
             <div>
-              <p className="text-slate-900 font-bold text-sm">Confirm & Pay</p>
+              <p className="text-slate-900 font-bold text-sm">Confirm &amp; Pay</p>
               {raffleTitle && <p className="text-slate-400 text-xs truncate max-w-[200px]">{raffleTitle}</p>}
             </div>
           </div>
@@ -83,13 +85,13 @@ export function CheckoutConfirmModal({
             </div>
           </div>
 
-          {/* Guest-only: collect name + email to create account */}
+          {/* Guest-only: collect name + email + phone */}
           {needsDetails && (
             <div className="space-y-3">
               <div>
                 <p className="text-slate-700 text-sm font-semibold">Your details</p>
                 <p className="text-slate-400 text-xs mt-0.5">
-                  We will be sending this ticket purchase details to your following email:
+                  We will send your ticket details and account access link to this email.
                 </p>
               </div>
               <div className="relative">
@@ -102,11 +104,16 @@ export function CheckoutConfirmModal({
                 <input required type="email" placeholder="Email address" value={email}
                   onChange={(e) => setEmail(e.target.value)} className={`${inp} pl-10`} />
               </div>
+              <div className="relative">
+                <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                <input type="tel" placeholder="Mobile number (optional)" value={phone}
+                  onChange={(e) => setPhone(e.target.value)} className={`${inp} pl-10`} />
+              </div>
               <div className="flex items-start gap-2.5 bg-brand-50 border border-brand-200 rounded-2xl px-4 py-3">
                 <Mail className="w-4 h-4 text-brand-500 flex-shrink-0 mt-0.5" />
                 <p className="text-slate-600 text-xs leading-relaxed">
-                  <span className="font-semibold text-slate-700">A BYS account will be created automatically</span> after payment.
-                  Your ticket details and a temporary password to log in will be sent to this email.
+                  <span className="font-semibold text-slate-700">A BYS account will be created automatically</span> after
+                  payment. Your ticket details and a secure link to set your password will be sent to this email.
                 </p>
               </div>
             </div>
@@ -126,7 +133,7 @@ export function CheckoutConfirmModal({
           >
             {loading
               ? <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              : <><ChevronRight className="w-5 h-5" /> Proceed to Payment — {fmt(totalCents)}</>}
+              : <><ChevronRight className="w-5 h-5" /> Proceed to Payment &mdash; {fmt(totalCents)}</>}
           </button>
         </form>
       </div>

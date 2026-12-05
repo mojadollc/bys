@@ -55,7 +55,10 @@ export function ReservationPanel({
   const isExpiring = secondsLeft > 0 && secondsLeft <= 60;
   const reservedSlotSet = new Set(reservations.map((r) => r.slotNumber));
   const confirmedInCart = cart.filter((s) => !reservedSlotSet.has(s));
-  const pendingInCart   = cart.filter((s) => reservedSlotSet.has(s));
+  // For unauthenticated guests, all cart slots are "pending" (no server reservations yet)
+  const pendingInCart = isAuthenticated
+    ? cart.filter((s) => reservedSlotSet.has(s))
+    : cart;
 
   const pendingSubtotal = ticketPrice * 100 * pendingInCart.length;
   const { discountCents, discountLabel } = calcDiscount(pendingInCart.length, pendingSubtotal);
@@ -65,17 +68,33 @@ export function ReservationPanel({
     : 0;
   const pendingTotal    = discountedSub + pendingFee;
 
-  async function handlePayAll(name?: string, email?: string) {
+  async function handlePayAll(name?: string, email?: string, phone?: string) {
     if (!pendingInCart.length) return;
     setError('');
     setPaying(true);
     setShowConfirm(false);
     try {
-      // Guest: create/login guest account with provided name+email
+      // Guest: create/login guest account with provided name+email+phone,
+      // then atomically reserve all cart slots before creating the order.
       if (!isAuthenticated && name && email) {
-        await guestLogin(name.trim(), email.trim());
+        await guestLogin(name.trim(), email.trim(), phone?.trim());
+        // reserveMany locks the locally-selected slots in Redis+DB now that we have a userId
+        const { failed } = await authApi.reserveMany(raffleId, pendingInCart);
+        if (failed.length === pendingInCart.length) {
+          throw new Error('All selected slots were taken while you were filling in your details. Please choose new slots.');
+        }
+        if (failed.length > 0) {
+          setError(`Slot${failed.length > 1 ? 's' : ''} #${failed.join(', #')} were taken. Proceeding with the remaining slots.`);
+        }
+        const failedSet = new Set(failed);
+        const availableSlots = pendingInCart.filter((s) => !failedSet.has(s));
+        const idempotencyKey = `${raffleId}-${availableSlots.slice().sort((a, b) => a - b).join('-')}`;
+        const result = await authApi.createOrder(raffleId, availableSlots, idempotencyKey);
+        if (result.paymentUrl) { window.location.href = result.paymentUrl; return; }
+        setPaidSlots(result.orders.map((o: { slotNumber: number }) => o.slotNumber));
+        await onConfirmAll();
+        return;
       } else if (name && email && user && (name !== user.name || email !== user.email)) {
-        // Authenticated: silently update profile if details changed
         await authApi.updateProfile({ name, email }).catch(() => {});
       }
       const idempotencyKey = `${raffleId}-${pendingInCart.slice().sort((a, b) => a - b).join('-')}`;
@@ -240,7 +259,15 @@ export function ReservationPanel({
         </div>
       </div>
 
-      {pendingInCart.length > activeReservations.length && (
+      {/* Guest hint */}
+      {!isAuthenticated && cart.length > 0 && (
+        <div className="flex items-start gap-2 p-2.5 rounded-lg bg-brand-50 border border-brand-200 text-brand-700 text-xs">
+          <Info className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
+          No account needed — enter your details at checkout and we’ll create one for you automatically.
+        </div>
+      )}
+
+      {isAuthenticated && pendingInCart.length > activeReservations.length && (
         <div className="flex items-start gap-2 p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 text-xs">
           <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
           Some slots are still being reserved. Please wait a moment.
@@ -256,7 +283,7 @@ export function ReservationPanel({
       <Button
         onClick={() => setShowConfirm(true)}
         loading={paying}
-        disabled={!pendingInCart.length || (secondsLeft === 0 && activeReservations.length > 0)}
+        disabled={!pendingInCart.length || (isAuthenticated && secondsLeft === 0 && activeReservations.length > 0)}
         className="w-full py-3"
       >
         <ShoppingCart className="w-4 h-4" />
@@ -277,6 +304,7 @@ export function ReservationPanel({
           totalCents={pendingTotal}
           defaultName={user?.name ?? ''}
           defaultEmail={user?.email ?? ''}
+          defaultPhone={user?.phone ?? ''}
           raffleTitle={raffleTitle}
           isGuest={!isAuthenticated || !!user?.isGuest}
           onConfirm={handlePayAll}

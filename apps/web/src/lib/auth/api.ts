@@ -35,7 +35,7 @@ export const authApi = {
   register: (data: { email: string; name: string; password: string; referralCode?: string }) =>
     authFetch<{ user: AuthUser; accessToken: string; refreshToken: string; verifyToken: string }>('/auth/register', { method: 'POST', body: JSON.stringify(data) }),
 
-  guestLogin: (data: { name: string; email: string }) =>
+  guestLogin: (data: { name: string; email: string; phone?: string }) =>
     authFetch<{ user: AuthUser & { isGuest: boolean }; accessToken: string; refreshToken: string; isNewGuest: boolean }>('/auth/guest', { method: 'POST', body: JSON.stringify(data) }),
 
   upgradeGuest: (password: string) =>
@@ -109,6 +109,11 @@ export const authApi = {
   reserveSlot: (raffleId: string, slotNumber: number) =>
     authFetchWithToken<{ reservation: SlotReservation; expiresAt: string }>('/slots/reserve', {
       method: 'POST', body: JSON.stringify({ raffleId, slotNumber }),
+    }),
+
+  reserveMany: (raffleId: string, slotNumbers: number[]) =>
+    authFetchWithToken<{ reserved: number[]; failed: number[] }>('/slots/reserve-many', {
+      method: 'POST', body: JSON.stringify({ raffleId, slotNumbers }),
     }),
 
   confirmSlot: (raffleId: string, slotNumber: number) =>
@@ -394,13 +399,15 @@ export interface LiveDrawState {
   raffle?: { soldTickets: number; maxTickets?: number };
   scrambleStartedAt: string | null;
   scrambleDurationSec: number | null;
+  scrambleActive: boolean;
   picks: Array<{
     prizeIndex: number;
     prizeLabel: string;
     isRevealed: boolean;
-    ticketNumber: number | null;  // now visible before reveal (for wheel animation)
+    ticketNumber: number | null;
     winnerName: string | null;    // still null until admin reveals
     revealedAt: string | null;
+    wheelPhase: 'spinning' | 'stopped' | 'revealed';
   }>;
 }
 

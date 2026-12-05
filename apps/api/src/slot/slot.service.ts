@@ -7,7 +7,7 @@ import { PrismaService } from '../common/prisma.service';
 import { RedisService } from '../common/redis.service';
 import { ReserveSlotDto, ReleaseSlotDto, ConfirmSlotDto } from './slot.dto';
 
-export const RESERVATION_TTL_SECONDS = 300; // 5 minutes
+export const RESERVATION_TTL_SECONDS = 600; // 10 minutes
 
 export interface SlotCell {
   slotNumber: number;
@@ -200,6 +200,42 @@ export class SlotService {
     });
 
     return { message: 'Slot released' };
+  }
+
+  // ── Reserve many (batch — used after guest login) ──────────────────────────
+
+  async reserveMany(
+    raffleId: string,
+    slotNumbers: number[],
+    userId: string,
+  ): Promise<{ reserved: number[]; failed: number[] }> {
+    const raffle = await this.prisma.raffle.findUnique({
+      where: { id: raffleId },
+      select: { status: true, maxTickets: true },
+    });
+    if (!raffle) throw new NotFoundException('Raffle not found');
+    if (raffle.status !== 'ACTIVE') throw new BadRequestException('Raffle is not active');
+
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { name: true } });
+    const buyerInitial = (user?.name ?? 'U').charAt(0).toUpperCase();
+    const expiresAt = new Date(Date.now() + RESERVATION_TTL_SECONDS * 1000);
+    const reserved: number[] = [];
+    const failed: number[] = [];
+
+    for (const slotNumber of slotNumbers) {
+      if (slotNumber < 1 || slotNumber > raffle.maxTickets) { failed.push(slotNumber); continue; }
+      const result = await this.redis.claimSlot(raffleId, slotNumber, userId, RESERVATION_TTL_SECONDS);
+      if (result === 0) { failed.push(slotNumber); continue; }
+
+      await this.prisma.slotReservation.upsert({
+        where: { raffleId_slotNumber: { raffleId, slotNumber } },
+        create: { raffleId, slotNumber, userId, state: 'RESERVED', buyerInitial, expiresAt },
+        update: { userId, state: 'RESERVED', buyerInitial, expiresAt, releasedAt: null },
+      });
+      await this.redis.publishGridUpdate(raffleId, { event: 'RESERVED', slotNumber, buyerInitial });
+      reserved.push(slotNumber);
+    }
+    return { reserved, failed };
   }
 
   // ── Get my reservation ──────────────────────────────────────────────────────

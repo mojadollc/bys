@@ -1,8 +1,15 @@
 import { Controller, Get, Post, Delete, Body, Param, UseGuards, Query } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
+import { IsArray, IsInt, IsUUID, Min } from 'class-validator';
+import { ApiProperty } from '@nestjs/swagger';
 import { SlotService } from './slot.service';
 import { ReserveSlotDto, ReleaseSlotDto, ConfirmSlotDto } from './slot.dto';
 import { JwtAuthGuard, OptionalJwtAuthGuard, CurrentUser } from '../auth/jwt-auth.guard';
+
+class ReserveManyDto {
+  @ApiProperty() @IsUUID()  raffleId!: string;
+  @ApiProperty({ type: [Number] }) @IsArray() @IsInt({ each: true }) @Min(1, { each: true }) slotNumbers!: number[];
+}
 
 @ApiTags('slots')
 @Controller('slots')
@@ -26,6 +33,14 @@ export class SlotController {
   @ApiBearerAuth()
   reserve(@Body() dto: ReserveSlotDto, @CurrentUser() user: { id: string }) {
     return this.slotService.reserve(dto, user.id);
+  }
+
+  /** Reserve multiple slots at once — used after guest login to lock cart atomically */
+  @Post('reserve-many')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  reserveMany(@Body() dto: ReserveManyDto, @CurrentUser() user: { id: string }) {
+    return this.slotService.reserveMany(dto.raffleId, dto.slotNumbers, user.id);
   }
 
   /** Confirm (simulate checkout) — requires auth + ownership */

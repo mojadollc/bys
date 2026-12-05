@@ -4,7 +4,7 @@ import { authApi } from '@/lib/auth/api';
 import type { DiscountRule } from '@/lib/auth/api';
 import type { SlotCell, SlotReservation } from '@bys/types';
 
-export const RESERVATION_TTL_MS = 300_000;
+export const RESERVATION_TTL_MS = 600_000;
 const POLL_INTERVAL_MS = 4_000;
 
 export interface SlotGridState {

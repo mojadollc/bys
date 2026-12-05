@@ -125,22 +125,49 @@ export default async function HomePage() {
 
             {/* Price + countdown */}
             <div className="flex flex-wrap items-center gap-4 mb-8">
-              {/* Per Slot card — always visible, with Santa hat + xmas lights */}
-              <div className="relative rounded-2xl px-5 py-3 border overflow-visible"
+              {/* Per Slot card — always visible, with Santa hat + xmas lights on all 4 sides */}
+              <div className="relative rounded-2xl px-5 py-4 border overflow-visible"
                 style={{ background: 'rgba(255,190,11,0.08)', borderColor: 'rgba(255,190,11,0.3)' }}>
 
-                {/* Santa hat — top-left corner */}
-                <div className="absolute -top-4 -left-2 text-xl select-none" style={{ lineHeight: 1 }}>🎅</div>
+                {/* Santa hat — top-left, hat only */}
+                <img
+                  src="https://img.icons8.com/?size=100&id=kEqfK1wJS3Be&format=png&color=000000"
+                  alt="santa hat"
+                  width={36}
+                  height={36}
+                  className="absolute -top-5 -left-3 select-none pointer-events-none"
+                  style={{ transform: 'rotate(-15deg)' }}
+                />
 
-                {/* Christmas lights string across top */}
-                <div className="absolute -top-2 left-4 right-2 flex items-end justify-between pointer-events-none" style={{ height: '12px' }}>
-                  {/* wire */}
-                  <div className="absolute top-1 left-0 right-0 h-px" style={{ background: 'rgba(255,255,255,0.25)' }} />
-                  {(['#FF006E','#FFBE0B','#3A86FF','#FB5607','#8338EC','#FF006E','#FFBE0B']).map((c, i) => (
-                    <span key={i} className="xmas-hero-bulb relative z-10" style={{
-                      '--bulb-color': c,
-                      animationDelay: `${i * 0.18}s`,
-                    } as React.CSSProperties} />
+                {/* TOP lights */}
+                <div className="absolute top-0 left-3 right-3 flex items-center justify-between pointer-events-none" style={{ height: '0px', transform: 'translateY(-6px)' }}>
+                  <div className="absolute left-0 right-0 top-1/2 h-px" style={{ background: 'rgba(255,255,255,0.2)' }} />
+                  {(['#FF006E','#FFBE0B','#3A86FF','#FB5607','#8338EC','#FF006E','#FFBE0B','#3A86FF']).map((c, i) => (
+                    <span key={i} className="xmas-hero-bulb relative z-10 flex-shrink-0" style={{ '--bulb-color': c, animationDelay: `${i * 0.17}s` } as React.CSSProperties} />
+                  ))}
+                </div>
+
+                {/* BOTTOM lights */}
+                <div className="absolute bottom-0 left-3 right-3 flex items-center justify-between pointer-events-none" style={{ height: '0px', transform: 'translateY(6px)' }}>
+                  <div className="absolute left-0 right-0 top-1/2 h-px" style={{ background: 'rgba(255,255,255,0.2)' }} />
+                  {(['#8338EC','#FB5607','#3A86FF','#FFBE0B','#FF006E','#8338EC','#FB5607','#3A86FF']).map((c, i) => (
+                    <span key={i} className="xmas-hero-bulb relative z-10 flex-shrink-0" style={{ '--bulb-color': c, animationDelay: `${i * 0.17 + 0.5}s` } as React.CSSProperties} />
+                  ))}
+                </div>
+
+                {/* LEFT lights */}
+                <div className="absolute left-0 top-3 bottom-3 flex flex-col items-center justify-between pointer-events-none" style={{ width: '0px', transform: 'translateX(-6px)' }}>
+                  <div className="absolute top-0 bottom-0 left-1/2 w-px" style={{ background: 'rgba(255,255,255,0.2)' }} />
+                  {(['#FFBE0B','#FF006E','#8338EC','#FB5607']).map((c, i) => (
+                    <span key={i} className="xmas-hero-bulb relative z-10 flex-shrink-0" style={{ '--bulb-color': c, animationDelay: `${i * 0.25 + 0.1}s` } as React.CSSProperties} />
+                  ))}
+                </div>
+
+                {/* RIGHT lights */}
+                <div className="absolute right-0 top-3 bottom-3 flex flex-col items-center justify-between pointer-events-none" style={{ width: '0px', transform: 'translateX(6px)' }}>
+                  <div className="absolute top-0 bottom-0 left-1/2 w-px" style={{ background: 'rgba(255,255,255,0.2)' }} />
+                  {(['#3A86FF','#FFBE0B','#FF006E','#8338EC']).map((c, i) => (
+                    <span key={i} className="xmas-hero-bulb relative z-10 flex-shrink-0" style={{ '--bulb-color': c, animationDelay: `${i * 0.25 + 0.3}s` } as React.CSSProperties} />
                   ))}
                 </div>
 

@@ -250,16 +250,23 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* ── HOW IT WORKS ─────────────────────────────────────────────────── */}
-      <section className="relative border-y py-8 md:py-10 overflow-hidden" style={{ background: '#1e293b', borderColor: '#334155' }}>
-        {/* Background grid */}
-        <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'linear-gradient(#f97316 1px, transparent 1px), linear-gradient(90deg, #f97316 1px, transparent 1px)', backgroundSize: '60px 60px' }} />
+      {/* ── HOW IT WORKS ───────────────────────────────────────────────────── */}
+      <section className="relative py-10 md:py-14 overflow-hidden" style={{ background: 'linear-gradient(135deg, #c2570a 0%, #ea6c0a 30%, #f97316 60%, #fb923c 100%)' }}>
+        {/* Radial light burst from center */}
+        <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse 80% 60% at 50% 50%, rgba(255,255,255,0.12) 0%, transparent 70%)' }} />
+        {/* Subtle dot grid overlay */}
+        <div className="absolute inset-0 opacity-[0.07] pointer-events-none" style={{ backgroundImage: 'radial-gradient(circle, #fff 1px, transparent 1px)', backgroundSize: '28px 28px' }} />
+        {/* Top + bottom edge fade to blend with adjacent sections */}
+        <div className="absolute top-0 left-0 right-0 h-8 pointer-events-none" style={{ background: 'linear-gradient(to bottom, rgba(15,23,42,0.5), transparent)' }} />
+        <div className="absolute bottom-0 left-0 right-0 h-8 pointer-events-none" style={{ background: 'linear-gradient(to top, rgba(15,23,42,0.5), transparent)' }} />
 
         <div className="relative container-bys">
-          <div className="text-center mb-6 md:mb-8">
-            <p className="text-brand-500 text-xs font-bold uppercase tracking-[0.2em] mb-2 md:mb-3">Simple Process</p>
-            <h2 className="text-2xl md:text-4xl font-black text-white">How It Works</h2>
-            <p className="text-slate-400 mt-2 md:mt-3 max-w-md mx-auto text-sm md:text-base">Four steps from slot purchase to driving your dream car home.</p>
+          <div className="text-center mb-8 md:mb-10">
+            <span className="inline-block bg-white/20 backdrop-blur-sm text-white text-xs font-black uppercase tracking-[0.25em] px-4 py-1.5 rounded-full mb-3 border border-white/30">
+              Simple Process
+            </span>
+            <h2 className="text-3xl md:text-5xl font-black text-white drop-shadow-lg">How It Works</h2>
+            <p className="text-orange-100 mt-2 md:mt-3 max-w-md mx-auto text-sm md:text-base">Four steps from slot purchase to driving your dream car home.</p>
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-5">
@@ -267,19 +274,37 @@ export default async function HomePage() {
               { n: '01', title: 'Choose a Raffle',     desc: 'Browse active raffles and pick the prize vehicle you want to win.',        icon: '🎯' },
               { n: '02', title: 'Pick Your Slot',      desc: 'Select an available slot number from the grid — yours instantly.',          icon: '🎟️' },
               { n: '03', title: 'Watch the Live Draw', desc: 'Draw day is streamed live on Facebook & YouTube. Every slot is entered.',   icon: '📺' },
-              { n: '04', title: 'Collect Your Prize',  desc: 'Win and we arrange full delivery of your vehicle to your door, anywhere in the Philippines.',     icon: '🏆' },
-            ].map(({ n, title, desc, icon }) => (
-              <div key={n} className="relative rounded-2xl p-4 md:p-6 hover:border-brand-500/30 transition-all group" style={{ background: '#0f172a', border: '1px solid #334155' }}>
-                <div className="absolute top-3 right-3 md:top-4 md:right-4 font-black text-3xl md:text-5xl leading-none select-none transition-colors" style={{ color: '#1e293b' }}>{n}</div>
-                <div className="text-2xl md:text-4xl mb-2 md:mb-4">{icon}</div>
-                <h3 className="text-white font-bold mb-1 text-sm md:text-lg">{title}</h3>
-                <p className="text-slate-400 text-xs md:text-sm leading-relaxed">{desc}</p>
+              { n: '04', title: 'Collect Your Prize',  desc: 'Win and we arrange full delivery of your vehicle to your door, anywhere in the Philippines.', icon: '🏆' },
+            ].map(({ n, title, desc, icon }, idx) => (
+              <div key={n} className="relative group">
+                {/* Connector arrow between cards — desktop only */}
+                {idx < 3 && (
+                  <div className="hidden md:flex absolute top-1/2 -right-3 -translate-y-1/2 z-10 items-center justify-center w-6 h-6 rounded-full bg-white/30 border border-white/50 shadow-md">
+                    <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                      <path d="M2 5h6M6 2l3 3-3 3" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </div>
+                )}
+                <div className="relative rounded-2xl p-4 md:p-6 h-full flex flex-col gap-2 md:gap-3 transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-2xl"
+                  style={{ background: 'rgba(255,255,255,0.15)', border: '1px solid rgba(255,255,255,0.3)', backdropFilter: 'blur(8px)' }}>
+                  {/* Step number watermark */}
+                  <div className="absolute top-3 right-3 md:top-4 md:right-4 font-black text-3xl md:text-5xl leading-none select-none" style={{ color: 'rgba(255,255,255,0.15)' }}>{n}</div>
+                  {/* Icon */}
+                  <div className="text-3xl md:text-4xl">{icon}</div>
+                  {/* Title */}
+                  <h3 className="text-white font-black text-sm md:text-lg leading-tight">{title}</h3>
+                  {/* Desc */}
+                  <p className="text-orange-100 text-xs md:text-sm leading-relaxed flex-1">{desc}</p>
+                  {/* Bottom accent line */}
+                  <div className="h-0.5 rounded-full mt-1" style={{ background: 'rgba(255,255,255,0.35)' }} />
+                </div>
               </div>
             ))}
           </div>
 
-          <div className="text-center mt-6">
-            <Link href="/trust" className="inline-flex items-center gap-2 text-brand-400 hover:text-brand-300 text-sm font-semibold transition-colors">
+          <div className="text-center mt-7">
+            <Link href="/trust"
+              className="inline-flex items-center gap-2 bg-white/20 hover:bg-white/30 border border-white/40 text-white font-semibold text-sm px-5 py-2.5 rounded-full transition-all backdrop-blur-sm">
               <Play className="w-4 h-4" /> Learn more about our draw process
             </Link>
           </div>

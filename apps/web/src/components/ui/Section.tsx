@@ -36,8 +36,8 @@ export function SectionHeader({
       {eyebrow && (
         <p className="text-brand-500 font-semibold text-sm uppercase tracking-widest mb-3">{eyebrow}</p>
       )}
-      <h2 className={cn('text-3xl md:text-4xl font-bold mb-4', dark ? 'text-white' : 'text-slate-900')}>{title}</h2>
-      {subtitle && <p className={cn('text-lg leading-relaxed max-w-2xl', dark ? 'text-slate-300' : 'text-slate-600')}>{subtitle}</p>}
+      <h2 className="text-3xl md:text-4xl font-bold mb-4 text-white">{title}</h2>
+      {subtitle && <p className={cn('text-lg leading-relaxed max-w-2xl', dark ? 'text-slate-300' : 'text-white/60')}>{subtitle}</p>}
     </div>
   );
 }

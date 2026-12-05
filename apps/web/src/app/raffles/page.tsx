@@ -25,7 +25,7 @@ export default async function RafflesPage() {
           <h1 className="text-3xl md:text-5xl font-black text-white mb-2 md:mb-3">
             Join. Win. <span className="gradient-text">Drive.</span>
           </h1>
-          <p className="text-dark-100 text-sm md:text-lg max-w-xl">
+          <p className="text-white/70 text-sm md:text-lg max-w-xl">
             All active raffles are independently audited. Every draw is live-streamed.
           </p>
           {active.length > 0 && (
@@ -48,7 +48,7 @@ export default async function RafflesPage() {
           <>
             {active.length > 0 && (
               <div className="mb-6">
-                <h2 className="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+                <h2 className="text-base font-bold text-white mb-4 flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                   Active Raffles
                 </h2>

@@ -6,27 +6,43 @@ import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import {
   LayoutDashboard, LogOut, User, ChevronDown,
-  Home, Tv2, Megaphone, CalendarDays, ShieldCheck, Settings, Menu, X,
+  Home, Tv2, Megaphone, CalendarDays, ShieldCheck, Settings, Menu, X, Trophy,
 } from 'lucide-react';
 import { TicketIcon } from '@/components/ui/TicketIcon';
 import { useAuth } from '@/context/AuthContext';
 
-const NAV_LINKS = [
+const BASE_NAV_LINKS = [
   { href: '/',          label: 'Home',        icon: Home },
   { href: '/raffles',   label: 'Raffles',     icon: TicketIcon },
   { href: '/arena',     label: 'Live Arena',  icon: Tv2 },
+  { href: '/winners',   label: 'Winners',     icon: Trophy },
   { href: '/campaigns', label: 'Campaigns',   icon: Megaphone },
   { href: '/events',    label: 'Events',      icon: CalendarDays },
   { href: '/trust',     label: 'Trust',       icon: ShieldCheck },
 ];
 
+const BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
+
 export function Navbar() {
-  const [scrolled,   setScrolled]   = useState(false);
-  const [userMenu,   setUserMenu]   = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [scrolled,      setScrolled]      = useState(false);
+  const [userMenu,      setUserMenu]      = useState(false);
+  const [mobileOpen,    setMobileOpen]    = useState(false);
+  const [hasWinners,    setHasWinners]    = useState(false);
   const pathname = usePathname();
   const { user, logout } = useAuth();
   const menuRef = useRef<HTMLDivElement>(null);
+
+  // Show Winners link only when published stories exist
+  useEffect(() => {
+    fetch(`${BASE}/admin/winner-stories/public`)
+      .then((r) => r.json())
+      .then((d) => setHasWinners(Array.isArray(d) && d.length > 0))
+      .catch(() => {});
+  }, []);
+
+  const NAV_LINKS = hasWinners
+    ? BASE_NAV_LINKS
+    : BASE_NAV_LINKS.filter((l) => l.href !== '/winners');
 
   useEffect(() => {
     const handler = () => setScrolled(window.scrollY > 20);

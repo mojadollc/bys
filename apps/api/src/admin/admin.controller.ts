@@ -315,6 +315,9 @@ export class AdminController {
   @Get('referral-links') @RequirePermission('users') listReferralLinks() { return this.referralLinks.listAll(); }
 
   // ── Winner Stories ────────────────────────────────────────────────────────────
+  @Get('winner-stories/public')
+  listWinnerStoriesPublic() { return this.winnerStories.findAll(true); }
+
   @Get('winner-stories') @RequirePermission('winner_stories') listWinnerStories() { return this.winnerStories.findAll(); }
   @Post('winner-stories') @RequirePermission('winner_stories') createWinnerStory(@Body() dto: CreateWinnerStoryDto, @CurrentUser() u: { id: string }, @Req() req: Request) {
     return this.winnerStories.create(dto, auditCtx(u, req));

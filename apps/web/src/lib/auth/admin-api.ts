@@ -134,6 +134,7 @@ export const adminApi = {
   createWinnerStory:  (data: Partial<WinnerStory>) => adminFetch<WinnerStory>('/admin/winner-stories', { method: 'POST', body: JSON.stringify(data) }),
   updateWinnerStory:  (id: string, data: Partial<WinnerStory>) => adminFetch<WinnerStory>(`/admin/winner-stories/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   deleteWinnerStory:  (id: string) => adminFetch(`/admin/winner-stories/${id}`, { method: 'DELETE' }),
+  publishWinnerStory: (data: Partial<WinnerStory>) => adminFetch<WinnerStory>('/admin/winner-stories', { method: 'POST', body: JSON.stringify({ ...data, isPublished: true }) }),
 
   // ── Events ───────────────────────────────────────────────────────────────────────────────
   listAdminEvents:  () => adminFetch<SiteEvent[]>('/admin/events'),

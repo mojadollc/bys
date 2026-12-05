@@ -5,6 +5,7 @@ import {
   Trophy, Loader2, AlertTriangle, Plus, X, Trash2,
   FlaskConical, ExternalLink, Eye, Volume2, VolumeX,
   ChevronDown, ChevronUp, Beaker, Clock, Ticket,
+  RotateCcw, RefreshCw, Download, MonitorPlay, Megaphone,
 } from 'lucide-react';
 import Link from 'next/link';
 import {
@@ -12,11 +13,109 @@ import {
   type AdminDrawEvent, type AdminDrawSnapshot,
   type AdminWitness, type AdminWinnerClaim,
 } from '@/lib/auth/admin-api';
-import { isSoundEnabled, setSoundEnabled } from '@/hooks/useSoundEngine';
+import { isSoundEnabled, setSoundEnabled, useSoundEngine } from '@/hooks/useSoundEngine';
+
+// ── Publish Winner Story Button ───────────────────────────────────────────────
+function PublishWinnerStoryButton({
+  event, prizes, picks,
+}: {
+  event: AdminDrawEvent;
+  prizes: Array<{ label: string }>;
+  picks: Array<{ prizeIndex: number; winnerName?: string | null; ticketNumber?: number | null }>;
+}) {
+  const [busy, setBusy]       = useState(false);
+  const [done, setDone]       = useState(false);
+  const [err, setErr]         = useState('');
+  const [showForm, setShowForm] = useState(false);
+  const grandPick = picks[picks.length - 1];
+  const [form, setForm] = useState({
+    winnerName: grandPick?.winnerName ?? '',
+    carName: event.raffle?.title ?? '',
+    raffleTitle: event.raffle?.title ?? '',
+    quote: '',
+    imageUrl: '',
+    drawnAt: new Date().toISOString().slice(0, 10),
+  });
+
+  async function handlePublish(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true); setErr('');
+    try {
+      await adminApi.publishWinnerStory(form);
+      setDone(true);
+      setShowForm(false);
+    } catch (ex: unknown) {
+      setErr(ex instanceof Error ? ex.message : 'Failed to publish');
+    } finally { setBusy(false); }
+  }
+
+  if (done) {
+    return (
+      <div className="flex items-center gap-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 px-4 py-3 text-emerald-400 text-sm font-semibold">
+        <CheckCircle2 className="w-4 h-4" /> Winner story published! Visible on /winners
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      {!showForm ? (
+        <button
+          onClick={() => setShowForm(true)}
+          className={`w-full flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-sm transition-all touch-manipulation ${btnAmber}`}
+        >
+          <Megaphone className="w-4 h-4" /> 📢 Publish Winner Story to Website
+        </button>
+      ) : (
+        <form onSubmit={handlePublish} className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 space-y-3">
+          <p className="text-amber-400 text-xs font-bold uppercase tracking-widest">Publish Winner Story</p>
+          {err && <p className="text-red-400 text-xs">{err}</p>}
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="block text-gray-400 text-xs mb-1">Winner Name *</label>
+              <input required value={form.winnerName} onChange={(e) => setForm((f) => ({ ...f, winnerName: e.target.value }))}
+                className={inp} placeholder="Juan dela Cruz" />
+            </div>
+            <div>
+              <label className="block text-gray-400 text-xs mb-1">Prize / Car Won *</label>
+              <input required value={form.carName} onChange={(e) => setForm((f) => ({ ...f, carName: e.target.value }))}
+                className={inp} placeholder="2025 Honda Civic RS" />
+            </div>
+            <div className="col-span-2">
+              <label className="block text-gray-400 text-xs mb-1">Winner Quote *</label>
+              <input required value={form.quote} onChange={(e) => setForm((f) => ({ ...f, quote: e.target.value }))}
+                className={inp} placeholder="I never thought I'd win! BYS made my dream come true." />
+            </div>
+            <div>
+              <label className="block text-gray-400 text-xs mb-1">Photo URL (optional)</label>
+              <input value={form.imageUrl} onChange={(e) => setForm((f) => ({ ...f, imageUrl: e.target.value }))}
+                className={inp} placeholder="https://…" />
+            </div>
+            <div>
+              <label className="block text-gray-400 text-xs mb-1">Draw Date *</label>
+              <input required type="date" value={form.drawnAt} onChange={(e) => setForm((f) => ({ ...f, drawnAt: e.target.value }))}
+                className={inp} />
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setShowForm(false)}
+              className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-gray-400 bg-gray-700 hover:bg-gray-600 transition-colors">
+              Cancel
+            </button>
+            <button type="submit" disabled={busy}
+              className={`flex-1 ${btnAmber} disabled:opacity-50`}>
+              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Megaphone className="w-4 h-4" />}
+              Publish Now
+            </button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}
 
 type Section = 'events' | 'claims';
 
-// ── Shared tokens ─────────────────────────────────────────────────────────────
 const inp = 'w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-white text-sm placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition';
 const btnPrimary = 'flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 active:scale-[0.97] text-white font-semibold py-3 px-5 rounded-xl transition-all disabled:opacity-40 text-sm touch-manipulation shadow-lg shadow-indigo-600/20';
 const btnDanger  = 'flex items-center justify-center gap-2 bg-red-600 hover:bg-red-500 active:scale-[0.97] text-white font-semibold py-3 px-5 rounded-xl transition-all disabled:opacity-40 text-sm touch-manipulation';
@@ -24,7 +123,6 @@ const btnSuccess = 'flex items-center justify-center gap-2 bg-emerald-600 hover:
 const btnAmber   = 'flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-400 active:scale-[0.97] text-black font-bold py-3 px-5 rounded-xl transition-all disabled:opacity-40 text-sm touch-manipulation shadow-lg shadow-amber-500/20';
 const sectionLabel = 'text-[11px] font-bold text-gray-500 uppercase tracking-widest mb-2';
 
-// ── Status badge ──────────────────────────────────────────────────────────────
 const STATUS_STYLES: Record<string, string> = {
   SCHEDULED: 'bg-blue-500/15 text-blue-300 border-blue-500/30',
   LIVE:      'bg-red-500/15 text-red-300 border-red-500/30',
@@ -33,39 +131,23 @@ const STATUS_STYLES: Record<string, string> = {
 };
 
 function StatusBadge({ status }: { status: string }) {
-  const dot = status === 'LIVE';
   return (
     <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${STATUS_STYLES[status] ?? 'bg-gray-500/15 text-gray-400 border-gray-500/30'}`}>
-      {dot && <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse" />}
+      {status === 'LIVE' && <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse" />}
       {status}
     </span>
   );
 }
 
-// ── Gate status row ───────────────────────────────────────────────────────────
-function GateRow({ ok, label }: { ok: boolean; label: string }) {
-  return (
-    <div className={`flex items-center gap-2.5 text-sm ${ok ? 'text-emerald-400' : 'text-gray-500'}`}>
-      {ok
-        ? <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-emerald-400" />
-        : <div className="w-4 h-4 rounded-full border-2 border-gray-600 flex-shrink-0" />}
-      <span className={ok ? '' : 'line-through opacity-50'}>{label}</span>
-    </div>
-  );
-}
-
-// ── Transparency log (compact) ────────────────────────────────────────────────
 function ActivityLog({ eventId }: { eventId: string }) {
   const [entries, setEntries] = useState<Array<{ seq: number; at: string; type: string; label: string; detail: string; proof: string | null }>>([]);
   const prevLen = useRef(0);
   const bottomRef = useRef<HTMLDivElement>(null);
-
   const ICONS: Record<string, string> = {
     EVENT_CREATED: '📋', SNAPSHOT_TAKEN: '📸', WITNESS_ADDED: '👤',
     WITNESS_APPROVED: '✅', LEGAL_AUTH_RECORDED: '🛡️', DRAW_STARTED: '🔴',
     TICKET_PICKED: '🎯', WINNER_REVEALED: '👁️', DRAW_COMPLETED: '🏁',
   };
-
   const poll = useCallback(async () => {
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api'}/arena/events/${eventId}/activity-log`);
@@ -78,9 +160,7 @@ function ActivityLog({ eventId }: { eventId: string }) {
       }
     } catch { /* silent */ }
   }, [eventId]);
-
   useEffect(() => { poll(); const id = setInterval(poll, 3000); return () => clearInterval(id); }, [poll]);
-
   return (
     <div className="rounded-xl border border-gray-700 overflow-hidden">
       <div className="flex items-center gap-2 px-4 py-2.5 bg-gray-800/60 border-b border-gray-700">
@@ -111,17 +191,21 @@ function ActivityLog({ eventId }: { eventId: string }) {
 }
 
 // ── Live draw controls ────────────────────────────────────────────────────────
+
 function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefresh: () => void }) {
   const [busy, setBusy]               = useState('');
   const [err, setErr]                 = useState('');
   const [scrambleSec, setScrambleSec] = useState(30);
   const [now, setNow]                 = useState(Date.now());
+  const [replayKey, setReplayKey]     = useState(0);
+  const revealFiredRef                = useRef<Set<number>>(new Set());
+  const { playTicketReveal }          = useSoundEngine();
 
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(id); }, []);
 
   const ev = event as unknown as {
     raffle?: { prizes?: Array<{ label: string }> };
-    liveDrawPicks?: Array<{ prizeIndex: number; isRevealed: boolean; ticketNumber?: number | null; revealedAt?: string }>;
+    liveDrawPicks?: Array<{ prizeIndex: number; isRevealed: boolean; ticketNumber?: number | null; winnerName?: string | null; revealedAt?: string }>;
     scrambleStartedAt?: string;
     scrambleDurationSec?: number;
   };
@@ -135,6 +219,7 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
     ? (now - new Date(scrambleStartedAt).getTime()) / 1000 < scrambleDurationSec : false;
   const scrambleRemaining = scrambleStartedAt && scrambleDurationSec
     ? Math.max(0, scrambleDurationSec - (now - new Date(scrambleStartedAt).getTime()) / 1000) : 0;
+
   const pendingRevealPick = picks.find((p) => !p.isRevealed);
   const activePickIdx = (() => {
     if (pendingRevealPick) return -1;
@@ -155,15 +240,16 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
     && !picks.find((p) => p.prizeIndex === activePickIdx)
     && new Date(scrambleStartedAt).getTime() > lastRevealedAt;
 
+  // Wheel is fully stopped when: pick exists, scramble done, not yet revealed
+  const wheelStopped = !!(pendingRevealPick && !scrambleActive);
+
   const autoPickFiredRef = useRef<string>('');
   useEffect(() => {
     if (scrambleWasStarted && !scrambleActive && activePickIdx >= 0) {
       const key = `${event.id}-${activePickIdx}-${scrambleStartedAt}`;
       if (autoPickFiredRef.current !== key) {
         autoPickFiredRef.current = key;
-        adminApi.pickPrize(event.id, activePickIdx)
-          .then(onRefresh)
-          .catch(() => {});
+        adminApi.pickPrize(event.id, activePickIdx).then(onRefresh).catch(() => {});
       }
     }
   }, [scrambleWasStarted, scrambleActive, activePickIdx, event.id, scrambleStartedAt, onRefresh]);
@@ -175,8 +261,48 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
     finally { setBusy(''); }
   }
 
+  async function handleReveal(prizeIndex: number) {
+    if (revealFiredRef.current.has(prizeIndex)) return; // prevent duplicate
+    if (!confirm(`Reveal the winner for ${prizes[prizeIndex]?.label ?? `Prize ${prizeIndex + 1}`}? This will be broadcast to all public viewers.`)) return;
+    revealFiredRef.current.add(prizeIndex);
+    playTicketReveal();
+    await act(`reveal-${prizeIndex}`, () => adminApi.revealPrize(event.id, prizeIndex));
+  }
+
+  function handleReset() {
+    if (!confirm('Reset the draw? This clears all picks and scramble data. Only allowed before any winner is revealed.')) return;
+    act('reset', () => adminApi.resetDraw(event.id));
+  }
+
+  function handleReplay() {
+    setReplayKey((k) => k + 1);
+  }
+
+  function handlePreview() {
+    window.open(`/arena/live/${event.id}`, '_blank');
+  }
+
+  function handleDownloadReport() {
+    const rows = [
+      ['Prize', 'Ticket #', 'Winner', 'Revealed At'],
+      ...picks.filter((p) => p.isRevealed).map((p) => [
+        prizes[p.prizeIndex]?.label ?? `Prize ${p.prizeIndex + 1}`,
+        String(p.ticketNumber ?? ''),
+        p.winnerName ?? '',
+        p.revealedAt ? new Date(p.revealedAt).toLocaleString() : '',
+      ]),
+    ];
+    const csv = rows.map((r) => r.map((c) => `"${c}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url;
+    a.download = `draw-report-${event.id.slice(0, 8)}.csv`; a.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div className="space-y-4">
+      {/* Prize status pills */}
       <div className="flex flex-wrap gap-1.5">
         {prizes.map((prize, idx) => {
           const pick = picks.find((p) => p.prizeIndex === idx);
@@ -196,6 +322,7 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
         })}
       </div>
 
+      {/* Active prize controls */}
       {(activePrizeIdx >= 0 || !!pendingRevealPick) && (
         <div className="rounded-xl border border-indigo-500/20 bg-indigo-500/5 overflow-hidden">
           <div className="px-4 py-2.5 bg-indigo-500/10 border-b border-indigo-500/15 flex items-center gap-2">
@@ -205,6 +332,7 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
             </span>
           </div>
           <div className="p-4 space-y-3">
+            {/* Scramble controls */}
             {!pendingRevealPick && activePickIdx >= 0 && (
               <>
                 <div>
@@ -236,25 +364,60 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
                 )}
               </>
             )}
+
+            {/* ── PROMINENT REVEAL WINNING TICKET BUTTON ── */}
             {pendingRevealPick && !pendingRevealPick.isRevealed && (
               <div className="space-y-3">
+                {/* Ticket number display */}
                 <div className="rounded-xl px-4 py-3 text-center" style={{ background: 'rgba(251,191,36,0.06)', border: '1px solid rgba(251,191,36,0.2)' }}>
                   <p className="text-amber-400/70 text-[10px] font-bold uppercase tracking-widest mb-1">Wheel landed on</p>
                   <p className="text-white font-black font-mono text-3xl">#{String(pendingRevealPick.ticketNumber ?? 0).padStart(4, '0')}</p>
-                  <p className="text-amber-400/50 text-xs mt-1">Public screen shows mystery card</p>
+                  <p className="text-amber-400/50 text-xs mt-1">
+                    {wheelStopped ? '✅ Wheel stopped — ready to reveal' : '⏳ Wheel still animating…'}
+                  </p>
                 </div>
-                <button onClick={() => act(`reveal-${pendingRevealPick.prizeIndex}`, () => adminApi.revealPrize(event.id, pendingRevealPick.prizeIndex))}
-                  disabled={!!busy} className={`w-full ${btnAmber} py-4 text-base font-black`}
-                  style={{ boxShadow: '0 0 24px rgba(245,158,11,0.35)' }}>
-                  {busy === `reveal-${pendingRevealPick.prizeIndex}` ? <Loader2 className="w-5 h-5 animate-spin" /> : <Eye className="w-5 h-5" />}
-                  🏆 Reveal the Winner
-                </button>
+
+                {/* THE REVEAL BUTTON */}
+                <div className="relative">
+                  {/* Pulsing glow behind button */}
+                  {wheelStopped && (
+                    <div className="absolute inset-0 rounded-xl blur-xl animate-pulse"
+                      style={{ background: 'rgba(240,174,2,0.4)' }} />
+                  )}
+                  <button
+                    onClick={() => handleReveal(pendingRevealPick.prizeIndex)}
+                    disabled={!!busy || !wheelStopped || revealFiredRef.current.has(pendingRevealPick.prizeIndex)}
+                    className="relative w-full flex items-center justify-center gap-3 py-5 px-6 rounded-xl font-black text-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed touch-manipulation"
+                    style={{
+                      background: wheelStopped
+                        ? 'linear-gradient(135deg, #F0AE02 0%, #E6603A 50%, #F0AE02 100%)'
+                        : 'rgba(100,80,0,0.3)',
+                      color: wheelStopped ? '#000' : '#888',
+                      boxShadow: wheelStopped ? '0 0 32px rgba(240,174,2,0.5), 0 4px 24px rgba(230,96,58,0.4)' : 'none',
+                      border: `2px solid ${wheelStopped ? 'rgba(240,174,2,0.8)' : 'rgba(100,80,0,0.3)'}`,
+                    }}
+                  >
+                    {busy === `reveal-${pendingRevealPick.prizeIndex}`
+                      ? <Loader2 className="w-6 h-6 animate-spin" />
+                      : <span className="text-2xl">🎟</span>
+                    }
+                    REVEAL WINNING TICKET
+                  </button>
+                </div>
+
+                {!wheelStopped && (
+                  <p className="text-xs text-gray-500 text-center">Button activates when wheel fully stops</p>
+                )}
+                {revealFiredRef.current.has(pendingRevealPick.prizeIndex) && (
+                  <p className="text-xs text-emerald-400 text-center">✅ Reveal sent — broadcasting to all viewers</p>
+                )}
               </div>
             )}
           </div>
         </div>
       )}
 
+      {/* Finalize */}
       {allRevealed && (
         <div className="space-y-2">
           <p className="text-xs text-gray-500 text-center">All prizes revealed — finalize to close & notify winners.</p>
@@ -265,6 +428,50 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
           </button>
         </div>
       )}
+
+      {/* ── Additional Controls ── */}
+      <div className="rounded-xl border border-gray-700 overflow-hidden">
+        <div className="px-4 py-2.5 bg-gray-800/60 border-b border-gray-700">
+          <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Additional Controls</p>
+        </div>
+        <div className="p-3 grid grid-cols-2 gap-2">
+          {/* Reset draw */}
+          <button
+            onClick={handleReset}
+            disabled={!!busy || picks.some((p) => p.isRevealed)}
+            title={picks.some((p) => p.isRevealed) ? 'Cannot reset after reveal' : 'Reset draw (clears picks, before any reveal)'}
+            className="flex items-center justify-center gap-1.5 text-xs font-semibold text-red-400 bg-red-500/10 border border-red-500/20 py-2.5 rounded-xl hover:bg-red-500/15 transition-colors disabled:opacity-30 touch-manipulation">
+            {busy === 'reset' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
+            Reset Draw
+          </button>
+
+          {/* Replay animation */}
+          <button
+            onClick={handleReplay}
+            title="Replay wheel animation (does not change result)"
+            className="flex items-center justify-center gap-1.5 text-xs font-semibold text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 py-2.5 rounded-xl hover:bg-indigo-500/15 transition-colors touch-manipulation">
+            <RefreshCw className="w-3.5 h-3.5" key={replayKey} style={replayKey > 0 ? { animation: 'spin 0.5s linear' } : {}} />
+            Replay Anim
+          </button>
+
+          {/* Preview public screen */}
+          <button
+            onClick={handlePreview}
+            className="flex items-center justify-center gap-1.5 text-xs font-semibold text-violet-400 bg-violet-500/10 border border-violet-500/20 py-2.5 rounded-xl hover:bg-violet-500/15 transition-colors touch-manipulation">
+            <MonitorPlay className="w-3.5 h-3.5" />
+            Preview Screen
+          </button>
+
+          {/* Download report */}
+          <button
+            onClick={handleDownloadReport}
+            disabled={picks.filter((p) => p.isRevealed).length === 0}
+            className="flex items-center justify-center gap-1.5 text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 py-2.5 rounded-xl hover:bg-emerald-500/15 transition-colors disabled:opacity-30 touch-manipulation">
+            <Download className="w-3.5 h-3.5" />
+            Download Report
+          </button>
+        </div>
+      </div>
 
       <ActivityLog eventId={event.id} />
       {err && <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3">{err}</p>}
@@ -288,18 +495,16 @@ function GateStatus({ event }: { event: AdminDrawEvent }) {
         <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${allGreen ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400'}`}>{count}/3</span>
       </div>
       <div className="space-y-2">
-        <div className={`flex items-center gap-2.5 text-sm ${hasSnapshot ? 'text-emerald-400' : 'text-gray-500'}`}>
-          {hasSnapshot ? <CheckCircle2 className="w-4 h-4 flex-shrink-0" /> : <div className="w-4 h-4 rounded-full border-2 border-gray-600 flex-shrink-0" />}
-          <span className={hasSnapshot ? '' : 'opacity-50'}>Ticket pool snapshot taken</span>
-        </div>
-        <div className={`flex items-center gap-2.5 text-sm ${hasWitness ? 'text-emerald-400' : 'text-gray-500'}`}>
-          {hasWitness ? <CheckCircle2 className="w-4 h-4 flex-shrink-0" /> : <div className="w-4 h-4 rounded-full border-2 border-gray-600 flex-shrink-0" />}
-          <span className={hasWitness ? '' : 'opacity-50'}>At least one approved witness</span>
-        </div>
-        <div className={`flex items-center gap-2.5 text-sm ${hasMechanic ? 'text-emerald-400' : 'text-gray-500'}`}>
-          {hasMechanic ? <CheckCircle2 className="w-4 h-4 flex-shrink-0" /> : <div className="w-4 h-4 rounded-full border-2 border-gray-600 flex-shrink-0" />}
-          <span className={hasMechanic ? '' : 'opacity-50'}>Legal authorization recorded</span>
-        </div>
+        {[
+          { ok: hasSnapshot, label: 'Ticket pool snapshot taken' },
+          { ok: hasWitness,  label: 'At least one approved witness' },
+          { ok: hasMechanic, label: 'Legal authorization recorded' },
+        ].map(({ ok, label }) => (
+          <div key={label} className={`flex items-center gap-2.5 text-sm ${ok ? 'text-emerald-400' : 'text-gray-500'}`}>
+            {ok ? <CheckCircle2 className="w-4 h-4 flex-shrink-0" /> : <div className="w-4 h-4 rounded-full border-2 border-gray-600 flex-shrink-0" />}
+            <span className={ok ? '' : 'opacity-50'}>{label}</span>
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -337,8 +542,6 @@ function EventCard({ event, open, setOpen, onRefresh }: {
     <div className={`rounded-2xl border overflow-hidden transition-all ${
       isLive ? 'border-red-500/40 shadow-lg shadow-red-500/10' : 'border-gray-700'
     } bg-gray-800/50`}>
-
-      {/* Card header */}
       <button onClick={() => setOpen(!open)}
         className="w-full flex items-center gap-3 px-4 py-4 text-left hover:bg-gray-800/80 transition-colors touch-manipulation select-none">
         <StatusBadge status={event.status} />
@@ -367,17 +570,14 @@ function EventCard({ event, open, setOpen, onRefresh }: {
 
       {open && (
         <div className="border-t border-gray-700/60 px-4 pb-5 pt-4 space-y-5">
-
-          {/* ── Step 1: Pre-Draw Compliance ── */}
+          {/* Pre-Draw Compliance */}
           {!isCompleted && (
             <div className="space-y-4">
               <div className="flex items-center gap-2">
                 <span className="w-5 h-5 rounded-full bg-indigo-600 flex items-center justify-center text-white text-[10px] font-black flex-shrink-0">1</span>
                 <p className="text-sm font-bold text-white">Pre-Draw Compliance</p>
               </div>
-
               <GateStatus event={event} />
-
               {/* Snapshot */}
               <div className="space-y-2">
                 <p className={sectionLabel}><Camera className="w-3 h-3 inline mr-1 text-indigo-400" />Ticket Pool Snapshot</p>
@@ -397,7 +597,6 @@ function EventCard({ event, open, setOpen, onRefresh }: {
                   Take Snapshot
                 </button>
               </div>
-
               {/* Witnesses */}
               <div className="space-y-2">
                 <p className={sectionLabel}><UserCheck className="w-3 h-3 inline mr-1 text-violet-400" />Witnesses</p>
@@ -433,7 +632,6 @@ function EventCard({ event, open, setOpen, onRefresh }: {
                   Add Witness
                 </button>
               </div>
-
               {/* Legal Auth */}
               <div className="space-y-2">
                 <p className={sectionLabel}><ShieldCheck className="w-3 h-3 inline mr-1 text-emerald-400" />Legal Authorization</p>
@@ -459,7 +657,7 @@ function EventCard({ event, open, setOpen, onRefresh }: {
             </div>
           )}
 
-          {/* ── Step 2: Go Live ── */}
+          {/* Go Live */}
           {event.status === 'SCHEDULED' && (
             <div className="space-y-3">
               <div className="flex items-center gap-2">
@@ -474,7 +672,7 @@ function EventCard({ event, open, setOpen, onRefresh }: {
             </div>
           )}
 
-          {/* ── Live controls ── */}
+          {/* Live controls */}
           {isLive && (
             <div className="space-y-3">
               <div className="flex items-center gap-2">
@@ -485,7 +683,7 @@ function EventCard({ event, open, setOpen, onRefresh }: {
             </div>
           )}
 
-          {/* ── Completed results ── */}
+          {/* Completed results */}
           {isCompleted && eventPicks.filter((p) => p.isRevealed).length > 0 && (
             <div className="space-y-3">
               <div className="flex items-center justify-between flex-wrap gap-2">
@@ -519,6 +717,8 @@ function EventCard({ event, open, setOpen, onRefresh }: {
                   </div>
                 ))}
               </div>
+              {/* Publish Winner Story button */}
+              <PublishWinnerStoryButton event={event} prizes={eventPrizes} picks={eventPicks.filter((p) => p.isRevealed)} />
             </div>
           )}
 
@@ -548,7 +748,6 @@ function ClaimsPanel() {
   }
 
   if (loading) return <div className="flex justify-center py-16"><Loader2 className="w-6 h-6 text-indigo-400 animate-spin" /></div>;
-
   if (claims.length === 0) return (
     <div className="flex flex-col items-center justify-center py-16 gap-3 text-gray-600">
       <Trophy className="w-10 h-10" />
@@ -556,8 +755,8 @@ function ClaimsPanel() {
     </div>
   );
 
-  const pending   = claims.filter((c) => c.status === 'PENDING');
-  const reviewed  = claims.filter((c) => c.status !== 'PENDING');
+  const pending  = claims.filter((c) => c.status === 'PENDING');
+  const reviewed = claims.filter((c) => c.status !== 'PENDING');
 
   return (
     <div className="space-y-4">
@@ -613,19 +812,17 @@ const EMPTY_FORM = { raffleId: '', title: '', description: '', scheduledAt: '', 
 
 function CreateEventForm({ raffles, onCreated, onCancel }: {
   raffles: { id: string; title: string; status: string }[];
-  onCreated: () => void;
-  onCancel: () => void;
+  onCreated: () => void; onCancel: () => void;
 }) {
-  const [form, setForm]     = useState(EMPTY_FORM);
+  const [form, setForm]         = useState(EMPTY_FORM);
   const [creating, setCreating] = useState(false);
-  const [err, setErr]       = useState('');
+  const [err, setErr]           = useState('');
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault(); setErr(''); setCreating(true);
     try {
       await adminApi.createDrawEvent({
-        raffleId: form.raffleId, title: form.title,
-        description: form.description,
+        raffleId: form.raffleId, title: form.title, description: form.description,
         scheduledAt: new Date(form.scheduledAt).toISOString(),
         youtubeVideoId: form.youtubeVideoId || undefined,
       });
@@ -735,14 +932,13 @@ export default function AdminArenaPage() {
     finally { setSeeding(false); }
   }
 
-  const liveEvent    = events.find((e) => e.status === 'LIVE');
-  const scheduled    = events.filter((e) => e.status === 'SCHEDULED');
-  const completed    = events.filter((e) => e.status === 'COMPLETED');
+  const liveEvent = events.find((e) => e.status === 'LIVE');
+  const scheduled = events.filter((e) => e.status === 'SCHEDULED');
+  const completed = events.filter((e) => e.status === 'COMPLETED');
 
   return (
     <div className="space-y-5 pb-8">
-
-      {/* ── Live banner ── */}
+      {/* Live banner */}
       {liveEvent && (
         <div className="rounded-2xl bg-red-600/10 border border-red-500/30 px-4 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -759,13 +955,12 @@ export default function AdminArenaPage() {
         </div>
       )}
 
-      {/* ── Page header ── */}
+      {/* Page header */}
       <div className="flex items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-black text-white">Draw Arena</h1>
           <p className="text-xs text-gray-500 mt-0.5">{events.length} event{events.length !== 1 ? 's' : ''} · {liveEvent ? '1 live' : 'none live'}</p>
         </div>
-        {/* Utility controls — compact icon row */}
         <div className="flex items-center gap-1.5">
           <button onClick={handleSeedSandbox} disabled={seeding} title="Seed sandbox"
             className={`p-2.5 rounded-xl border transition-all touch-manipulation ${seeding ? 'opacity-50' : 'bg-violet-500/10 border-violet-500/20 text-violet-400 hover:bg-violet-500/15'}`}>
@@ -782,7 +977,6 @@ export default function AdminArenaPage() {
         </div>
       </div>
 
-      {/* Seed / demo feedback */}
       {seedMsg && (
         <div className={`flex items-center gap-3 rounded-xl px-4 py-3 border text-xs ${
           seedMsg.startsWith('✅') ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-300' : 'bg-red-500/10 border-red-500/20 text-red-300'
@@ -801,7 +995,7 @@ export default function AdminArenaPage() {
         </div>
       )}
 
-      {/* ── Tab bar ── */}
+      {/* Tab bar */}
       <div className="flex gap-1 bg-gray-800/60 border border-gray-700 p-1 rounded-xl">
         {(['events', 'claims'] as Section[]).map((s) => (
           <button key={s} onClick={() => setSection(s)}
@@ -813,22 +1007,18 @@ export default function AdminArenaPage() {
         ))}
       </div>
 
-      {/* ── Events tab ── */}
+      {/* Events tab */}
       {section === 'events' && (
         <div className="space-y-4">
-
-          {/* Create button */}
           {!showCreate && (
             <button onClick={() => setShowCreate(true)}
               className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 hover:bg-indigo-500/15 transition-colors touch-manipulation">
               <Plus className="w-4 h-4" /> Create Draw Event
             </button>
           )}
-
           {showCreate && (
             <CreateEventForm raffles={raffles} onCreated={() => { setShowCreate(false); loadEvents(); }} onCancel={() => setShowCreate(false)} />
           )}
-
           {loading ? (
             <div className="flex justify-center py-16"><Loader2 className="w-6 h-6 text-indigo-400 animate-spin" /></div>
           ) : events.length === 0 ? (
@@ -838,7 +1028,6 @@ export default function AdminArenaPage() {
             </div>
           ) : (
             <div className="space-y-3">
-              {/* Live events first */}
               {liveEvent && (
                 <div className="space-y-2">
                   <p className="text-xs font-bold text-red-400 uppercase tracking-widest flex items-center gap-1.5">
@@ -848,8 +1037,6 @@ export default function AdminArenaPage() {
                     setOpen={(v) => setOpenMap((m) => ({ ...m, [liveEvent.id]: v }))} onRefresh={loadEvents} />
                 </div>
               )}
-
-              {/* Scheduled */}
               {scheduled.length > 0 && (
                 <div className="space-y-2">
                   <p className="text-xs font-bold text-blue-400 uppercase tracking-widest flex items-center gap-1.5">
@@ -861,8 +1048,6 @@ export default function AdminArenaPage() {
                   ))}
                 </div>
               )}
-
-              {/* Completed */}
               {completed.length > 0 && (
                 <div className="space-y-2">
                   <p className="text-xs font-bold text-gray-500 uppercase tracking-widest flex items-center gap-1.5">
@@ -879,7 +1064,7 @@ export default function AdminArenaPage() {
         </div>
       )}
 
-      {/* ── Claims tab ── */}
+      {/* Claims tab */}
       {section === 'claims' && (
         <div className="space-y-3">
           <div className="flex items-center gap-2">

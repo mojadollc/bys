@@ -45,12 +45,6 @@ export default async function HomePage() {
           <div className="absolute inset-0" style={{ background: 'linear-gradient(to top, rgba(10,10,10,1) 0%, transparent 40%)' }} />
         </div>
 
-        {/* Promo girl */}
-        <div className="absolute bottom-0 right-0 lg:right-[4%] h-[90%] flex items-end pointer-events-none z-[1]" aria-hidden="true">
-          <Image src="/imggirlpromo.png" alt="" width={380} height={540}
-            className="object-contain object-bottom opacity-90 drop-shadow-2xl select-none" priority unoptimized />
-        </div>
-
         {/* Decorative glow orbs */}
         <div className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full blur-[120px] pointer-events-none"
           style={{ background: 'rgba(131,56,236,0.12)' }} />

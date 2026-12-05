@@ -65,13 +65,29 @@ export function Navbar() {
         <div className="container-bys h-full flex items-center justify-between gap-2">
 
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-2 flex-shrink-0 group">
-            <div className="w-7 h-7 rounded-md flex items-center justify-center flex-shrink-0 bg-white/20 backdrop-blur-sm">
-              <TicketIcon size={16} />
+          <Link href="/" className="flex items-center flex-shrink-0">
+            {/* Desktop logo — full wordmark */}
+            <div className="hidden md:block">
+              <Image
+                src="/logo-desktop.png"
+                alt="MyLuckyWheels"
+                width={160}
+                height={40}
+                className="h-9 w-auto object-contain"
+                priority
+              />
             </div>
-            <span className="text-sm font-black text-white tracking-tight drop-shadow-sm">
-              My<span className="text-white/80">Lucky</span>Wheels
-            </span>
+            {/* Mobile logo — icon only */}
+            <div className="md:hidden">
+              <Image
+                src="/logo-mobile.png"
+                alt="MyLuckyWheels"
+                width={36}
+                height={36}
+                className="h-9 w-auto object-contain"
+                priority
+              />
+            </div>
           </Link>
 
           {/* Desktop nav */}

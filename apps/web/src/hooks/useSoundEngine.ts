@@ -6,94 +6,192 @@ export const SOUND_KEY = 'bys-arena-sound';
 export function isSoundEnabled(): boolean {
   if (typeof window === 'undefined') return true;
   const v = localStorage.getItem(SOUND_KEY);
-  return v === null ? true : v === 'true'; // default ON
+  return v === null ? true : v === 'true';
 }
 
 export function setSoundEnabled(v: boolean) {
   localStorage.setItem(SOUND_KEY, String(v));
 }
 
+function getCtx(ctxRef: React.MutableRefObject<AudioContext | null>): AudioContext | null {
+  if (typeof window === 'undefined') return null;
+  if (!ctxRef.current) {
+    try { ctxRef.current = new AudioContext(); } catch { return null; }
+  }
+  if (ctxRef.current.state === 'suspended') ctxRef.current.resume().catch(() => {});
+  return ctxRef.current;
+}
+
 export function useSoundEngine() {
   const ctxRef = useRef<AudioContext | null>(null);
-
-  function getCtx(): AudioContext | null {
-    if (typeof window === 'undefined') return null;
-    if (!ctxRef.current) {
-      try { ctxRef.current = new AudioContext(); } catch { return null; }
-    }
-    if (ctxRef.current.state === 'suspended') {
-      ctxRef.current.resume().catch(() => {});
-    }
-    return ctxRef.current;
-  }
+  const ctx = () => getCtx(ctxRef);
 
   // Short high-pitched tick — normal scramble
   const playTick = useCallback(() => {
     if (!isSoundEnabled()) return;
-    const ctx = getCtx(); if (!ctx) return;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.connect(gain); gain.connect(ctx.destination);
+    const c = ctx(); if (!c) return;
+    const osc = c.createOscillator(); const gain = c.createGain();
+    osc.connect(gain); gain.connect(c.destination);
     osc.type = 'square';
-    osc.frequency.setValueAtTime(1200, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(800, ctx.currentTime + 0.04);
-    gain.gain.setValueAtTime(0.08, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
-    osc.start(ctx.currentTime);
-    osc.stop(ctx.currentTime + 0.05);
+    osc.frequency.setValueAtTime(1200, c.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(800, c.currentTime + 0.04);
+    gain.gain.setValueAtTime(0.08, c.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.05);
+    osc.start(c.currentTime); osc.stop(c.currentTime + 0.05);
   }, []);
 
   // Slower, deeper tick — slowmo phase
   const playSlowTick = useCallback(() => {
     if (!isSoundEnabled()) return;
-    const ctx = getCtx(); if (!ctx) return;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.connect(gain); gain.connect(ctx.destination);
+    const c = ctx(); if (!c) return;
+    const osc = c.createOscillator(); const gain = c.createGain();
+    osc.connect(gain); gain.connect(c.destination);
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(320, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(180, ctx.currentTime + 0.12);
-    gain.gain.setValueAtTime(0.18, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.14);
-    osc.start(ctx.currentTime);
-    osc.stop(ctx.currentTime + 0.14);
+    osc.frequency.setValueAtTime(320, c.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(180, c.currentTime + 0.12);
+    gain.gain.setValueAtTime(0.18, c.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.14);
+    osc.start(c.currentTime); osc.stop(c.currentTime + 0.14);
   }, []);
 
   // Fanfare blast — winner revealed
   const playBlast = useCallback(() => {
     if (!isSoundEnabled()) return;
-    const ctx = getCtx(); if (!ctx) return;
-
-    // Chord: root + major third + fifth
-    const freqs = [523.25, 659.25, 783.99]; // C5, E5, G5
+    const c = ctx(); if (!c) return;
+    const freqs = [523.25, 659.25, 783.99];
     freqs.forEach((freq, i) => {
-      const osc  = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.connect(gain); gain.connect(ctx.destination);
+      const osc = c.createOscillator(); const gain = c.createGain();
+      osc.connect(gain); gain.connect(c.destination);
       osc.type = 'triangle';
-      const t = ctx.currentTime + i * 0.06;
+      const t = c.currentTime + i * 0.06;
       osc.frequency.setValueAtTime(freq, t);
       osc.frequency.exponentialRampToValueAtTime(freq * 1.5, t + 0.3);
       gain.gain.setValueAtTime(0, t);
       gain.gain.linearRampToValueAtTime(0.22, t + 0.04);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
-      osc.start(t);
-      osc.stop(t + 0.65);
+      osc.start(t); osc.stop(t + 0.65);
     });
-
-    // Noise burst for impact
-    const bufSize = ctx.sampleRate * 0.15;
-    const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+    const bufSize = c.sampleRate * 0.15;
+    const buf = c.createBuffer(1, bufSize, c.sampleRate);
     const data = buf.getChannelData(0);
     for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
-    const noise = ctx.createBufferSource();
-    noise.buffer = buf;
-    const noiseGain = ctx.createGain();
-    noiseGain.gain.setValueAtTime(0.12, ctx.currentTime);
-    noiseGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
-    noise.connect(noiseGain); noiseGain.connect(ctx.destination);
-    noise.start(ctx.currentTime);
+    const noise = c.createBufferSource(); noise.buffer = buf;
+    const ng = c.createGain();
+    ng.gain.setValueAtTime(0.12, c.currentTime);
+    ng.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.15);
+    noise.connect(ng); ng.connect(c.destination); noise.start(c.currentTime);
   }, []);
 
-  return { playTick, playSlowTick, playBlast };
+  // Ticket flip / reveal sound — rising shimmer
+  const playTicketReveal = useCallback(() => {
+    if (!isSoundEnabled()) return;
+    const c = ctx(); if (!c) return;
+    // Rising sweep
+    const osc = c.createOscillator(); const gain = c.createGain();
+    osc.connect(gain); gain.connect(c.destination);
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(300, c.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(1800, c.currentTime + 0.5);
+    gain.gain.setValueAtTime(0.15, c.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.55);
+    osc.start(c.currentTime); osc.stop(c.currentTime + 0.6);
+    // Sparkle layer
+    [0.1, 0.2, 0.35].forEach((delay) => {
+      const s = c.createOscillator(); const sg = c.createGain();
+      s.connect(sg); sg.connect(c.destination);
+      s.type = 'triangle';
+      s.frequency.setValueAtTime(2000 + delay * 1000, c.currentTime + delay);
+      sg.gain.setValueAtTime(0.06, c.currentTime + delay);
+      sg.gain.exponentialRampToValueAtTime(0.001, c.currentTime + delay + 0.12);
+      s.start(c.currentTime + delay); s.stop(c.currentTime + delay + 0.15);
+    });
+  }, []);
+
+  // Grand winner blast — powerful multi-chord hit
+  const playWinnerBlast = useCallback(() => {
+    if (!isSoundEnabled()) return;
+    const c = ctx(); if (!c) return;
+    // Power chord: C4 + E4 + G4 + C5
+    const freqs = [261.63, 329.63, 392.0, 523.25, 659.25];
+    freqs.forEach((freq, i) => {
+      const osc = c.createOscillator(); const gain = c.createGain();
+      osc.connect(gain); gain.connect(c.destination);
+      osc.type = i < 3 ? 'sawtooth' : 'triangle';
+      const t = c.currentTime + i * 0.03;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(0.18, t + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 1.2);
+      osc.start(t); osc.stop(t + 1.3);
+    });
+    // Impact noise burst
+    const bufSize = c.sampleRate * 0.25;
+    const buf = c.createBuffer(1, bufSize, c.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufSize, 2);
+    const noise = c.createBufferSource(); noise.buffer = buf;
+    const ng = c.createGain(); ng.gain.setValueAtTime(0.25, c.currentTime);
+    ng.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.25);
+    noise.connect(ng); ng.connect(c.destination); noise.start(c.currentTime);
+  }, []);
+
+  // Crowd cheer — synthesized crowd noise
+  const playCrowdCheer = useCallback(() => {
+    if (!isSoundEnabled()) return;
+    const c = ctx(); if (!c) return;
+    const duration = 2.5;
+    const bufSize = Math.floor(c.sampleRate * duration);
+    const buf = c.createBuffer(1, bufSize, c.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) {
+      const t = i / c.sampleRate;
+      const envelope = Math.min(t * 4, 1) * Math.max(0, 1 - (t - 1.5) / 1.0);
+      data[i] = (Math.random() * 2 - 1) * envelope * 0.3;
+    }
+    const noise = c.createBufferSource(); noise.buffer = buf;
+    // Band-pass to make it sound like crowd
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 800; bp.Q.value = 0.5;
+    const gain = c.createGain(); gain.gain.setValueAtTime(0.6, c.currentTime);
+    noise.connect(bp); bp.connect(gain); gain.connect(c.destination);
+    noise.start(c.currentTime);
+  }, []);
+
+  // Fireworks burst — sharp pops
+  const playFireworks = useCallback(() => {
+    if (!isSoundEnabled()) return;
+    const c = ctx(); if (!c) return;
+    [0, 0.3, 0.7, 1.1, 1.6].forEach((delay) => {
+      const bufSize = Math.floor(c.sampleRate * 0.08);
+      const buf = c.createBuffer(1, bufSize, c.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
+      const noise = c.createBufferSource(); noise.buffer = buf;
+      const gain = c.createGain();
+      gain.gain.setValueAtTime(0.35, c.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + delay + 0.08);
+      noise.connect(gain); gain.connect(c.destination);
+      noise.start(c.currentTime + delay);
+    });
+  }, []);
+
+  // Victory music — short triumphant arpeggio
+  const playVictoryMusic = useCallback(() => {
+    if (!isSoundEnabled()) return;
+    const c = ctx(); if (!c) return;
+    const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5];
+    const timing = [0, 0.15, 0.3, 0.45, 0.65, 0.8, 1.0];
+    notes.forEach((freq, i) => {
+      const osc = c.createOscillator(); const gain = c.createGain();
+      osc.connect(gain); gain.connect(c.destination);
+      osc.type = 'triangle';
+      const t = c.currentTime + timing[i];
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(0.12, t + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+      osc.start(t); osc.stop(t + 0.3);
+    });
+  }, []);
+
+  return { playTick, playSlowTick, playBlast, playTicketReveal, playWinnerBlast, playCrowdCheer, playFireworks, playVictoryMusic };
 }

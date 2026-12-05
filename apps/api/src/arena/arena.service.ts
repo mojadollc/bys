@@ -715,6 +715,16 @@ export class ArenaService {
       ? ev.raffle.prizes as Array<{ label: string }>
       : [{ label: 'Grand Prize' }];
 
+    // Derive wheel phase for each pick:
+    // 'spinning'  — scramble active
+    // 'stopped'   — scramble done, pick committed, not yet revealed (mystery phase)
+    // 'revealed'  — isRevealed = true
+    const now = Date.now();
+    const scrambleEndedAt = ev.scrambleStartedAt && ev.scrambleDurationSec
+      ? new Date(ev.scrambleStartedAt).getTime() + ev.scrambleDurationSec * 1000
+      : null;
+    const scrambleActive = scrambleEndedAt ? now < scrambleEndedAt : false;
+
     return {
       drawEventId,
       status: ev.status,
@@ -723,16 +733,44 @@ export class ArenaService {
       raffle: { soldTickets: ev.raffle.soldTickets, maxTickets: ev.raffle.maxTickets },
       scrambleStartedAt: ev.scrambleStartedAt,
       scrambleDurationSec: ev.scrambleDurationSec,
+      scrambleActive,
       picks: ev.liveDrawPicks.map((p) => ({
         prizeIndex: p.prizeIndex,
         prizeLabel: p.prizeLabel,
         isRevealed: p.isRevealed,
-        // ticketNumber is shown on the wheel before reveal (number only, name stays hidden)
         ticketNumber: p.ticketNumber,
         winnerName: p.isRevealed ? p.winnerName : null,
         revealedAt: p.revealedAt,
+        // wheelPhase drives public UI state machine
+        wheelPhase: p.isRevealed ? 'revealed' : (scrambleActive ? 'spinning' : 'stopped'),
       })),
     };
+  }
+
+  async resetDraw(drawEventId: string, ctx: AuditContext) {
+    const ev = await this.prisma.drawEvent.findUnique({
+      where: { id: drawEventId },
+      include: { liveDrawPicks: true },
+    });
+    if (!ev) throw new NotFoundException('Draw event not found');
+    if (ev.status === 'COMPLETED') throw new BadRequestException('Cannot reset a completed draw — result is committed');
+
+    // Only allow reset if no picks have been revealed yet
+    const anyRevealed = ev.liveDrawPicks.some((p) => p.isRevealed);
+    if (anyRevealed) throw new BadRequestException('Cannot reset after a winner has been revealed');
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.liveDrawPick.deleteMany({ where: { drawEventId } });
+      await tx.drawEvent.update({
+        where: { id: drawEventId },
+        data: { scrambleStartedAt: null, scrambleDurationSec: null },
+      });
+    });
+
+    await this.audit.log(ctx, 'DRAW_EVENT_UPDATED', 'DrawEvent', drawEventId,
+      { status: ev.status }, { action: 'RESET', picksCleared: ev.liveDrawPicks.length });
+
+    return { message: 'Draw reset. All picks cleared. Scramble can be restarted.' };
   }
 
   // ── Result Publication ────────────────────────────────────────────────────

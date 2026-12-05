@@ -35,7 +35,7 @@ export default async function HomePage() {
     <div style={{ background: '#0a0a0a', color: '#f5f5f5' }}>
 
       {/* ── HERO ──────────────────────────────────────────────────────────── */}
-      <section className="relative min-h-[88vh] flex items-center overflow-hidden" style={{ paddingTop: 'var(--nav-height)' }}>
+      <section className="relative min-h-[60vh] flex items-center overflow-hidden" style={{ paddingTop: 'var(--nav-height)' }}>
 
         {/* Background image */}
         <div className="absolute inset-0">
@@ -52,171 +52,167 @@ export default async function HomePage() {
         <div className="absolute bottom-1/4 left-1/3 w-64 h-64 rounded-full blur-[80px] pointer-events-none"
           style={{ background: 'rgba(251,86,7,0.1)' }} />
 
-        <div className="relative z-10 container-bys w-full py-12">
-          <div className="max-w-xl">
+        <div className="relative z-10 container-bys w-full py-8 lg:py-10">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center">
 
-            {/* Social proof — avatar strip — TOP */}
-            <div className="flex items-center gap-3 mb-6">
-              <div className="flex -space-x-2.5">
-                {[
-                  'https://i.pravatar.cc/80?img=11',
-                  'https://i.pravatar.cc/80?img=5',
-                  'https://i.pravatar.cc/80?img=15',
-                ].map((src, i) => (
-                  <img key={i} src={src} alt="member"
-                    className="w-8 h-8 rounded-full object-cover"
-                    style={{ border: '2px solid #0a0a0a', boxShadow: '0 0 0 1px rgba(255,190,11,0.4)' }} />
-                ))}
-                <div className="w-8 h-8 rounded-full flex items-center justify-center text-white text-[9px] font-black flex-shrink-0"
-                  style={{ border: '2px solid #0a0a0a', background: 'linear-gradient(135deg, #FFBE0B, #FB5607)', boxShadow: '0 0 0 1px rgba(255,190,11,0.4)' }}>
-                  +99
+            {/* ── LEFT: Price + Countdown + Progress + CTAs ── */}
+            <div>
+              {/* Price + countdown */}
+              <div className="flex flex-wrap items-center gap-4 mb-6">
+                {/* Per Slot card */}
+                <div className="relative rounded-2xl px-5 py-4 border overflow-visible"
+                  style={{ background: 'rgba(255,190,11,0.08)', borderColor: 'rgba(255,190,11,0.3)' }}>
+                  <img src="https://img.icons8.com/?size=100&id=kEqfK1wJS3Be&format=png&color=000000"
+                    alt="santa hat" width={36} height={36}
+                    className="absolute -top-5 -left-3 select-none pointer-events-none"
+                    style={{ transform: 'rotate(-15deg)' }} />
+                  {/* TOP lights */}
+                  <div className="absolute top-0 left-3 right-3 flex items-center justify-between pointer-events-none" style={{ height: '0px', transform: 'translateY(-6px)' }}>
+                    <div className="absolute left-0 right-0 top-1/2 h-px" style={{ background: 'rgba(255,255,255,0.2)' }} />
+                    {(['#FF006E','#FFBE0B','#3A86FF','#FB5607','#8338EC','#FF006E','#FFBE0B','#3A86FF']).map((c, i) => (
+                      <span key={i} className="xmas-hero-bulb relative z-10 flex-shrink-0" style={{ '--bulb-color': c, animationDelay: `${i * 0.17}s` } as React.CSSProperties} />
+                    ))}
+                  </div>
+                  {/* BOTTOM lights */}
+                  <div className="absolute bottom-0 left-3 right-3 flex items-center justify-between pointer-events-none" style={{ height: '0px', transform: 'translateY(6px)' }}>
+                    <div className="absolute left-0 right-0 top-1/2 h-px" style={{ background: 'rgba(255,255,255,0.2)' }} />
+                    {(['#8338EC','#FB5607','#3A86FF','#FFBE0B','#FF006E','#8338EC','#FB5607','#3A86FF']).map((c, i) => (
+                      <span key={i} className="xmas-hero-bulb relative z-10 flex-shrink-0" style={{ '--bulb-color': c, animationDelay: `${i * 0.17 + 0.5}s` } as React.CSSProperties} />
+                    ))}
+                  </div>
+                  {/* LEFT lights */}
+                  <div className="absolute left-0 top-3 bottom-3 flex flex-col items-center justify-between pointer-events-none" style={{ width: '0px', transform: 'translateX(-6px)' }}>
+                    <div className="absolute top-0 bottom-0 left-1/2 w-px" style={{ background: 'rgba(255,255,255,0.2)' }} />
+                    {(['#FFBE0B','#FF006E','#8338EC','#FB5607']).map((c, i) => (
+                      <span key={i} className="xmas-hero-bulb relative z-10 flex-shrink-0" style={{ '--bulb-color': c, animationDelay: `${i * 0.25 + 0.1}s` } as React.CSSProperties} />
+                    ))}
+                  </div>
+                  {/* RIGHT lights */}
+                  <div className="absolute right-0 top-3 bottom-3 flex flex-col items-center justify-between pointer-events-none" style={{ width: '0px', transform: 'translateX(6px)' }}>
+                    <div className="absolute top-0 bottom-0 left-1/2 w-px" style={{ background: 'rgba(255,255,255,0.2)' }} />
+                    {(['#3A86FF','#FFBE0B','#FF006E','#8338EC']).map((c, i) => (
+                      <span key={i} className="xmas-hero-bulb relative z-10 flex-shrink-0" style={{ '--bulb-color': c, animationDelay: `${i * 0.25 + 0.3}s` } as React.CSSProperties} />
+                    ))}
+                  </div>
+                  <p className="text-xs font-bold uppercase tracking-widest mb-0.5 mt-1" style={{ color: '#FFBE0B' }}>Per Slot</p>
+                  <p className="text-3xl font-black text-white">
+                    ₱{ticketPrice ? ticketPrice.toLocaleString('en-PH') : '100'}
+                  </p>
                 </div>
-              </div>
-              <div>
-                <p className="text-white text-xs font-bold leading-tight">180,000+ members</p>
-                <div className="flex items-center gap-0.5 mt-0.5">
-                  {[...Array(5)].map((_, i) => (
-                    <Star key={i} className="w-2.5 h-2.5" style={{ fill: '#FFBE0B', color: '#FFBE0B' }} />
-                  ))}
-                  <span className="text-white/40 text-[10px] ml-1">Trusted platform</span>
-                </div>
-              </div>
-            </div>
 
-            {/* Live pill */}
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full mb-6 border"
-              style={{ background: 'rgba(255,255,255,0.05)', borderColor: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(8px)' }}>
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="text-emerald-400 text-xs font-bold uppercase tracking-widest">Live Raffle</span>
+                {heroRaffle && (
+                  <div className="rounded-2xl px-5 py-3 border"
+                    style={{ background: 'rgba(255,255,255,0.04)', borderColor: 'rgba(255,255,255,0.08)' }}>
+                    <p className="text-xs font-bold uppercase tracking-widest mb-0.5 text-white/40">Draw closes in</p>
+                    <Countdown target={heroRaffle.drawDate} />
+                  </div>
+                )}
+              </div>
+
+              {/* Progress */}
               {heroRaffle && (
-                <span className="text-white/40 text-xs border-l border-white/10 pl-2 ml-1">
-                  {heroRaffle.soldTickets.toLocaleString()} / {heroRaffle.maxTickets.toLocaleString()} slots taken
-                </span>
+                <div className="mb-6 max-w-sm">
+                  <ProgressBar sold={heroRaffle.soldTickets} max={heroRaffle.maxTickets} />
+                </div>
               )}
+
+              {/* CTAs */}
+              <div className="flex flex-wrap gap-3 mb-6">
+                <Link href={raffleHref}
+                  className="inline-flex items-center gap-2 px-7 py-4 rounded-xl font-bold text-white text-base transition-all hover:scale-[1.03] active:scale-[0.98]"
+                  style={{ background: 'linear-gradient(135deg, #FFBE0B, #FB5607)', boxShadow: '0 8px 32px rgba(251,86,7,0.4)' }}>
+                  <Zap className="w-5 h-5" />
+                  {ticketPrice ? `Pick a Slot — ₱${ticketPrice.toLocaleString('en-PH')}` : 'Pick a Slot'}
+                </Link>
+                <Link href="/trust"
+                  className="inline-flex items-center gap-2 px-7 py-4 rounded-xl font-bold text-white/70 text-base border border-white/10 hover:border-white/20 hover:text-white transition-all"
+                  style={{ background: 'rgba(255,255,255,0.04)' }}>
+                  <Play className="w-4 h-4" /> How It Works
+                </Link>
+              </div>
+
+              {/* Trust badges */}
+              <div className="flex flex-wrap gap-4 text-sm text-white/40">
+                <span className="flex items-center gap-1.5">
+                  <Trophy className="w-4 h-4" style={{ color: '#FFBE0B' }} /> Live Verified Draws
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <Shield className="w-4 h-4" style={{ color: '#8338EC' }} /> DTI Registered
+                </span>
+              </div>
             </div>
 
-            {/* Headline */}
-            <h1 className="text-5xl sm:text-6xl lg:text-7xl font-black text-white leading-[0.92] mb-5 tracking-tight">
-              {heroRaffle ? (
-                heroVehicle ? (
-                  <>
-                    {heroVehicle.year} {heroVehicle.make}{' '}
+            {/* ── RIGHT: Social proof + Live pill + Headline + Description ── */}
+            <div>
+              {/* Social proof — avatar strip */}
+              <div className="flex items-center gap-3 mb-5">
+                <div className="flex -space-x-2.5">
+                  {[
+                    'https://i.pravatar.cc/80?img=11',
+                    'https://i.pravatar.cc/80?img=5',
+                    'https://i.pravatar.cc/80?img=15',
+                  ].map((src, i) => (
+                    <img key={i} src={src} alt="member"
+                      className="w-8 h-8 rounded-full object-cover"
+                      style={{ border: '2px solid #0a0a0a', boxShadow: '0 0 0 1px rgba(255,190,11,0.4)' }} />
+                  ))}
+                  <div className="w-8 h-8 rounded-full flex items-center justify-center text-white text-[9px] font-black flex-shrink-0"
+                    style={{ border: '2px solid #0a0a0a', background: 'linear-gradient(135deg, #FFBE0B, #FB5607)', boxShadow: '0 0 0 1px rgba(255,190,11,0.4)' }}>
+                    +99
+                  </div>
+                </div>
+                <div>
+                  <p className="text-white text-xs font-bold leading-tight">180,000+ members</p>
+                  <div className="flex items-center gap-0.5 mt-0.5">
+                    {[...Array(5)].map((_, i) => (
+                      <Star key={i} className="w-2.5 h-2.5" style={{ fill: '#FFBE0B', color: '#FFBE0B' }} />
+                    ))}
+                    <span className="text-white/40 text-[10px] ml-1">Trusted platform</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Live pill */}
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full mb-5 border"
+                style={{ background: 'rgba(255,255,255,0.05)', borderColor: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(8px)' }}>
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="text-emerald-400 text-xs font-bold uppercase tracking-widest">Live Raffle</span>
+                {heroRaffle && (
+                  <span className="text-white/40 text-xs border-l border-white/10 pl-2 ml-1">
+                    {heroRaffle.soldTickets.toLocaleString()} / {heroRaffle.maxTickets.toLocaleString()} slots taken
+                  </span>
+                )}
+              </div>
+
+              {/* Headline */}
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-white leading-[0.92] mb-4 tracking-tight">
+                {heroRaffle ? (
+                  heroVehicle ? (
+                    <>
+                      WIN THE ALL-NEW{' '}
+                      <span style={{ background: 'linear-gradient(135deg, #FFBE0B, #FB5607)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+                        {heroVehicle.year} {heroVehicle.make} {heroVehicle.model}!
+                      </span>
+                    </>
+                  ) : (
                     <span style={{ background: 'linear-gradient(135deg, #FFBE0B, #FB5607)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-                      {heroVehicle.model}
+                      {heroRaffle.title}
+                    </span>
+                  )
+                ) : (
+                  <>Win Your{' '}
+                    <span style={{ background: 'linear-gradient(135deg, #FFBE0B, #FB5607)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+                      Dream Car
                     </span>
                   </>
-                ) : (
-                  <span style={{ background: 'linear-gradient(135deg, #FFBE0B, #FB5607)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-                    {heroRaffle.title}
-                  </span>
-                )
-              ) : (
-                <>Win Your{' '}
-                  <span style={{ background: 'linear-gradient(135deg, #FFBE0B, #FB5607)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-                    Dream Car
-                  </span>
-                </>
-              )}
-            </h1>
+                )}
+              </h1>
 
-            <p className="text-white/50 text-lg mb-8 leading-relaxed max-w-md">
-              Pick a slot. Watch the live draw. Drive home your dream vehicle — delivered anywhere in the Philippines.
-            </p>
-
-            {/* Price + countdown */}
-            <div className="flex flex-wrap items-center gap-4 mb-8">
-              {/* Per Slot card — always visible, with Santa hat + xmas lights on all 4 sides */}
-              <div className="relative rounded-2xl px-5 py-4 border overflow-visible"
-                style={{ background: 'rgba(255,190,11,0.08)', borderColor: 'rgba(255,190,11,0.3)' }}>
-
-                {/* Santa hat — top-left, hat only */}
-                <img
-                  src="https://img.icons8.com/?size=100&id=kEqfK1wJS3Be&format=png&color=000000"
-                  alt="santa hat"
-                  width={36}
-                  height={36}
-                  className="absolute -top-5 -left-3 select-none pointer-events-none"
-                  style={{ transform: 'rotate(-15deg)' }}
-                />
-
-                {/* TOP lights */}
-                <div className="absolute top-0 left-3 right-3 flex items-center justify-between pointer-events-none" style={{ height: '0px', transform: 'translateY(-6px)' }}>
-                  <div className="absolute left-0 right-0 top-1/2 h-px" style={{ background: 'rgba(255,255,255,0.2)' }} />
-                  {(['#FF006E','#FFBE0B','#3A86FF','#FB5607','#8338EC','#FF006E','#FFBE0B','#3A86FF']).map((c, i) => (
-                    <span key={i} className="xmas-hero-bulb relative z-10 flex-shrink-0" style={{ '--bulb-color': c, animationDelay: `${i * 0.17}s` } as React.CSSProperties} />
-                  ))}
-                </div>
-
-                {/* BOTTOM lights */}
-                <div className="absolute bottom-0 left-3 right-3 flex items-center justify-between pointer-events-none" style={{ height: '0px', transform: 'translateY(6px)' }}>
-                  <div className="absolute left-0 right-0 top-1/2 h-px" style={{ background: 'rgba(255,255,255,0.2)' }} />
-                  {(['#8338EC','#FB5607','#3A86FF','#FFBE0B','#FF006E','#8338EC','#FB5607','#3A86FF']).map((c, i) => (
-                    <span key={i} className="xmas-hero-bulb relative z-10 flex-shrink-0" style={{ '--bulb-color': c, animationDelay: `${i * 0.17 + 0.5}s` } as React.CSSProperties} />
-                  ))}
-                </div>
-
-                {/* LEFT lights */}
-                <div className="absolute left-0 top-3 bottom-3 flex flex-col items-center justify-between pointer-events-none" style={{ width: '0px', transform: 'translateX(-6px)' }}>
-                  <div className="absolute top-0 bottom-0 left-1/2 w-px" style={{ background: 'rgba(255,255,255,0.2)' }} />
-                  {(['#FFBE0B','#FF006E','#8338EC','#FB5607']).map((c, i) => (
-                    <span key={i} className="xmas-hero-bulb relative z-10 flex-shrink-0" style={{ '--bulb-color': c, animationDelay: `${i * 0.25 + 0.1}s` } as React.CSSProperties} />
-                  ))}
-                </div>
-
-                {/* RIGHT lights */}
-                <div className="absolute right-0 top-3 bottom-3 flex flex-col items-center justify-between pointer-events-none" style={{ width: '0px', transform: 'translateX(6px)' }}>
-                  <div className="absolute top-0 bottom-0 left-1/2 w-px" style={{ background: 'rgba(255,255,255,0.2)' }} />
-                  {(['#3A86FF','#FFBE0B','#FF006E','#8338EC']).map((c, i) => (
-                    <span key={i} className="xmas-hero-bulb relative z-10 flex-shrink-0" style={{ '--bulb-color': c, animationDelay: `${i * 0.25 + 0.3}s` } as React.CSSProperties} />
-                  ))}
-                </div>
-
-                <p className="text-xs font-bold uppercase tracking-widest mb-0.5 mt-1" style={{ color: '#FFBE0B' }}>Per Slot</p>
-                <p className="text-3xl font-black text-white">
-                  ₱{ticketPrice ? ticketPrice.toLocaleString('en-PH') : '100'}
-                </p>
-              </div>
-
-              {heroRaffle && (
-                <div className="rounded-2xl px-5 py-3 border"
-                  style={{ background: 'rgba(255,255,255,0.04)', borderColor: 'rgba(255,255,255,0.08)' }}>
-                  <p className="text-xs font-bold uppercase tracking-widest mb-0.5 text-white/40">Draw closes in</p>
-                  <Countdown target={heroRaffle.drawDate} />
-                </div>
-              )}
+              <p className="text-white/50 text-base leading-relaxed">
+                Pick a slot. Watch the live draw. Drive home your dream vehicle — delivered anywhere in the Philippines.
+              </p>
             </div>
 
-            {/* Progress */}
-            {heroRaffle && (
-              <div className="mb-8 max-w-sm">
-                <ProgressBar sold={heroRaffle.soldTickets} max={heroRaffle.maxTickets} />
-              </div>
-            )}
-
-            {/* CTAs */}
-            <div className="flex flex-wrap gap-3 mb-8">
-              <Link href={raffleHref}
-                className="inline-flex items-center gap-2 px-7 py-4 rounded-xl font-bold text-white text-base transition-all hover:scale-[1.03] active:scale-[0.98]"
-                style={{ background: 'linear-gradient(135deg, #FFBE0B, #FB5607)', boxShadow: '0 8px 32px rgba(251,86,7,0.4)' }}>
-                <Zap className="w-5 h-5" />
-                {ticketPrice ? `Pick a Slot — ₱${ticketPrice.toLocaleString('en-PH')}` : 'Pick a Slot'}
-              </Link>
-              <Link href="/trust"
-                className="inline-flex items-center gap-2 px-7 py-4 rounded-xl font-bold text-white/70 text-base border border-white/10 hover:border-white/20 hover:text-white transition-all"
-                style={{ background: 'rgba(255,255,255,0.04)' }}>
-                <Play className="w-4 h-4" /> How It Works
-              </Link>
-            </div>
-
-            {/* Trust badges row */}
-            <div className="flex flex-wrap gap-4 text-sm text-white/40">
-              <span className="flex items-center gap-1.5">
-                <Trophy className="w-4 h-4" style={{ color: '#FFBE0B' }} /> Live Verified Draws
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Shield className="w-4 h-4" style={{ color: '#8338EC' }} /> DTI Registered
-              </span>
-            </div>
           </div>
         </div>
       </section>

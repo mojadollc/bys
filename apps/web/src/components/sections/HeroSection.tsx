@@ -17,15 +17,32 @@ export function HeroSection({ campaign, raffle }: HeroProps) {
   const ticketPrice = raffle ? `₱${raffle.ticketPrice.toLocaleString('en-PH')}` : null;
 
   return (
-    <section className="relative min-h-screen flex items-center overflow-hidden bg-hero-gradient">
+    <section className="relative min-h-screen flex items-center overflow-hidden"
+      style={{ background: 'linear-gradient(135deg, #1a0030 0%, #0d0015 30%, #1a0800 60%, #0d0500 100%)' }}>
+
+      {/* BYS palette orbs */}
+      <div className="absolute inset-0 pointer-events-none overflow-hidden">
+        <div className="absolute -top-32 -left-32 w-[600px] h-[600px] rounded-full blur-[120px] opacity-30"
+          style={{ background: '#8338EC' }} />
+        <div className="absolute top-1/3 -right-40 w-[500px] h-[500px] rounded-full blur-[100px] opacity-25"
+          style={{ background: '#FB5607' }} />
+        <div className="absolute bottom-0 left-1/3 w-[400px] h-[400px] rounded-full blur-[100px] opacity-20"
+          style={{ background: '#FF006E' }} />
+        <div className="absolute top-10 left-1/2 w-[300px] h-[300px] rounded-full blur-[80px] opacity-15"
+          style={{ background: '#FFBE0B' }} />
+        <div className="absolute bottom-1/4 right-1/4 w-[250px] h-[250px] rounded-full blur-[80px] opacity-15"
+          style={{ background: '#3A86FF' }} />
+      </div>
+
+      {/* Optional campaign image overlay */}
       {bgImage && (
-        <div
-          className="absolute inset-0 bg-cover bg-center opacity-20"
-          style={{ backgroundImage: `url(${bgImage})` }}
-        />
+        <div className="absolute inset-0 bg-cover bg-center opacity-10"
+          style={{ backgroundImage: `url(${bgImage})` }} />
       )}
-      <div className="absolute inset-0 bg-gradient-to-r from-dark-900 via-dark-900/80 to-transparent" />
-      <div className="absolute top-1/2 right-1/4 -translate-y-1/2 w-96 h-96 bg-brand-500/10 rounded-full blur-3xl pointer-events-none" />
+
+      {/* Left-side dark fade so text stays readable */}
+      <div className="absolute inset-0"
+        style={{ background: 'linear-gradient(90deg, rgba(10,0,20,0.85) 0%, rgba(10,0,20,0.5) 55%, transparent 100%)' }} />
 
       <div className="container-bys relative z-10 pt-[var(--nav-height)]">
         <div className="max-w-2xl py-20">

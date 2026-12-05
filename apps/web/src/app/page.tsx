@@ -123,24 +123,40 @@ export default async function HomePage() {
             </p>
 
             {/* Price + countdown */}
-            {(ticketPrice || heroRaffle) && (
-              <div className="flex flex-wrap items-center gap-4 mb-8">
-                {ticketPrice && (
-                  <div className="rounded-2xl px-5 py-3 border"
-                    style={{ background: 'rgba(255,190,11,0.08)', borderColor: 'rgba(255,190,11,0.2)' }}>
-                    <p className="text-xs font-bold uppercase tracking-widest mb-0.5" style={{ color: '#FFBE0B' }}>Per Slot</p>
-                    <p className="text-3xl font-black text-white">₱{ticketPrice.toLocaleString('en-PH')}</p>
-                  </div>
-                )}
-                {heroRaffle && (
-                  <div className="rounded-2xl px-5 py-3 border"
-                    style={{ background: 'rgba(255,255,255,0.04)', borderColor: 'rgba(255,255,255,0.08)' }}>
-                    <p className="text-xs font-bold uppercase tracking-widest mb-0.5 text-white/40">Draw closes in</p>
-                    <Countdown target={heroRaffle.drawDate} />
-                  </div>
-                )}
+            <div className="flex flex-wrap items-center gap-4 mb-8">
+              {/* Per Slot card — always visible, with Santa hat + xmas lights */}
+              <div className="relative rounded-2xl px-5 py-3 border overflow-visible"
+                style={{ background: 'rgba(255,190,11,0.08)', borderColor: 'rgba(255,190,11,0.3)' }}>
+
+                {/* Santa hat — top-left corner */}
+                <div className="absolute -top-4 -left-2 text-xl select-none" style={{ lineHeight: 1 }}>🎅</div>
+
+                {/* Christmas lights string across top */}
+                <div className="absolute -top-2 left-4 right-2 flex items-end justify-between pointer-events-none" style={{ height: '12px' }}>
+                  {/* wire */}
+                  <div className="absolute top-1 left-0 right-0 h-px" style={{ background: 'rgba(255,255,255,0.25)' }} />
+                  {(['#FF006E','#FFBE0B','#3A86FF','#FB5607','#8338EC','#FF006E','#FFBE0B']).map((c, i) => (
+                    <span key={i} className="xmas-hero-bulb relative z-10" style={{
+                      '--bulb-color': c,
+                      animationDelay: `${i * 0.18}s`,
+                    } as React.CSSProperties} />
+                  ))}
+                </div>
+
+                <p className="text-xs font-bold uppercase tracking-widest mb-0.5 mt-1" style={{ color: '#FFBE0B' }}>Per Slot</p>
+                <p className="text-3xl font-black text-white">
+                  ₱{ticketPrice ? ticketPrice.toLocaleString('en-PH') : '100'}
+                </p>
               </div>
-            )}
+
+              {heroRaffle && (
+                <div className="rounded-2xl px-5 py-3 border"
+                  style={{ background: 'rgba(255,255,255,0.04)', borderColor: 'rgba(255,255,255,0.08)' }}>
+                  <p className="text-xs font-bold uppercase tracking-widest mb-0.5 text-white/40">Draw closes in</p>
+                  <Countdown target={heroRaffle.drawDate} />
+                </div>
+              )}
+            </div>
 
             {/* Progress */}
             {heroRaffle && (

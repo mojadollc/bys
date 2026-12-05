@@ -332,13 +332,14 @@ body {
   border-radius: 50% 50% 45% 45%;
   background: var(--bulb-color);
   box-shadow: 0 0 5px 2px var(--bulb-color);
-  animation: heroBulbBlink 1.2s ease-in-out infinite;
+  animation: heroBulbBlink 1.4s ease-in-out infinite;
   margin-top: 2px;
+  flex-shrink: 0;
 }
 
 @keyframes heroBulbBlink {
-  0%, 100% { opacity: 1;   box-shadow: 0 0 6px 3px var(--bulb-color); }
-  50%       { opacity: 0.2; box-shadow: none; }
+  0%, 40%, 100% { opacity: 1;   box-shadow: 0 0 7px 3px var(--bulb-color); }
+  20%            { opacity: 0.15; box-shadow: none; }
 }
 
 /* Slow pulse for promo glow border */

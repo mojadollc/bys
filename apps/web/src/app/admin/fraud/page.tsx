@@ -26,7 +26,7 @@ export default function AdminFraudPage() {
     finally { setLoading(false); }
   }
 
-  useEffect(() => { load(filter); }, []);
+  useEffect(() => { load(filter); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function handle(flag: FraudFlag, dismiss: boolean) {
     const note = prompt(dismiss ? 'Dismiss reason:' : 'Review note:');

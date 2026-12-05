@@ -134,7 +134,7 @@ export function ChatWidget() {
       setUnread(0);
       apiFetch('/support/conversation/read', { method: 'PATCH' }).catch(() => {});
     }
-  }, [open, conv?.messages.length]);
+  }, [open, conv?.messages.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function openChat() {
     setOpen(true);

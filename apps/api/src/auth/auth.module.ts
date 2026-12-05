@@ -6,6 +6,7 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtStrategy } from './jwt.strategy';
 import { FirebaseService } from '../common/firebase.service';
+import { EmailService } from '../common/email.service';
 
 @Module({
   imports: [
@@ -20,7 +21,7 @@ import { FirebaseService } from '../common/firebase.service';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, FirebaseService],
+  providers: [AuthService, JwtStrategy, FirebaseService, EmailService],
   exports: [JwtModule, PassportModule, AuthService, FirebaseService],
 })
 export class AuthModule {}

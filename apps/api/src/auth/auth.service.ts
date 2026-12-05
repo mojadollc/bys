@@ -6,6 +6,7 @@ import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../common/prisma.service';
 import { FirebaseService } from '../common/firebase.service';
+import { EmailService } from '../common/email.service';
 import * as bcrypt from 'bcryptjs';
 import { randomBytes } from 'crypto';
 import {
@@ -28,6 +29,7 @@ export class AuthService {
     private jwt: JwtService,
     private config: ConfigService,
     private firebase: FirebaseService,
+    private email: EmailService,
   ) {}
 
   // ── Guest Login ─────────────────────────────────────────────────────────────
@@ -39,24 +41,35 @@ export class AuthService {
     const existing = await this.prisma.user.findUnique({ where: { email: dto.email } });
 
     if (existing) {
-      // If a full account exists with this email, return a flag so frontend can prompt login
       if (!existing.isGuest) {
         throw new ConflictException('An account with this email already exists. Please sign in.');
       }
-      // Returning guest — just issue new tokens
       const safeUser = await this.prisma.user.findUnique({ where: { id: existing.id }, select: { ...SAFE_USER, isGuest: true } });
       const tokens = await this.generateTokens(existing.id, existing.email, existing.role);
       return { user: safeUser, ...tokens, isNewGuest: false };
     }
 
-    // New guest — create account with random password
-    const passwordHash = await bcrypt.hash(randomBytes(32).toString('hex'), 10);
+    // Generate a readable 10-char temp password: e.g. "Bx7#mK2!qP"
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!@#';
+    const tempPassword = Array.from({ length: 10 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+    const passwordHash = await bcrypt.hash(tempPassword, 10);
+
     const user = await this.prisma.user.create({
       data: { email: dto.email, name: dto.name, passwordHash, isGuest: true },
       select: { ...SAFE_USER, isGuest: true },
     });
 
     const tokens = await this.generateTokens(user.id, user.email, user.role);
+
+    // Send welcome email with temp password — fire and forget
+    const webUrl = this.config.get<string>('WEB_URL', 'https://bys.beegoo.app');
+    this.email.sendGuestWelcome({
+      toEmail: user.email,
+      toName: user.name,
+      tempPassword,
+      dashboardUrl: `${webUrl}/dashboard`,
+    }).catch(() => {});
+
     return { user, ...tokens, isNewGuest: true };
   }
 

@@ -835,61 +835,48 @@ export default function LiveDrawPage() {
     }
   }, [state, playBlast]);
 
-  if (!state) {
-    return (
-      <div className="min-h-screen bg-dark-900 flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-brand-500 animate-spin" />
-      </div>
-    );
-  }
+  // "Selecting winner" escape: if scramble ended >8s ago and still no pick, bail out of stuck state
+  const [selectingTimedOut, setSelectingTimedOut] = useState(false);
+  const selectingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const totalTickets = state.raffle?.soldTickets || state.raffle?.maxTickets || 20;
-  const allRevealed  = state.picks.filter((p) => p.isRevealed);
+  const totalTickets = state?.raffle?.soldTickets || state?.raffle?.maxTickets || 20;
+  const allRevealed  = state?.picks.filter((p) => p.isRevealed) ?? [];
 
-  // Scramble state derived from server
   const scrambleActive = (() => {
-    if (!state.scrambleStartedAt || !state.scrambleDurationSec) return false;
+    if (!state?.scrambleStartedAt || !state?.scrambleDurationSec) return false;
     const elapsed = (Date.now() - new Date(state.scrambleStartedAt).getTime()) / 1000;
     return elapsed < state.scrambleDurationSec;
   })();
 
-  // Current active prize = first not yet picked
-  const activePrizeIdx = state.prizes.findIndex((_, i) => !state.picks.find((p) => p.prizeIndex === i));
-  // Pick awaiting reveal (picked but not yet revealed)
-  const activePick = state.picks.find((p) => !p.isRevealed) ?? null;
+  const activePrizeIdx = state?.prizes.findIndex((_, i) => !state.picks.find((p) => p.prizeIndex === i)) ?? -1;
+  const activePick = state?.picks.find((p) => !p.isRevealed) ?? null;
   const currentPrize = activePick
-    ? state.prizes[activePick.prizeIndex]
-    : activePrizeIdx >= 0 ? state.prizes[activePrizeIdx] : null;
+    ? state?.prizes[activePick.prizeIndex]
+    : activePrizeIdx >= 0 ? state?.prizes[activePrizeIdx] : null;
 
-  // The pick that was just revealed (for the winner card)
   const justRevealedPick = justRevealedIdx !== null
-    ? state.picks.find((p) => p.prizeIndex === justRevealedIdx && p.isRevealed) ?? null
+    ? state?.picks.find((p) => p.prizeIndex === justRevealedIdx && p.isRevealed) ?? null
     : null;
 
-  const isAllDone = state.status === 'COMPLETED' ||
-    (state.prizes.length > 0 && allRevealed.length === state.prizes.length);
+  const isAllDone = state?.status === 'COMPLETED' ||
+    ((state?.prizes.length ?? 0) > 0 && allRevealed.length === (state?.prizes.length ?? 0));
 
-  // Detect whether the current scrambleStartedAt belongs to the active prize.
-  // It does NOT if the last reveal happened AFTER scrambleStartedAt.
   const lastRevealedAt = allRevealed.length > 0
-    ? Math.max(...state.picks.filter((p) => p.isRevealed && p.revealedAt).map((p) => new Date(p.revealedAt!).getTime()))
+    ? Math.max(...(state?.picks.filter((p) => p.isRevealed && p.revealedAt).map((p) => new Date(p.revealedAt!).getTime()) ?? [0]))
     : 0;
-  const scrambleBelongsToCurrentPrize = state.scrambleStartedAt
+  const scrambleBelongsToCurrentPrize = state?.scrambleStartedAt
     ? new Date(state.scrambleStartedAt).getTime() > lastRevealedAt
     : false;
 
-  // Between prizes: prev prize revealed, scramble not yet started for next prize
-  const isBetweenPrizes = state.status === 'LIVE'
+  const isBetweenPrizes = state?.status === 'LIVE'
     && !activePick
     && activePrizeIdx > 0
     && !scrambleBelongsToCurrentPrize
     && !justRevealedPick;
 
-  // "Selecting winner" escape: if scramble ended >8s ago and still no pick, bail out of stuck state
-  const [selectingTimedOut, setSelectingTimedOut] = useState(false);
-  const selectingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isSelectingState = state.status === 'LIVE' && !scrambleActive && !activePick
+  const isSelectingState = state?.status === 'LIVE' && !scrambleActive && !activePick
     && activePrizeIdx >= 0 && scrambleBelongsToCurrentPrize && !isBetweenPrizes;
+
   useEffect(() => {
     if (isSelectingState) {
       if (!selectingTimeoutRef.current) {
@@ -900,6 +887,14 @@ export default function LiveDrawPage() {
       setSelectingTimedOut(false);
     }
   }, [isSelectingState]);
+
+  if (!state) {
+    return (
+      <div className="min-h-screen bg-dark-900 flex items-center justify-center">
+        <Loader2 className="w-8 h-8 text-brand-500 animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 bg-dark-900 flex flex-col lg:flex-row overflow-hidden" style={{ zIndex: 9999 }}>

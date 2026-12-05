@@ -63,7 +63,7 @@ export default function AdminSupportPage() {
       }
     } catch { setError('Failed to load conversations'); }
     finally { setLoading(false); }
-  }, [selected?.id]);
+  }, [selected?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { load(); const t = setInterval(load, 5000); return () => clearInterval(t); }, [load]);
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [selected?.messages.length]);

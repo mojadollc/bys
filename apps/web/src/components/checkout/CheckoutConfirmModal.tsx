@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { X, ShoppingCart, User, Mail, Lock, ChevronRight, Ticket } from 'lucide-react';
+import { X, ShoppingCart, Mail, User, ChevronRight, Ticket, Lock } from 'lucide-react';
 
 interface Props {
   slots: number[];
@@ -27,10 +27,15 @@ export function CheckoutConfirmModal({
 
   const inp = 'w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3.5 text-slate-900 text-base placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500 transition-all';
 
+  // Authenticated users skip the name/email form entirely
+  const needsDetails = isGuest && (!defaultName || !defaultEmail);
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!name.trim() || !email.trim()) return;
-    onConfirm(name.trim(), email.trim());
+    const n = needsDetails ? name.trim() : defaultName;
+    const em = needsDetails ? email.trim() : defaultEmail;
+    if (!n || !em) return;
+    onConfirm(n, em);
   }
 
   return (
@@ -78,48 +83,31 @@ export function CheckoutConfirmModal({
             </div>
           </div>
 
-          {/* Contact details */}
-          <div className="space-y-3">
-            <div>
-              <p className="text-slate-700 text-sm font-semibold">Your details</p>
-              <p className="text-slate-400 text-xs mt-0.5">
-                Ticket confirmation will be sent to this email.
-              </p>
-            </div>
-
-            <div className="relative">
-              <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-              <input
-                required
-                type="text"
-                placeholder="Full name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className={`${inp} pl-10`}
-                autoFocus
-              />
-            </div>
-
-            <div className="relative">
-              <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-              <input
-                required
-                type="email"
-                placeholder="Email address"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className={`${inp} pl-10`}
-              />
-            </div>
-          </div>
-
-          {/* Guest note — only shown when no account */}
-          {isGuest && (
-            <div className="flex items-start gap-2.5 bg-brand-50 border border-brand-200 rounded-2xl px-4 py-3">
-              <Mail className="w-4 h-4 text-brand-500 flex-shrink-0 mt-0.5" />
-              <p className="text-slate-600 text-xs leading-relaxed">
-                Just your name and email — buy tickets instantly. We&apos;ll email your ticket confirmation.
-              </p>
+          {/* Guest-only: collect name + email to create account */}
+          {needsDetails && (
+            <div className="space-y-3">
+              <div>
+                <p className="text-slate-700 text-sm font-semibold">Your details</p>
+                <p className="text-slate-400 text-xs mt-0.5">
+                  We&apos;ll create your account and email your login details after payment.
+                </p>
+              </div>
+              <div className="relative">
+                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                <input required type="text" placeholder="Full name" value={name}
+                  onChange={(e) => setName(e.target.value)} className={`${inp} pl-10`} autoFocus />
+              </div>
+              <div className="relative">
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                <input required type="email" placeholder="Email address" value={email}
+                  onChange={(e) => setEmail(e.target.value)} className={`${inp} pl-10`} />
+              </div>
+              <div className="flex items-start gap-2.5 bg-brand-50 border border-brand-200 rounded-2xl px-4 py-3">
+                <Mail className="w-4 h-4 text-brand-500 flex-shrink-0 mt-0.5" />
+                <p className="text-slate-600 text-xs leading-relaxed">
+                  After payment, your BYS account will be created automatically and your login details sent to this email.
+                </p>
+              </div>
             </div>
           )}
 
@@ -132,7 +120,7 @@ export function CheckoutConfirmModal({
           {/* CTA */}
           <button
             type="submit"
-            disabled={loading || !name.trim() || !email.trim()}
+            disabled={loading || (needsDetails && (!name.trim() || !email.trim()))}
             className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-brand-gradient text-white font-black text-base shadow-brand active:scale-[0.98] transition-all disabled:opacity-50 touch-manipulation min-h-[56px]"
           >
             {loading

@@ -54,7 +54,7 @@ export function Navbar() {
             : '',
         )}
         style={{
-          height: '64px',
+          height: '72px',
           paddingTop: 'env(safe-area-inset-top)',
           background: scrolled
             ? 'linear-gradient(135deg, rgba(255,190,11,0.97) 0%, rgba(251,86,7,0.97) 50%, rgba(255,0,110,0.97) 100%)'
@@ -71,9 +71,9 @@ export function Navbar() {
               <Image
                 src="/logo-desktop.png"
                 alt="MyLuckyWheels"
-                width={160}
-                height={40}
-                className="h-9 w-auto object-contain"
+                width={220}
+                height={56}
+                className="h-14 w-auto object-contain transition-transform duration-200 hover:scale-110"
                 priority
               />
             </div>
@@ -198,7 +198,7 @@ export function Navbar() {
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
           <div
             className="absolute left-0 right-0 border-b border-white/20 shadow-2xl"
-            style={{ top: '64px', background: 'linear-gradient(135deg, #FB5607 0%, #FF006E 100%)' }}
+            style={{ top: '72px', background: 'linear-gradient(135deg, #FB5607 0%, #FF006E 100%)' }}
             onClick={(e) => e.stopPropagation()}
           >
             <nav className="container-bys py-4 flex flex-col gap-1">

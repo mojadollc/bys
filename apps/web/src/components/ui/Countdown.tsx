@@ -104,6 +104,64 @@ function FlipCard({ value, label, isSecs }: { value: number; label: string; isSe
   );
 }
 
+function HurryBanner() {
+  return (
+    <div className="relative w-full overflow-hidden rounded-2xl mb-2"
+      style={{
+        background: 'linear-gradient(135deg, #7f1d1d 0%, #991b1b 40%, #7c2d12 100%)',
+        border: '1px solid rgba(239,68,68,0.4)',
+        boxShadow: '0 0 24px 4px rgba(239,68,68,0.25)',
+        animation: 'hurryPulse 1.8s ease-in-out infinite',
+      }}
+    >
+      {/* sweep shimmer */}
+      <div className="absolute inset-0 pointer-events-none"
+        style={{ background: 'linear-gradient(105deg, transparent 30%, rgba(255,255,255,0.08) 50%, transparent 70%)', animation: 'hurryShimmer 2.4s ease-in-out infinite' }} />
+
+      <div className="relative flex items-center justify-center gap-2 px-4 py-2.5">
+        {/* left flames */}
+        <span className="text-xl leading-none" style={{ animation: 'flameDance 0.6s ease-in-out infinite alternate' }}>🔥</span>
+        <span className="text-lg leading-none" style={{ animation: 'flameDance 0.6s ease-in-out infinite alternate-reverse', animationDelay: '0.15s' }}>🔥</span>
+
+        <div className="flex flex-col items-center">
+          <span className="text-white font-black text-sm uppercase tracking-widest leading-tight"
+            style={{ textShadow: '0 0 12px rgba(251,191,36,0.9), 0 0 24px rgba(239,68,68,0.7)' }}>
+            ⚡ Hurry! Limited Slots!
+          </span>
+          <span className="text-red-200/80 text-[10px] font-semibold uppercase tracking-wider mt-0.5"
+            style={{ animation: 'blink 1.2s step-start infinite' }}>
+            ● Selling out fast — grab yours now
+          </span>
+        </div>
+
+        {/* right flames */}
+        <span className="text-lg leading-none" style={{ animation: 'flameDance 0.6s ease-in-out infinite alternate-reverse', animationDelay: '0.3s' }}>🔥</span>
+        <span className="text-xl leading-none" style={{ animation: 'flameDance 0.6s ease-in-out infinite alternate' }}>🔥</span>
+      </div>
+
+      <style>{`
+        @keyframes hurryPulse {
+          0%,100% { box-shadow: 0 0 24px 4px rgba(239,68,68,0.25); }
+          50%      { box-shadow: 0 0 36px 10px rgba(239,68,68,0.5), 0 0 60px 16px rgba(249,115,22,0.2); }
+        }
+        @keyframes hurryShimmer {
+          0%   { transform: translateX(-100%); }
+          60%  { transform: translateX(200%); }
+          100% { transform: translateX(200%); }
+        }
+        @keyframes flameDance {
+          from { transform: scaleY(1) rotate(-4deg); }
+          to   { transform: scaleY(1.18) rotate(4deg); }
+        }
+        @keyframes blink {
+          0%,100% { opacity: 1; }
+          50%     { opacity: 0; }
+        }
+      `}</style>
+    </div>
+  );
+}
+
 export function Countdown({ target, compact }: { target: string; compact?: boolean }) {
   const [t, setT]       = useState(getTimeLeft(target));
   const [tick, setTick] = useState(0);
@@ -137,6 +195,7 @@ export function Countdown({ target, compact }: { target: string; compact?: boole
 
   return (
     <div className="flex flex-col items-center gap-1 w-full">
+      <HurryBanner />
       <LedBulbs tick={tick} />
       <div className="flex gap-2">
         {units.map(({ label, value }) => (

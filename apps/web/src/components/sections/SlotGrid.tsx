@@ -1,6 +1,7 @@
 'use client';
 import { useMemo, useState } from 'react';
-import { Loader2, Maximize2, ShoppingCart, Zap } from 'lucide-react';
+import { Loader2, Maximize2, ShoppingCart } from 'lucide-react';
+import { TicketIcon } from '@/components/ui/TicketIcon';
 import type { SlotCell } from '@bys/types';
 import { SlotCellButton } from './SlotCellButton';
 import { SlotPickerModal } from './SlotPickerModal';
@@ -178,7 +179,7 @@ export function SlotGrid({
                 boxShadow: '0 0 20px rgba(249,115,22,0.35)',
               }}
             >
-              <Zap className="w-3.5 h-3.5" />
+              <TicketIcon size={14} />
               Pick Slots
             </div>
           </div>

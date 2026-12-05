@@ -1,6 +1,7 @@
 'use client';
 import { useMemo, useState, useEffect } from 'react';
-import { X, Search, ShoppingCart, RefreshCw, Loader2, Sparkles } from 'lucide-react';
+import { X, Search, ShoppingCart, RefreshCw, Loader2 } from 'lucide-react';
+import { TicketIcon } from '@/components/ui/TicketIcon';
 import { cn } from '@/lib/utils';
 import type { SlotCell } from '@bys/types';
 import { SlotCellButton } from './SlotCellButton';
@@ -91,7 +92,7 @@ export function SlotPickerModal({
           {/* Title */}
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-orange-400 flex-shrink-0" />
+              <TicketIcon size={18} />
               <p className="text-white font-black text-base leading-tight">Choose Your Lucky Slots</p>
             </div>
             <p className="text-slate-500 text-xs mt-0.5">

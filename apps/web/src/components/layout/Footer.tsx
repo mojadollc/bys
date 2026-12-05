@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Ticket } from 'lucide-react';
+import Image from 'next/image';
 
 function IconInstagram() {
   return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>;
@@ -53,14 +53,15 @@ export function Footer() {
 
           {/* Brand column */}
           <div className="lg:col-span-2">
-            <Link href="/" className="inline-flex items-center gap-2.5 mb-5 group">
-              <div className="w-9 h-9 rounded-xl flex items-center justify-center"
-                style={{ background: 'linear-gradient(135deg, #FFBE0B, #FB5607)', boxShadow: '0 4px 16px rgba(251,86,7,0.3)' }}>
-                <Ticket className="w-5 h-5 text-white" />
-              </div>
-              <span className="text-xl font-black text-white tracking-tight">
-                My<span style={{ color: '#FFBE0B' }}>Lucky</span>Wheels
-              </span>
+            <Link href="/" className="inline-flex items-center mb-5">
+              <Image
+                src="/logo-desktop.png"
+                alt="MyLuckyWheels"
+                width={200}
+                height={52}
+                className="h-13 w-auto object-contain"
+                priority
+              />
             </Link>
 
             <p className="text-white/40 text-sm leading-relaxed max-w-xs mb-6">

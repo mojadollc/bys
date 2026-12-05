@@ -47,6 +47,13 @@ export class ArenaController {
     return { enabled: process.env['ARENA_DEMO_MODE'] === 'true' };
   }
 
+  @Post('demo-mode')
+  @UseGuards(AdminGuard)
+  setDemoMode(@Body() body: { enabled: boolean }) {
+    process.env['ARENA_DEMO_MODE'] = body.enabled ? 'true' : 'false';
+    return { enabled: body.enabled };
+  }
+
   @Get('snapshots/:snapshotId/verify')
   verifySnapshot(
     @Param('snapshotId') snapshotId: string,
@@ -189,6 +196,11 @@ export class ArenaAdminController {
   @Post('events/:id/live-draw/reveal/:prizeIndex')
   revealPrize(@Req() req: Request, @Param('id') id: string, @Param('prizeIndex') prizeIndex: string) {
     return this.arena.revealPrize(id, parseInt(prizeIndex, 10), auditCtx(req));
+  }
+
+  @Post('events/:id/live-draw/reset')
+  resetDraw(@Req() req: Request, @Param('id') id: string) {
+    return this.arena.resetDraw(id, auditCtx(req));
   }
 
   @Post('draws/:drawId/publish')

@@ -40,10 +40,10 @@ export const adminApi = {
     adminFetch<{ message: string }>('/admin/env/rebuild-web', { method: 'POST' }),
 
   getDemoMode: () =>
-    adminFetch<{ enabled: boolean }>('/admin/arena/demo-mode'),
+    adminFetch<{ enabled: boolean }>('/arena/demo-mode'),
 
   setDemoMode: (enabled: boolean) =>
-    adminFetch<{ enabled: boolean }>('/admin/arena/demo-mode', { method: 'POST', body: JSON.stringify({ enabled }) }),
+    adminFetch<{ enabled: boolean }>('/arena/demo-mode', { method: 'POST', body: JSON.stringify({ enabled }) }),
 
   uploadFiles: async (folder: string, files: File[]): Promise<string[]> => {
     let token = tokenStore.getAccess();
@@ -196,6 +196,9 @@ export const adminApi = {
 
   revealPrize: (drawEventId: string, prizeIndex: number) =>
     adminFetch<LiveDrawPick>(`/admin/arena/events/${drawEventId}/live-draw/reveal/${prizeIndex}`, { method: 'POST' }),
+
+  resetDraw: (drawEventId: string) =>
+    adminFetch<{ message: string }>(`/admin/arena/events/${drawEventId}/live-draw/reset`, { method: 'POST' }),
 };
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -372,7 +375,10 @@ export interface LiveDrawState {
   status: string;
   raffleTitle: string;
   prizes: Array<{ label: string }>;
-  raffle?: { soldTickets: number };
+  raffle?: { soldTickets: number; maxTickets: number };
+  scrambleStartedAt: string | null;
+  scrambleDurationSec: number | null;
+  scrambleActive: boolean;
   picks: Array<{
     prizeIndex: number;
     prizeLabel: string;
@@ -380,6 +386,7 @@ export interface LiveDrawState {
     ticketNumber: number | null;
     winnerName: string | null;
     revealedAt: string | null;
+    wheelPhase: 'spinning' | 'stopped' | 'revealed';
   }>;
 }
 

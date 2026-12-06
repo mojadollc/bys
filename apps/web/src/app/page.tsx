@@ -131,8 +131,8 @@ export default async function HomePage() {
                   </div>
                 </div>
 
-                {/* Slots taken pill */}
-                {heroRaffle && (
+                {/* Slots taken pill — only shown at ≥50% sold */}
+                {heroRaffle && (heroRaffle.soldTickets / heroRaffle.maxTickets) >= 0.5 && (
                   <div className="flex flex-col px-4 py-2.5 rounded-2xl"
                     style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }}>
                     <p className="text-[10px] font-bold uppercase tracking-widest text-white/40 leading-none mb-0.5">Slots taken</p>
@@ -268,22 +268,24 @@ export default async function HomePage() {
                           <h3 className="text-white font-black text-lg mb-1 leading-tight">{raffle.title}</h3>
                           <p className="text-white/40 text-sm mb-3 line-clamp-2">{raffle.description}</p>
 
-                          {/* Progress */}
-                          <div className="mb-3">
-                            <div className="flex justify-between text-xs mb-1.5">
-                              <span className="text-white/40">{raffle.soldTickets.toLocaleString()} taken</span>
-                              <span className="font-semibold" style={{ color: spotsLeft < 20 ? '#FF006E' : '#34d399' }}>
-                                {spotsLeft.toLocaleString()} left
-                              </span>
+                          {/* Progress — only shown at ≥50% sold */}
+                          {pct >= 50 && (
+                            <div className="mb-3">
+                              <div className="flex justify-between text-xs mb-1.5">
+                                <span className="text-white/40">{raffle.soldTickets.toLocaleString()} taken</span>
+                                <span className="font-semibold" style={{ color: spotsLeft < 20 ? '#FF006E' : '#34d399' }}>
+                                  {spotsLeft.toLocaleString()} left
+                                </span>
+                              </div>
+                              <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.06)' }}>
+                                <div className="h-full rounded-full transition-all"
+                                  style={{
+                                    width: `${pct}%`,
+                                    background: pct > 80 ? 'linear-gradient(90deg,#FB5607,#FF006E)' : 'linear-gradient(90deg,#FFBE0B,#FB5607)',
+                                  }} />
+                              </div>
                             </div>
-                            <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.06)' }}>
-                              <div className="h-full rounded-full transition-all"
-                                style={{
-                                  width: `${pct}%`,
-                                  background: pct > 80 ? 'linear-gradient(90deg,#FB5607,#FF006E)' : 'linear-gradient(90deg,#FFBE0B,#FB5607)',
-                                }} />
-                            </div>
-                          </div>
+                          )}
 
                           <div className="flex items-center gap-2 text-xs text-white/30">
                             <span>Closes:</span>

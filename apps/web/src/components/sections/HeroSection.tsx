@@ -63,7 +63,9 @@ function PriceCard({ price, maxTickets, soldTickets }: { price: string; maxTicke
       >
         {price}
       </p>
-      <p className="text-amber-300/50 text-[11px] mt-1">{maxTickets.toLocaleString()} total · {soldTickets.toLocaleString()} sold</p>
+      {soldTickets / maxTickets >= 0.5 && (
+        <p className="text-amber-300/50 text-[11px] mt-1">{maxTickets.toLocaleString()} total · {soldTickets.toLocaleString()} sold</p>
+      )}
 
       <style>{`
         @keyframes lightSweep {
@@ -87,6 +89,8 @@ function PriceCard({ price, maxTickets, soldTickets }: { price: string; maxTicke
 function StatCards({ raffle }: { raffle: Raffle }) {
   const pct = raffle.maxTickets > 0 ? Math.round((raffle.soldTickets / raffle.maxTickets) * 100) : 0;
   const remaining = raffle.maxTickets - raffle.soldTickets;
+
+  if (pct < 50) return null;
 
   const stats = [
     { label: 'Sold Tickets',    value: raffle.soldTickets.toLocaleString(), color: '#22c55e' },

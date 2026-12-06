@@ -36,7 +36,7 @@ function DiscountModal({
   }
 
   async function save() {
-    if (form.discountValue <= 0) { setError('Discount value must be greater than 0'); return; }
+    if (!form.discountValue || isNaN(form.discountValue) || form.discountValue <= 0) { setError('Discount value must be greater than 0'); return; }
     if (form.discountType === 'PERCENT' && form.discountValue > 100) { setError('Percentage cannot exceed 100'); return; }
     setSaving(true);
     try {
@@ -45,7 +45,7 @@ function DiscountModal({
           raffleId:      form.raffleId || null,
           minTickets:    form.minTickets,
           discountType:  form.discountType,
-          discountValue: form.discountValue,
+          discountValue: Number(form.discountValue),
           label:         form.label,
           isActive:      form.isActive,
         } as Partial<DiscountRule>);
@@ -54,7 +54,7 @@ function DiscountModal({
           raffleId:      form.raffleId || null,
           minTickets:    form.minTickets,
           discountType:  form.discountType,
-          discountValue: form.discountValue,
+          discountValue: Number(form.discountValue),
           label:         form.label,
           isActive:      form.isActive,
         } as Omit<DiscountRule, 'id' | 'createdAt' | 'updatedAt' | 'raffle'>);
@@ -151,14 +151,14 @@ function DiscountModal({
                   step={form.discountType === 'PERCENT' ? 0.1 : 1}
                   max={form.discountType === 'PERCENT' ? 100 : undefined}
                   className={`${inputCls} flex-1`}
-                  value={form.discountValue}
-                  onChange={(e) => set('discountValue', parseFloat(e.target.value) || 0)}
+                  value={form.discountValue || ''}
+                  onChange={(e) => set('discountValue', parseFloat(e.target.value))}
                 />
               </div>
               <p className="text-xs text-slate-400 mt-1">
                 {form.discountType === 'FIXED'
-                  ? `₱${form.discountValue.toFixed(2)} off the total when buying ${form.minTickets}+ tickets`
-                  : `${form.discountValue}% off the subtotal when buying ${form.minTickets}+ tickets`}
+                  ? `₱${(form.discountValue || 0).toFixed(2)} off the total when buying ${form.minTickets}+ tickets`
+                  : `${form.discountValue || 0}% off the subtotal when buying ${form.minTickets}+ tickets`}
               </p>
             </div>
 

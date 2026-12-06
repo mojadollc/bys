@@ -245,21 +245,19 @@ function AdminWheelDisplay({ ticketNumber, phase, onStopped }: {
         </div>
       )}
 
-      {/* Masked number — blinking */}
+      {/* Masked — ticket number hidden, blinking to build suspense */}
       {phase === 'masked' && (
         <div className="px-4 py-5 flex flex-col items-center gap-3"
           style={{ background: blink ? 'rgba(240,174,2,0.12)' : 'rgba(240,174,2,0.04)', transition: 'background 0.2s' }}>
-          <p className="text-amber-400/70 text-[10px] font-bold uppercase tracking-widest">Wheel stopped on</p>
+          <p className="text-amber-400/70 text-[10px] font-bold uppercase tracking-widest">Ticket Selected</p>
           <div className="relative">
-            {/* Masked overlay */}
             <p className="font-black font-mono text-4xl"
               style={{
                 color: blink ? '#F0AE02' : '#E6603A',
-                textShadow: blink ? '0 0 24px #F0AE02, 0 0 48px #F0AE0255' : '0 0 12px #E6603A55',
+                textShadow: blink ? '0 0 24px #F0AE0255' : '0 0 12px #E6603A33',
                 transition: 'color 0.2s, text-shadow 0.2s',
               }}>
-              #{ticketStr}
-            </p>
+              #?????</p>
           </div>
           <div className="flex gap-1.5">
             {[0,1,2,3,4].map((i) => (

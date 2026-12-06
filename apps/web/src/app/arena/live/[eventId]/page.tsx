@@ -152,6 +152,7 @@ function RouletteWheel({
   const [landingNum, setLandingNum]       = useState<number | null>(null);
   const [studTick, setStudTick]           = useState(0);
   const snapTargetRef                     = useRef<number | null>(null);
+  const winIdxRef                          = useRef<number>(-1); // which segment index holds the winner
   const [snapping, setSnapping]           = useState(false);
   const [segBlink, setSegBlink]           = useState(false);
   const [pointerDeg, setPointerDeg]       = useState(0);
@@ -210,6 +211,7 @@ function RouletteWheel({
     if (!landingTarget || running || lockedRef.current) return;
     lockedRef.current = true;
     const winIdx = Math.floor(Math.random() * SEGMENTS);
+    winIdxRef.current = winIdx;  // store so highlight can use it directly
     const newNums = buildWheelNums(max);
     newNums[winIdx] = landingTarget;
     setNums(newNums);
@@ -433,9 +435,9 @@ function RouletteWheel({
               </g>
             );
           })}
-          {highlightWhenStopped && !running && landingNum !== null && (() => {
-            const needleInWheel = ((-displayAngle % TWO_PI) + TWO_PI) % TWO_PI;
-            const hitIdx = Math.floor(((needleInWheel + Math.PI / 2 + TWO_PI) % TWO_PI) / segAngle) % SEGMENTS;
+          {highlightWhenStopped && !running && landingNum !== null && winIdxRef.current >= 0 && (() => {
+            // Use the stored winIdx directly — this is the exact segment the winner was placed in
+            const hitIdx = winIdxRef.current;
             const sA = hitIdx * segAngle - Math.PI / 2; const eA = sA + segAngle;
             // Full gold cover that blinks on/off hard
             return (

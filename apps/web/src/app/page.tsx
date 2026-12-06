@@ -7,6 +7,7 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { api } from '@/lib/api';
 import type { Raffle } from '@bys/types';
 import type { ApiVehicle } from '@/lib/types/api';
+import { PricePill } from '@/components/ui/PricePill';
 import { TESTIMONIALS, TRUST_STATS } from '@/lib/data/content';
 
 export const dynamic = 'force-dynamic';
@@ -121,15 +122,7 @@ export default async function HomePage() {
               {/* Price + slots row — compact pill on mobile */}
               <div className="flex items-center gap-3">
                 {/* Price pill */}
-                <div className="flex items-center gap-2 px-4 py-2.5 rounded-2xl"
-                  style={{ background: 'rgba(255,190,11,0.1)', border: '1px solid rgba(255,190,11,0.35)' }}>
-                  <div>
-                    <p className="text-[10px] font-bold uppercase tracking-widest leading-none mb-0.5" style={{ color: '#FFBE0B' }}>Per Slot</p>
-                    <p className="text-2xl sm:text-3xl font-black text-white leading-none">
-                      ₱{ticketPrice ? ticketPrice.toLocaleString('en-PH') : '100'}
-                    </p>
-                  </div>
-                </div>
+                <PricePill price={`₱${ticketPrice ? ticketPrice.toLocaleString('en-PH') : '100'}`} />
 
                 {/* Slots taken pill — only shown at ≥50% sold */}
                 {heroRaffle && (heroRaffle.soldTickets / heroRaffle.maxTickets) >= 0.5 && (

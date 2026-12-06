@@ -90,33 +90,31 @@ export function createWheelAudio(): WheelAudio | null {
     motorGain.connect(master)
 
     // Layer 1: sawtooth fundamental — the main mechanical whir
-    const motorOsc = context.createOscillator()
+    let motorOsc = context.createOscillator()
     const motorFilter = context.createBiquadFilter()
     motorOsc.type = 'sawtooth'
-    motorOsc.frequency.value = 55        // start low, will ramp up
+    motorOsc.frequency.value = 55
     motorFilter.type = 'lowpass'
     motorFilter.frequency.value = 2200
     motorFilter.Q.value = 0.8
     motorOsc.connect(motorFilter)
     motorFilter.connect(motorGain)
-    motorOsc.start()
 
     // Layer 2: sub sine — deep body rumble
-    const subOsc = context.createOscillator()
+    let subOsc = context.createOscillator()
     const subGain = context.createGain()
     subOsc.type = 'sine'
-    subOsc.frequency.value = 27          // half of fundamental
+    subOsc.frequency.value = 27
     subGain.gain.value = 0.55
     subOsc.connect(subGain)
     subGain.connect(motorGain)
-    subOsc.start()
 
     // Layer 3: square rattle — the ball bouncing in the track
-    const rattleOsc = context.createOscillator()
+    let rattleOsc = context.createOscillator()
     const rattleFilter = context.createBiquadFilter()
     const rattleGain = context.createGain()
     rattleOsc.type = 'square'
-    rattleOsc.frequency.value = 110      // 2x fundamental
+    rattleOsc.frequency.value = 110
     rattleFilter.type = 'bandpass'
     rattleFilter.frequency.value = 1200
     rattleFilter.Q.value = 2.5
@@ -124,10 +122,9 @@ export function createWheelAudio(): WheelAudio | null {
     rattleOsc.connect(rattleFilter)
     rattleFilter.connect(rattleGain)
     rattleGain.connect(motorGain)
-    rattleOsc.start()
 
     // Layer 4: high shimmer — air/bearing noise at speed
-    const shimmerOsc = context.createOscillator()
+    let shimmerOsc = context.createOscillator()
     const shimmerFilter = context.createBiquadFilter()
     const shimmerGain = context.createGain()
     shimmerOsc.type = 'sawtooth'
@@ -138,8 +135,8 @@ export function createWheelAudio(): WheelAudio | null {
     shimmerOsc.connect(shimmerFilter)
     shimmerFilter.connect(shimmerGain)
     shimmerGain.connect(motorGain)
-    shimmerOsc.start()
 
+    let motorStarted = false
     let currentMotorPitch = 55
 
     const resume = () => {
@@ -177,6 +174,14 @@ export function createWheelAudio(): WheelAudio | null {
         resume()
         const now = context.currentTime
         const accelSec = Math.max(0.3, accelerationMs / 1000)
+        // Start oscillators only on first call
+        if (!motorStarted) {
+          motorStarted = true
+          motorOsc.start(now)
+          subOsc.start(now)
+          rattleOsc.start(now)
+          shimmerOsc.start(now)
+        }
         // Ramp gain: silent → full over acceleration time
         motorGain.gain.cancelScheduledValues(now)
         motorGain.gain.setValueAtTime(0.0001, now)
@@ -245,7 +250,9 @@ export function createWheelAudio(): WheelAudio | null {
 
       dispose() {
         try {
-          motorOsc.stop(); subOsc.stop(); rattleOsc.stop(); shimmerOsc.stop()
+          if (motorStarted) {
+            motorOsc.stop(); subOsc.stop(); rattleOsc.stop(); shimmerOsc.stop()
+          }
           void context.close().catch(() => {})
         } catch { /* already stopped */ }
       },

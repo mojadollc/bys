@@ -290,7 +290,7 @@ function RouletteWheel({
       if (slowdown < 0.25) {
         reshuffleRef.current += dt;
         const interval = 0.06 + slowdown * 0.5;
-        if (reshuffleRef.current >= interval) { reshuffleRef.current = 0; setNums(buildWheelNums(ticketNumbers)); } }
+        if (reshuffleRef.current >= interval) { reshuffleRef.current = 0; setNums(buildWheelNums(ticketNumbers)); }
       }
       rafRef.current = requestAnimationFrame(frame);
     }

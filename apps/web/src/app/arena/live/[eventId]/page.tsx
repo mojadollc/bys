@@ -1070,28 +1070,41 @@ export default function LiveDrawPage() {
   const isSelectingState = state?.status === 'LIVE' && !scrambleActive && !activePick
     && activePrizeIdx >= 0 && scrambleBelongsToCurrentPrize && !isBetweenPrizes;
 
-  // Track when scramble ends so we can delay the mystery phase until the wheel snap finishes
-  const scrambleEndedAtRef = useRef<number>(0);
-  const prevScrambleActiveRef = useRef(false);
-  const [wheelSnapDone, setWheelSnapDone] = useState(false);
-  const wheelSnapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Snap delay: after scramble ends, show wheel snapping for 2.8s before mystery phase.
+  // Key: track by scrambleStartedAt string so each new scramble gets its own timer.
+  const [snapReadyKey, setSnapReadyKey] = useState<string>(''); // the scrambleStartedAt that has completed its snap
+  const snapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const prevScrambleStartedAt = useRef<string | null>(null);
 
   useEffect(() => {
-    if (prevScrambleActiveRef.current && !scrambleActive) {
-      scrambleEndedAtRef.current = Date.now();
-      setWheelSnapDone(false);
-      if (wheelSnapTimerRef.current) clearTimeout(wheelSnapTimerRef.current);
-      wheelSnapTimerRef.current = setTimeout(() => setWheelSnapDone(true), 2800);
+    if (!state) return;
+    const sat = state.scrambleStartedAt ?? null;
+    const dur = state.scrambleDurationSec ?? 0;
+    if (sat === prevScrambleStartedAt.current) return;
+    prevScrambleStartedAt.current = sat;
+    // New scramble started — clear any pending snap timer
+    if (snapTimerRef.current) { clearTimeout(snapTimerRef.current); snapTimerRef.current = null; }
+    if (!sat) return;
+    // Calculate how long ago the scramble ended
+    const scrambleEndMs = new Date(sat).getTime() + dur * 1000;
+    const msAgoEnded = Date.now() - scrambleEndMs;
+    if (msAgoEnded < 0) {
+      // Scramble still running — wait for it to end, then add 2800ms snap window
+      snapTimerRef.current = setTimeout(() => setSnapReadyKey(sat), -msAgoEnded + 2800);
+    } else if (msAgoEnded < 2800) {
+      // Scramble ended recently — wait out the remaining snap window
+      snapTimerRef.current = setTimeout(() => setSnapReadyKey(sat), 2800 - msAgoEnded);
+    } else {
+      // Scramble ended long ago (page loaded late) — snap is already done
+      setSnapReadyKey(sat);
     }
-    if (scrambleActive) {
-      setWheelSnapDone(false);
-      if (wheelSnapTimerRef.current) { clearTimeout(wheelSnapTimerRef.current); wheelSnapTimerRef.current = null; }
-    }
-    prevScrambleActiveRef.current = scrambleActive;
-  }, [scrambleActive]);
+  }, [state]);
 
-  // During the 2.8s snap window after scramble ends (pick exists but wheel still animating)
-  const isWheelSnapping = !!(activePick && !activePick.isRevealed && !scrambleActive && !wheelSnapDone);
+  // snapDone = true when the current scramble's snap animation has finished
+  const snapDone = !!(state?.scrambleStartedAt && snapReadyKey === state.scrambleStartedAt);
+
+  // During the snap window: pick exists, scramble done, snap not yet complete
+  const isWheelSnapping = !!(activePick && !activePick.isRevealed && !scrambleActive && !snapDone);
 
   const [selectingTimedOut, setSelectingTimedOut] = useState(false);
   const selectingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1105,9 +1118,8 @@ export default function LiveDrawPage() {
     }
   }, [isSelectingState]);
 
-  // Mystery phase: wheel stopped, pick committed, not yet revealed — delayed until snap animation finishes
-  const isMysteryPhase = !!(activePick && !activePick.isRevealed && !scrambleActive && wheelSnapDone &&
-    (activePick.wheelPhase === 'stopped' || activePick.wheelPhase === 'revealed' || !activePick.wheelPhase));
+  // Mystery phase: pick committed, snap animation done, waiting for admin reveal
+  const isMysteryPhase = !!(activePick && !activePick.isRevealed && !scrambleActive && snapDone);
 
   if (!state) {
     return (

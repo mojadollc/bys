@@ -97,7 +97,7 @@ function ActivityLog({ eventId }: { eventId: string }) {
 
 const SEGMENTS = 16;
 const TWO_PI   = Math.PI * 2;
-const FULL_VEL = TWO_PI * 4;  // 4 rev/s at full speed
+const FULL_VEL = TWO_PI * 4;  // 4 rev/s at full speed - will be overridden by admin settings
 
 function padTicket(n: number, max: number) {
   const digits = max >= 10000 ? 5 : 4;
@@ -117,29 +117,38 @@ const SEG_TEXT_COLORS = [
   '#ffffff', '#064E3B', '#ffffff', '#ffffff',
 ];
 
-function buildWheelNums(max: number): number[] {
-  const set = new Set<number>();
-  while (set.size < SEGMENTS) set.add(Math.floor(Math.random() * max) + 1);
-  return Array.from(set);
+function buildWheelNums(ticketNumbers: number[]): number[] {
+  // Shuffle and take SEGMENTS unique numbers from actual tickets
+  const shuffled = [...ticketNumbers].sort(() => Math.random() - 0.5);
+  return shuffled.slice(0, SEGMENTS);
 }
 
 function RouletteWheel({
-  ticketCount, running, slowdown, onTick, landingTarget, highlightWhenStopped, hideNumbers, idle,
+  ticketNumbers,
+  running,
+  slowdown,
+  onTick,
+  landingTarget,
+  highlightWhenStopped,
+  hideNumbers,
+  idle,
+  wheelSpeed = 4,
 }: {
-  ticketCount: number;
+  ticketNumbers: number[];
   running: boolean;
   slowdown: number;
   onTick?: (isSlow: boolean) => void;
   landingTarget?: number | null;
   highlightWhenStopped?: boolean;
   hideNumbers?: boolean;
-  idle?: boolean; // standby mode: spins slowly with random light show, no audio
+  idle?: boolean;
+  wheelSpeed?: number;
 }) {
-  const max = Math.max(ticketCount, SEGMENTS + 1);
-  const [nums, setNums] = useState<number[]>(() => buildWheelNums(max));
+  const max = ticketNumbers.length > 0 ? Math.max(...ticketNumbers) : SEGMENTS + 1;
+  const [nums, setNums] = useState<number[]>(() => buildWheelNums(ticketNumbers));
 
   const angleRef        = useRef(0);
-  const velRef          = useRef(FULL_VEL);
+  const velRef          = useRef(TWO_PI * wheelSpeed); // Use dynamic wheel speed
   const rafRef          = useRef<number>(0);
   const lastTRef        = useRef<number>(0);
   const reshuffleRef    = useRef<number>(0);
@@ -192,9 +201,9 @@ function RouletteWheel({
     if (running) {
       audioRef.current?.dispose();
       audioRef.current = createWheelAudio();
-      audioRef.current?.startMotor(1200);  // 1.2s ramp-up matches physics
-      setNums(buildWheelNums(max));
-      velRef.current = FULL_VEL;
+      audioRef.current?.startMotor(1200);
+      setNums(buildWheelNums(ticketNumbers));
+      velRef.current = TWO_PI * wheelSpeed; // Use dynamic wheel speed
       setLandingNum(null);
       reshuffleRef.current = 0;
       lockedRef.current = false;
@@ -205,14 +214,13 @@ function RouletteWheel({
     } else {
       audioRef.current?.stopMotor();
     }
-  }, [running, max]);
+  }, [running, ticketNumbers, wheelSpeed]);
 
   useEffect(() => {
     if (!landingTarget || running || lockedRef.current) return;
     lockedRef.current = true;
     const winIdx = Math.floor(Math.random() * SEGMENTS);
-    winIdxRef.current = winIdx;  // store so highlight can use it directly
-    const newNums = buildWheelNums(max);
+    const newNums = buildWheelNums(ticketNumbers);
     newNums[winIdx] = landingTarget;
     setNums(newNums);
     const segAngle = TWO_PI / SEGMENTS;
@@ -223,7 +231,7 @@ function RouletteWheel({
     snapTargetRef.current = targetAngle;
     setSnapping(true);
     setLandingNum(landingTarget);
-  }, [landingTarget, running, max]);
+  }, [landingTarget, running, ticketNumbers]);
 
   useEffect(() => {
     if (!snapping || snapTargetRef.current === null) return;
@@ -263,7 +271,7 @@ function RouletteWheel({
       lastTRef.current = now;
       // Natural deceleration: exponential ease-out — wheel loses speed proportionally
       // slowdown=0 → full speed, slowdown=1 → stopped
-      const targetVel = FULL_VEL * Math.max(0, 1 - slowdown);
+      const targetVel = (TWO_PI * wheelSpeed) * Math.max(0, 1 - slowdown); // Use dynamic wheel speed
       // Smooth lerp with tighter constant for gradual glide (not snap)
       const lerpK = slowdown > 0.6 ? 1.8 : slowdown > 0.3 ? 2.4 : 3.5;
       velRef.current += (targetVel - velRef.current) * Math.min(dt * lerpK, 1);
@@ -279,17 +287,16 @@ function RouletteWheel({
       }
       const seg = Math.floor(((angleRef.current % TWO_PI) + TWO_PI) % TWO_PI / segAngle);
       if (seg !== prevSegRef.current) { prevSegRef.current = seg; kickPointer(slowdown > 0.35); }
-      // Reshuffle numbers only at high speed (looks like blur of numbers)
       if (slowdown < 0.25) {
         reshuffleRef.current += dt;
         const interval = 0.06 + slowdown * 0.5;
-        if (reshuffleRef.current >= interval) { reshuffleRef.current = 0; setNums(buildWheelNums(max)); }
+        if (reshuffleRef.current >= interval) { reshuffleRef.current = 0; setNums(buildWheelNums(ticketNumbers)); } }
       }
       rafRef.current = requestAnimationFrame(frame);
     }
     rafRef.current = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(rafRef.current);
-  }, [running, slowdown, kickPointer, max, snapping]);
+  }, [running, slowdown, kickPointer, ticketNumbers, wheelSpeed]);
 
   // ── Idle mode: slow auto-spin with no audio ──────────────────────────────
   const idleRafRef = useRef<number>(0);
@@ -364,11 +371,13 @@ function RouletteWheel({
   const glowSpread = idle ? 5 : (running ? Math.round(12 + slowdown * 28) : 8) + (glowPulse ? 10 : 0);
   const glowOpacity = idle ? 0.20 : (running ? 0.3 + slowdown * 0.5 : 0.18) + (glowPulse ? 0.25 : 0);
 
+  const totalPool = ticketNumbers.length;
+
   return (
     <div className="flex flex-col items-center gap-4 w-full">
       <p className="text-dark-400 text-xs font-mono">
-        Pool: <span className="text-amber-400 font-black">{ticketCount.toLocaleString()}</span> tickets
-        {ticketCount > SEGMENTS && <span className="text-dark-500 ml-1">(16 shown)</span>}
+        Pool: <span className="text-amber-400 font-black">{totalPool.toLocaleString()}</span> tickets
+        {totalPool > SEGMENTS && <span className="text-dark-500 ml-1">(16 shown)</span>}
       </p>
       <div className="relative mx-auto" style={{ width: 'clamp(280px, 82vw, 520px)', height: 'clamp(280px, 82vw, 520px)' }}>
         <div className="absolute inset-0 rounded-full pointer-events-none"
@@ -912,12 +921,13 @@ function WaitingForPickCard({ status, ticketCount = 20 }: { status: 'scrambled' 
         {isStarting && (
           <div className="w-full mt-2">
             <RouletteWheel
-              ticketCount={ticketCount}
+              ticketNumbers={Array.from({ length: ticketCount }, (_, i) => i + 1)}
               running={false}
               slowdown={0}
               landingTarget={null}
               idle={true}
               hideNumbers={false}
+              wheelSpeed={4}
             />
           </div>
         )}
@@ -969,7 +979,15 @@ export default function LiveDrawPage() {
   const [state, setState] = useState<LiveDrawState | null>(null);
   const [logOpen, setLogOpen] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
+  const [wheelSpeed, setWheelSpeed] = useState(4);
+  const [soundVolume, setSoundVolume] = useState(80);
+  const [confettiIntensity, setConfettiIntensity] = useState(3);
   const { playTick, playSlowTick, playTicketReveal, playWinnerBlast, playCrowdCheer, playFireworks, playVictoryMusic, playApplause, playWhistle } = useSoundEngine();
+
+  // Adjust sound volume for all audio effects
+  const adjustVolume = useCallback((baseVolume: number) => {
+    return baseVolume * (soundVolume / 100);
+  }, [soundVolume]);
 
   const handleTick = useCallback((isSlow: boolean) => {
     if (isSlow) playSlowTick(); else playTick();
@@ -977,6 +995,13 @@ export default function LiveDrawPage() {
 
   useEffect(() => {
     setSoundOn(isSoundEnabled());
+    // Load admin wheel settings
+    const savedSpeed = localStorage.getItem('bys-wheel-speed');
+    const savedVolume = localStorage.getItem('bys-sound-volume');
+    const savedConfetti = localStorage.getItem('bys-confetti-intensity');
+    if (savedSpeed) setWheelSpeed(parseFloat(savedSpeed));
+    if (savedVolume) setSoundVolume(parseInt(savedVolume));
+    if (savedConfetti) setConfettiIntensity(parseInt(savedConfetti));
     window.scrollTo(0, 0);
     document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = ''; };
@@ -986,6 +1011,7 @@ export default function LiveDrawPage() {
 
   // ── Celebration state ──────────────────────────────────────────────────────
   const [confettiBlasts, setConfettiBlasts] = useState(0);
+  const [confettiPieces, setConfettiPieces] = useState(90); // Base pieces
   const [justRevealedIdx, setJustRevealedIdx] = useState<number | null>(null);
   const [scrambleSlowdown, setScrambleSlowdown] = useState(0);
   const prevRevealedCount = useRef(0);
@@ -1009,7 +1035,12 @@ export default function LiveDrawPage() {
     }
   }, [state]);
 
-  // Detect new reveal → 3-blast cinematic sequence
+  // Adjust confetti pieces based on intensity
+  useEffect(() => {
+    setConfettiPieces(90 * confettiIntensity);
+  }, [confettiIntensity]);
+
+  // Detect new reveal → 3-blast cinematic sequence with intensity scaling
   useEffect(() => {
     if (!state) return;
     const revealedCount = state.picks.filter((p) => p.isRevealed).length;
@@ -1019,7 +1050,7 @@ export default function LiveDrawPage() {
       if (latest && !celebrationFiredRef.current.has(latest.prizeIndex)) {
         celebrationFiredRef.current.add(latest.prizeIndex);
         setJustRevealedIdx(latest.prizeIndex);
-        // Reset blast counter so GrandConfetti fires fresh 3 waves
+        // Reset blast counter so GrandConfetti fires fresh waves
         setConfettiBlasts(0);
         // Blast 1 — immediate confetti + winner blast + applause
         setConfettiBlasts(1); playTicketReveal(); playWinnerBlast(); playApplause();
@@ -1248,12 +1279,13 @@ export default function LiveDrawPage() {
                 <p className="text-dark-400 text-sm">The host will begin shortly. Stay tuned!</p>
               </div>
               <RouletteWheel
-                ticketCount={totalTickets}
+                ticketNumbers={Array.from({ length: totalTickets }, (_, i) => i + 1)}
                 running={false}
                 slowdown={0}
                 landingTarget={null}
                 idle={true}
                 hideNumbers={false}
+                wheelSpeed={wheelSpeed}
               />
             </div>
           )}
@@ -1271,7 +1303,7 @@ export default function LiveDrawPage() {
                 )}
               </div>
               <ScrambleCountdown startedAt={state.scrambleStartedAt!} durationSec={state.scrambleDurationSec!} onSlowdown={setScrambleSlowdown} />
-              <RouletteWheel ticketCount={totalTickets} running={true} slowdown={scrambleSlowdown} onTick={handleTick} landingTarget={null} />
+              <RouletteWheel ticketNumbers={Array.from({ length: totalTickets }, (_, i) => i + 1)} running={true} slowdown={scrambleSlowdown} onTick={handleTick} landingTarget={null} />
             </div>
           )}
 
@@ -1279,7 +1311,7 @@ export default function LiveDrawPage() {
           {isBetweenPrizes && (
             <div className="w-full max-w-2xl flex flex-col items-center gap-5">
               <WaitingNextPrizeCard nextPrizeLabel={state.prizes[activePrizeIdx]?.label ?? `Prize ${activePrizeIdx + 1}`} nextPrizeNumber={activePrizeIdx + 1} />
-              <RouletteWheel ticketCount={totalTickets} running={false} slowdown={0} landingTarget={null} idle={true} />
+              <RouletteWheel ticketNumbers={Array.from({ length: totalTickets }, (_, i) => i + 1)} running={false} slowdown={0} landingTarget={null} idle={true} />
             </div>
           )}
 
@@ -1292,7 +1324,7 @@ export default function LiveDrawPage() {
                   <p className="text-white font-black text-sm">Now Drawing: {currentPrize.label}</p>
                 </div>
               )}
-              <RouletteWheel ticketCount={totalTickets} running={false} slowdown={0} landingTarget={null} idle={true} />
+              <RouletteWheel ticketNumbers={Array.from({ length: totalTickets }, (_, i) => i + 1)} running={false} slowdown={0} landingTarget={null} idle={true} />
               <div className="space-y-1 text-center">
                 <p className="text-amber-400 font-black text-lg uppercase tracking-widest animate-pulse">🎯 Selecting Winner…</p>
                 <p className="text-slate-400 text-sm">{selectingTimedOut ? 'Waiting for host to pick…' : 'Host is picking the winning ticket'}</p>
@@ -1310,7 +1342,7 @@ export default function LiveDrawPage() {
                 </div>
               )}
               <RouletteWheel
-                ticketCount={totalTickets}
+                ticketNumbers={Array.from({ length: totalTickets }, (_, i) => i + 1)}
                 running={false}
                 slowdown={0}
                 landingTarget={activePick!.ticketNumber}
@@ -1330,7 +1362,7 @@ export default function LiveDrawPage() {
                 </div>
               )}
               <RouletteWheel
-                ticketCount={totalTickets}
+                ticketNumbers={Array.from({ length: totalTickets }, (_, i) => i + 1)}
                 running={false}
                 slowdown={0}
                 landingTarget={activePick.ticketNumber}
@@ -1374,7 +1406,7 @@ export default function LiveDrawPage() {
                   <p className="text-white font-black text-sm">Now Drawing: {state.prizes[0].label}</p>
                 </div>
               )}
-              <RouletteWheel ticketCount={totalTickets} running={false} slowdown={0} landingTarget={null} idle={true} />
+              <RouletteWheel ticketNumbers={Array.from({ length: totalTickets }, (_, i) => i + 1)} running={false} slowdown={0} landingTarget={null} idle={true} />
               <div className="space-y-1 text-center">
                 <p className="text-indigo-300 font-black text-xl uppercase tracking-widest animate-pulse">Get Ready!</p>
                 <p className="text-slate-400 text-sm">Waiting for host to Roll the Roulette Wheel</p>

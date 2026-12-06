@@ -210,218 +210,15 @@ function buildAdminNums(max: number): number[] {
   return Array.from(s);
 }
 
-function AdminRouletteWheel({ ticketNumber, maxTickets, phase, onDone }: {
-  ticketNumber: number | null;
-  maxTickets: number;
-  phase: WheelPhase;
-  onDone: () => void;
-}) {
-  const max = Math.max(maxTickets, ADMIN_SEGMENTS + 1);
-  const [nums, setNums] = useState<number[]>(() => buildAdminNums(max));
-  const angleRef = useRef(0);
-  const rafRef = useRef<number>(0);
-  const lastTRef = useRef(0);
-  const prevSegRef = useRef(-1);
-  const [displayAngle, setDisplayAngle] = useState(0);
-  const [pointerDeg, setPointerDeg] = useState(0);
-  const pointerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const doneFired = useRef(false);
-  const reshuffleRef = useRef(0);
-
-  const kickPointer = useCallback((slow: boolean) => {
-    if (pointerTimer.current) clearTimeout(pointerTimer.current);
-    setPointerDeg(slow ? -22 : -10);
-    pointerTimer.current = setTimeout(() => {
-      setPointerDeg(4);
-      setTimeout(() => setPointerDeg(0), 50);
-    }, slow ? 200 : 80);
-  }, []);
-
-  // Spinning phase — free spin with reshuffling numbers
-  useEffect(() => {
-    if (phase !== 'spinning') {
-      cancelAnimationFrame(rafRef.current);
-      return;
-    }
-    doneFired.current = false;
-    prevSegRef.current = -1;
-    lastTRef.current = performance.now();
-    const segAngle = ADMIN_TWO_PI / ADMIN_SEGMENTS;
-    const vel = ADMIN_TWO_PI * 3.5; // 3.5 rev/s
-
-    function frame(now: number) {
-      const dt = Math.min((now - lastTRef.current) / 1000, 0.05);
-      lastTRef.current = now;
-      angleRef.current = (angleRef.current + vel * dt) % ADMIN_TWO_PI;
-      setDisplayAngle(angleRef.current);
-      reshuffleRef.current += dt;
-      if (reshuffleRef.current > 0.06) {
-        reshuffleRef.current = 0;
-        setNums(buildAdminNums(max));
-      }
-      const seg = Math.floor(((angleRef.current % ADMIN_TWO_PI) + ADMIN_TWO_PI) % ADMIN_TWO_PI / segAngle);
-      if (seg !== prevSegRef.current) {
-        prevSegRef.current = seg;
-        kickPointer(false);
-      }
-      rafRef.current = requestAnimationFrame(frame);
-    }
-    rafRef.current = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(rafRef.current);
-  }, [phase, max, kickPointer]);
-
-  // Snapping phase — ease-out to winning ticket
-  useEffect(() => {
-    if (phase !== 'snapping' || ticketNumber === null) return;
-    cancelAnimationFrame(rafRef.current);
-
-    const winIdx = Math.floor(Math.random() * ADMIN_SEGMENTS);
-    const newNums = buildAdminNums(max);
-    newNums[winIdx] = ticketNumber;
-    setNums(newNums);
-
-    const segAngle = ADMIN_TWO_PI / ADMIN_SEGMENTS;
-    const segCenter = winIdx * segAngle + segAngle / 2 - Math.PI / 2;
-    const pointer = (ADMIN_TWO_PI * 3) / 4;
-    let target = ((pointer - segCenter) % ADMIN_TWO_PI + ADMIN_TWO_PI) % ADMIN_TWO_PI;
-    target += ADMIN_TWO_PI * 3.5;
-
-    const startAngle = angleRef.current;
-    let start: number | null = null;
-    const DURATION = 2800;
-
-    function easeOut(t: number) {
-      return 1 - Math.pow(1 - t, 4);
-    }
-
-    function frame(now: number) {
-      if (start === null) start = now;
-      const t = Math.min((now - start) / DURATION, 1);
-      const angle = startAngle + (target - startAngle) * easeOut(t);
-      angleRef.current = angle % ADMIN_TWO_PI;
-      setDisplayAngle(angleRef.current);
-
-      const totalDeg = (angle * 180) / Math.PI;
-      const seg = Math.floor(totalDeg / (360 / ADMIN_SEGMENTS));
-      if (seg !== prevSegRef.current) {
-        prevSegRef.current = seg;
-        kickPointer(t > 0.5);
-      }
-
-      if (t < 1) {
-        rafRef.current = requestAnimationFrame(frame);
-      } else if (!doneFired.current) {
-        doneFired.current = true;
-        kickPointer(true);
-        onDone();
-      }
-    }
-    rafRef.current = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(rafRef.current);
-  }, [phase, ticketNumber, max, kickPointer, onDone]);
-
-  useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
-
-  if (phase === 'idle') return null;
-
-  const SIZE = 260;
-  const CANVAS = SIZE + 50;
-  const OFF = 25;
-  const CCX = SIZE / 2 + OFF;
-  const CCY = SIZE / 2 + OFF;
-  const R = SIZE / 2 - 14;
-  const segAngle = ADMIN_TWO_PI / ADMIN_SEGMENTS;
-  const digits = (ticketNumber ?? 0) >= 10000 ? 5 : 4;
-
-  return (
-    <div className="flex flex-col items-center gap-3">
-      <div className="relative" style={{ width: CANVAS, height: CANVAS }}>
-        <div
-          className="absolute inset-0 rounded-full pointer-events-none"
-          style={{
-            boxShadow: phase === 'done' ? '0 0 50px 15px #22C55E' : '0 0 30px 8px #8338EC',
-            opacity: 0.4,
-          }}
-        />
-        <svg
-          className="absolute inset-0 w-full h-full"
-          viewBox={`0 0 ${CANVAS} ${CANVAS}`}
-          style={{ transform: `rotate(${displayAngle}rad)`, willChange: 'transform' }}
-        >
-          {nums.map((num, i) => {
-            const sA = i * segAngle - Math.PI / 2;
-            const eA = sA + segAngle;
-            const mA = sA + segAngle / 2;
-            const x1 = CCX + R * Math.cos(sA);
-            const y1 = CCY + R * Math.sin(sA);
-            const x2 = CCX + R * Math.cos(eA);
-            const y2 = CCY + R * Math.sin(eA);
-            const tx = CCX + R * 0.68 * Math.cos(mA);
-            const ty = CCY + R * 0.68 * Math.sin(mA);
-            const isWinner = phase === 'done' && num === ticketNumber;
-
-            return (
-              <g key={i}>
-                <path
-                  d={`M ${CCX} ${CCY} L ${x1} ${y1} A ${R} ${R} 0 0 1 ${x2} ${y2} Z`}
-                  fill={isWinner ? '#22C55E' : (ADMIN_SEG_COLORS[i] ?? '#8338EC')}
-                  stroke="#1a1a2e"
-                  strokeWidth="2"
-                />
-                <text
-                  x={tx}
-                  y={ty}
-                  textAnchor="middle"
-                  dominantBaseline="middle"
-                  fontSize="12"
-                  fontFamily="monospace"
-                  fontWeight="900"
-                  fill="#fff"
-                  transform={`rotate(${mA * 180 / Math.PI + 90},${tx},${ty})`}
-                >
-                  {String(num).padStart(digits, '0')}
-                </text>
-              </g>
-            );
-          })}
-          <circle cx={CCX} cy={CCY} r={32} fill="#8338EC" stroke="#FFBE0B" strokeWidth="4" />
-          <text x={CCX} y={CCY} textAnchor="middle" dominantBaseline="middle" fontSize="18" fill="#fff" fontWeight="900">✶</text>
-        </svg>
-        <div
-          className="absolute left-1/2 z-10"
-          style={{
-            top: '-5%',
-            transform: `translateX(-50%) rotate(${pointerDeg}deg)`,
-            transformOrigin: '50% 80%',
-            transition: pointerDeg === 0 ? 'transform 60ms ease-out' : 'none',
-            filter: 'drop-shadow(0 6px 0 rgba(131,56,236,0.4))',
-          }}
-        >
-          <svg width="36" height="48" viewBox="0 0 68 82" overflow="visible">
-            <path d="M34 78 5 13Q0 2 13 2h42q13 0 8 11L34 78Z" fill="#FF006E" stroke="#8338EC" strokeWidth="5" strokeLinejoin="round" />
-            <circle cx="34" cy="15" r="7" fill="#FFBE0B" />
-          </svg>
-        </div>
-      </div>
-      {phase === 'done' && ticketNumber !== null && (
-        <p className="font-black font-mono text-3xl text-amber-400" style={{ textShadow: '0 0 20px #F0AE02' }}>
-          #{String(ticketNumber).padStart(digits, '0')}
-        </p>
-      )}
-      {phase === 'snapping' && (
-        <p className="text-indigo-300 text-sm font-bold uppercase tracking-widest animate-pulse">⏳ Slowing down…</p>
-      )}
-      {phase === 'spinning' && (
-        <p className="text-indigo-300 text-sm font-bold uppercase tracking-widest animate-pulse">🎡 Spinning…</p>
-      )}
-    </div>
-  );
-}
+// Admin version: NO roulette wheel — just controls
 
 function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefresh: () => void }) {
   const [busy, setBusy]               = useState('');
   const [err, setErr]                 = useState('');
   const [scrambleSec, setScrambleSec] = useState(30);
+  const [wheelSpeed, setWheelSpeed] = useState(4); // rev/s
+  const [soundVolume, setSoundVolume] = useState(80); // %
+  const [confettiIntensity, setConfettiIntensity] = useState(3); // 1-5
   const [now, setNow]                 = useState(Date.now());
   const [wheelPhase, setWheelPhase]   = useState<WheelPhase>('idle');
   const { playTicketReveal, playWinnerBlast } = useSoundEngine();
@@ -553,53 +350,87 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
             {/* ── SPIN WHEEL button for current prize ── */}
             {!pendingRevealPick && activePickIdx >= 0 && (
               <>
-                <div>
-                  <p className={sectionLabel}>Spin duration</p>
-                  <div className="grid grid-cols-4 gap-2">
-                    {[10, 20, 30, 60].map((s) => (
-                      <button key={s} onClick={() => setScrambleSec(s)}
-                        className={`py-2.5 rounded-lg text-sm font-bold border transition-all active:scale-95 touch-manipulation ${
-                          scrambleSec === s ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-gray-800 border-gray-700 text-gray-400'
-                        }`}>{s}s</button>
-                    ))}
+                <div className="space-y-3">
+                  <div>
+                    <p className={sectionLabel}>Spin duration</p>
+                    <div className="grid grid-cols-4 gap-2">
+                      {[10, 20, 30, 60].map((s) => (
+                        <button key={s} onClick={() => setScrambleSec(s)}
+                          className={`py-2.5 rounded-lg text-sm font-bold border transition-all active:scale-95 touch-manipulation ${
+                            scrambleSec === s ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-gray-800 border-gray-700 text-gray-400'
+                          }`}>{s}s</button>
+                      ))}
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <p className={sectionLabel}>Wheel Speed: {wheelSpeed} rev/s</p>
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs text-gray-500">Slow</span>
+                      <input type="range" min="1" max="8" step="0.5" value={wheelSpeed}
+                        onChange={(e) => setWheelSpeed(parseFloat(e.target.value))}
+                        className="flex-1 h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-indigo-500"
+                      />
+                      <span className="text-xs text-gray-500">Fast</span>
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <p className={sectionLabel}>Sound Volume: {soundVolume}%</p>
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs text-gray-500">Low</span>
+                      <input type="range" min="0" max="100" step="5" value={soundVolume}
+                        onChange={(e) => setSoundVolume(parseInt(e.target.value))}
+                        className="flex-1 h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-emerald-500"
+                      />
+                      <span className="text-xs text-gray-500">High</span>
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <p className={sectionLabel}>Confetti Intensity: {confettiIntensity}/5</p>
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs text-gray-500">Low</span>
+                      <input type="range" min="1" max="5" step="1" value={confettiIntensity}
+                        onChange={(e) => setConfettiIntensity(parseInt(e.target.value))}
+                        className="flex-1 h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-amber-500"
+                      />
+                      <span className="text-xs text-gray-500">High</span>
+                    </div>
                   </div>
                 </div>
-                <button onClick={() => act('scramble', () => adminApi.startScramble(event.id, scrambleSec))}
+                <button onClick={() => {
+                  // Store wheel settings in localStorage for the public page to use
+                  localStorage.setItem('bys-wheel-speed', wheelSpeed.toString());
+                  localStorage.setItem('bys-sound-volume', soundVolume.toString());
+                  localStorage.setItem('bys-confetti-intensity', confettiIntensity.toString());
+                  act('scramble', () => adminApi.startScramble(event.id, scrambleSec));
+                }}
                   disabled={!!busy || !!scrambleActive} className={`w-full ${btnPrimary}`}>
                   {busy === 'scramble' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
                   {scrambleActive ? `🎡 Wheel Spinning… ${scrambleRemaining.toFixed(1)}s` : `🎡 Spin Wheel — ${prizes[activePickIdx]?.label ?? 'Prize'}`}
                 </button>
-                {/* Show spinning wheel during scramble */}
+                {/* Show simple text indicator during scramble */}
                 {scrambleActive && (
                   <div className="flex justify-center pt-2">
-                    <AdminRouletteWheel
-                      ticketNumber={null}
-                      maxTickets={maxTickets}
-                      phase="spinning"
-                      onDone={() => {}}
-                    />
+                    <div className="flex items-center gap-3 px-6 py-4 rounded-xl bg-indigo-500/10 border border-indigo-500/30">
+                      <Loader2 className="w-5 h-5 text-indigo-400 animate-spin" />
+                      <span className="text-indigo-300 font-bold text-sm">Wheel spinning… {scrambleRemaining.toFixed(1)}s</span>
+                    </div>
                   </div>
                 )}
               </>
             )}
 
-            {/* ── WHEEL SPINNING & SNAPPING for reveal ── */}
-            {pendingRevealPick && !pendingRevealPick.isRevealed && wheelPhase !== 'idle' && (
+            {/* ── TICKET SELECTED — show reveal button immediately ── */}
+            {pendingRevealPick && !pendingRevealPick.isRevealed && (
               <div className="flex flex-col items-center gap-4 pt-2">
-                <AdminRouletteWheel
-                  ticketNumber={pendingRevealPick.ticketNumber ?? null}
-                  maxTickets={maxTickets}
-                  phase={wheelPhase}
-                  onDone={() => setWheelPhase('done')}
-                />
-                {wheelPhase === 'done' && !pendingRevealPick.isRevealed && (
-                  <button
-                    onClick={handleWheelDone}
-                    className={`${btnAmber} text-base px-8 py-4`}
-                  >
-                    👁️ REVEAL WINNER
-                  </button>
-                )}
+                <button
+                  onClick={handleWheelDone}
+                  className={`${btnAmber} text-base px-8 py-4`}
+                >
+                  👁️ REVEAL WINNER
+                </button>
               </div>
             )}
           </div>

@@ -715,6 +715,14 @@ export class ArenaService {
       ? ev.raffle.prizes as Array<{ label: string }>
       : [{ label: 'Grand Prize' }];
 
+    // Get all paid ticket numbers for the roulette wheel
+    const paidTickets = await this.prisma.ticket.findMany({
+      where: { raffleId: ev.raffleId, status: 'PAID' },
+      select: { ticketNumber: true },
+      orderBy: { ticketNumber: 'asc' },
+    });
+    const ticketNumbers = paidTickets.map(t => t.ticketNumber);
+
     // Derive wheel phase for each pick:
     // 'spinning'  — scramble active
     // 'stopped'   — scramble done, pick committed, not yet revealed (mystery phase)
@@ -731,6 +739,7 @@ export class ArenaService {
       raffleTitle: ev.raffle.title,
       prizes,
       raffle: { soldTickets: ev.raffle.soldTickets, maxTickets: ev.raffle.maxTickets },
+      ticketNumbers, // Actual PAID ticket numbers for roulette wheel
       scrambleStartedAt: ev.scrambleStartedAt,
       scrambleDurationSec: ev.scrambleDurationSec,
       scrambleActive,

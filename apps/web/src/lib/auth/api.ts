@@ -397,6 +397,7 @@ export interface LiveDrawState {
   raffleTitle: string;
   prizes: Array<{ label: string }>;
   raffle?: { soldTickets: number; maxTickets?: number };
+  ticketNumbers?: number[]; // Actual PAID ticket numbers for roulette wheel
   scrambleStartedAt: string | null;
   scrambleDurationSec: number | null;
   scrambleActive: boolean;

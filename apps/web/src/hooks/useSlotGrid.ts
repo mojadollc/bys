@@ -212,7 +212,7 @@ export function useSlotGrid(raffleId: string, isAuthenticated: boolean): SlotGri
         throw e;
       }
     }
-  }, [raffleId, loadGrid]);
+  }, [raffleId, loadGrid, isAuthenticated]);
 
   // ── Remove single slot from cart ──────────────────────────────────────────────
   const removeFromCart = useCallback(async (slotNumber: number) => {
@@ -242,7 +242,7 @@ export function useSlotGrid(raffleId: string, isAuthenticated: boolean): SlotGri
       setError(e instanceof Error ? e.message : 'Could not release slot');
       await loadGrid();
     }
-  }, [raffleId, loadGrid]);
+  }, [raffleId, loadGrid, isAuthenticated]);
 
   // ── Clear cart (only RESERVED slots — skip CONFIRMED/paid) ───────────────────
   const clearCart = useCallback(async () => {
@@ -271,7 +271,7 @@ export function useSlotGrid(raffleId: string, isAuthenticated: boolean): SlotGri
     ));
     await Promise.allSettled(releasable.map((slot) => authApi.releaseSlot(raffleId, slot)));
     await loadGrid();
-  }, [raffleId, loadGrid]);
+  }, [raffleId, loadGrid, isAuthenticated]);
 
   const confirmAll = useCallback(async () => {
     setError(null);

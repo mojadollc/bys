@@ -39,8 +39,9 @@ export function RootShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isAdmin = pathname.startsWith('/admin');
   const isLiveArena = pathname.startsWith('/arena/live');
+  const isAuth = pathname.startsWith('/auth');
 
-  if (isAdmin || isLiveArena) {
+  if (isAdmin || isLiveArena || isAuth) {
     return <>{children}</>;
   }
 

@@ -97,6 +97,7 @@ function ActivityLog({ eventId }: { eventId: string }) {
 
 const SEGMENTS = 16;
 const TWO_PI   = Math.PI * 2;
+const FULL_VEL = TWO_PI * 4;  // 4 rev/s at full speed
 
 function padTicket(n: number, max: number) {
   const digits = max >= 10000 ? 5 : 4;
@@ -138,7 +139,7 @@ function RouletteWheel({
   const [nums, setNums] = useState<number[]>(() => buildWheelNums(max));
 
   const angleRef        = useRef(0);
-  const velRef          = useRef(TWO_PI * 4);
+  const velRef          = useRef(FULL_VEL);
   const rafRef          = useRef<number>(0);
   const lastTRef        = useRef<number>(0);
   const reshuffleRef    = useRef<number>(0);
@@ -160,16 +161,17 @@ function RouletteWheel({
 
   const kickPointer = useCallback((isSlow: boolean) => {
     if (pointerTimerRef.current) clearTimeout(pointerTimerRef.current);
-    setPointerDeg(isSlow ? -24 : -19);
-    const snapBack = isSlow ? 200 : 110;
+    // Deflection: fast = small sharp kick, slow = big deep bend
+    const deflect = isSlow ? -28 : -14;
+    const snapBack = isSlow ? 240 : 90;
+    setPointerDeg(deflect);
     pointerTimerRef.current = setTimeout(() => {
-      setPointerDeg(5);
-      setTimeout(() => setPointerDeg(0), 55);
+      setPointerDeg(6);
+      setTimeout(() => setPointerDeg(0), 60);
     }, snapBack);
-    // Glow pulse on each tick
     setGlowPulse(true);
     if (glowPulseTimer.current) clearTimeout(glowPulseTimer.current);
-    glowPulseTimer.current = setTimeout(() => setGlowPulse(false), isSlow ? 180 : 80);
+    glowPulseTimer.current = setTimeout(() => setGlowPulse(false), isSlow ? 200 : 70);
     audioRef.current?.playTick(isSlow);
     onTick?.(isSlow);
   }, [onTick]);
@@ -189,9 +191,9 @@ function RouletteWheel({
     if (running) {
       audioRef.current?.dispose();
       audioRef.current = createWheelAudio();
-      audioRef.current?.startMotor(800);
+      audioRef.current?.startMotor(1200);  // 1.2s ramp-up matches physics
       setNums(buildWheelNums(max));
-      velRef.current = TWO_PI * 4;
+      velRef.current = FULL_VEL;
       setLandingNum(null);
       reshuffleRef.current = 0;
       lockedRef.current = false;
@@ -257,19 +259,28 @@ function RouletteWheel({
     function frame(now: number) {
       const dt = Math.min((now - lastTRef.current) / 1000, 0.05);
       lastTRef.current = now;
-      const targetVel = TWO_PI * 4 * Math.max(0, 1 - slowdown);
-      velRef.current += (targetVel - velRef.current) * Math.min(dt * 3, 1);
+      // Natural deceleration: exponential ease-out — wheel loses speed proportionally
+      // slowdown=0 → full speed, slowdown=1 → stopped
+      const targetVel = FULL_VEL * Math.max(0, 1 - slowdown);
+      // Smooth lerp with tighter constant for gradual glide (not snap)
+      const lerpK = slowdown > 0.6 ? 1.8 : slowdown > 0.3 ? 2.4 : 3.5;
+      velRef.current += (targetVel - velRef.current) * Math.min(dt * lerpK, 1);
       angleRef.current = (angleRef.current + velRef.current * dt) % TWO_PI;
       setDisplayAngle(angleRef.current);
-      if (slowdown > 0.1) {
-        const targetPitch = Math.round(255 * (1 - slowdown) + 82 * slowdown);
-        audioRef.current?.setMotorPitch(targetPitch, 200);
+      // Motor pitch: 220Hz at full speed → 28Hz near stop (exponential feel)
+      if (slowdown > 0.05) {
+        const pitchFull = 220;
+        const pitchStop = 28;
+        // Exponential mapping: pitch drops faster at the end
+        const pitchTarget = pitchStop + (pitchFull - pitchStop) * Math.pow(Math.max(0, 1 - slowdown), 1.6);
+        audioRef.current?.setMotorPitch(Math.max(pitchTarget, pitchStop), 180);
       }
       const seg = Math.floor(((angleRef.current % TWO_PI) + TWO_PI) % TWO_PI / segAngle);
-      if (seg !== prevSegRef.current) { prevSegRef.current = seg; kickPointer(slowdown > 0.3); }
-      if (slowdown < 0.4) {
+      if (seg !== prevSegRef.current) { prevSegRef.current = seg; kickPointer(slowdown > 0.35); }
+      // Reshuffle numbers only at high speed (looks like blur of numbers)
+      if (slowdown < 0.25) {
         reshuffleRef.current += dt;
-        const interval = 0.08 + slowdown * 0.3;
+        const interval = 0.06 + slowdown * 0.5;
         if (reshuffleRef.current >= interval) { reshuffleRef.current = 0; setNums(buildWheelNums(max)); }
       }
       rafRef.current = requestAnimationFrame(frame);
@@ -329,10 +340,15 @@ function RouletteWheel({
   const R = SIZE / 2 - 18; const RIM = R + 12;
   const segAngle = TWO_PI / SEGMENTS;
 
-  // Chase offset: advances with wheel angle so lights appear to spin with the wheel
-  const chaseOffset = Math.floor((displayAngle / TWO_PI) * 20);
-  // Speed factor for chase gap: fast = every 4th off, slow = every 2nd off, stopped = all on
-  const chaseGap = running ? (slowdown > 0.5 ? 3 : slowdown > 0.2 ? 5 : 8) : 0;
+  // Chase offset: advances with wheel angle — lights chase around the rim in sync with spin
+  // Scale by 20 studs over full rotation, offset by studTick for extra animation at low speed
+  const chaseOffset = Math.floor((displayAngle / TWO_PI) * 20 + studTick * 0.5) % 20;
+  // Speed-dependent gap: at full speed tight chase (gap=2 → 10 off, 10 on), slowing opens up
+  // slowdown=0 → gap=2 (fast chase), slowdown=0.5 → gap=4, slowdown=0.8 → gap=7, stopped → all on
+  const speedFraction = running ? Math.max(0, 1 - slowdown) : 0;
+  const chaseGap = running
+    ? Math.max(2, Math.round(2 + (1 - speedFraction) * 6))   // 2 at full speed → 8 near stop
+    : 0;                                                       // 0 = all on when stopped
   // Victory flash: all lights blink gold when stopped on a number
   const victoryFlash = !running && landingNum !== null;
 
@@ -594,18 +610,13 @@ function ConfettiBurst({ seed }: { seed: number }) {
 
 function GrandConfetti({ blastCount }: { blastCount: number }) {
   const [waves, setWaves] = useState<number[]>([]);
-  const firedRef = useRef(0);
+  const prevBlast = useRef(0);
   useEffect(() => {
-    if (blastCount <= 0) { setWaves([]); firedRef.current = 0; return; }
-    if (firedRef.current < 1) { firedRef.current = 1; setWaves([Date.now()]); }
-    const t2 = setTimeout(() => {
-      if (firedRef.current < 2) { firedRef.current = 2; setWaves((w) => [...w, Date.now()]); }
-    }, 1800);
-    const t3 = setTimeout(() => {
-      if (firedRef.current < 3) { firedRef.current = 3; setWaves((w) => [...w, Date.now()]); }
-    }, 3600);
-    return () => { clearTimeout(t2); clearTimeout(t3); };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (blastCount <= 0) { setWaves([]); prevBlast.current = 0; return; }
+    if (blastCount > prevBlast.current) {
+      prevBlast.current = blastCount;
+      setWaves((w) => [...w, Date.now()]);
+    }
   }, [blastCount]);
   if (waves.length === 0) return null;
   return <>{waves.map((seed) => <ConfettiBurst key={seed} seed={seed} />)}</>;
@@ -871,7 +882,7 @@ function RevealedBoard({ picks, raffleTitle, drawnAt }: {
 
 // ── Waiting cards ─────────────────────────────────────────────────────────────
 
-function WaitingForPickCard({ status }: { status: 'scrambled' | 'starting' }) {
+function WaitingForPickCard({ status, ticketCount = 20 }: { status: 'scrambled' | 'starting'; ticketCount?: number }) {
   const [blink, setBlink] = useState(true);
   useEffect(() => { const id = setInterval(() => setBlink((b) => !b), 700); return () => clearInterval(id); }, []);
   const isStarting = status === 'starting';
@@ -886,17 +897,29 @@ function WaitingForPickCard({ status }: { status: 'scrambled' | 'starting' }) {
                              : 'bg-dark-800 border-brand-400/80 shadow-2xl shadow-brand-500/30')
                : (isStarting ? 'bg-dark-800 border-indigo-500/30' : 'bg-dark-800 border-brand-500/30')
       }`}>
-        <div className={`text-5xl transition-all duration-700 ${blink ? 'scale-110' : 'scale-100'}`}>
-          {isStarting ? '⏳' : '🎲'}
-        </div>
+        {!isStarting && (
+          <div className={`text-5xl transition-all duration-700 ${blink ? 'scale-110' : 'scale-100'}`}>🎲</div>
+        )}
         <div className="space-y-2">
           <p className={`font-black text-2xl uppercase tracking-wide transition-all duration-700 ${
             blink ? (isStarting ? 'text-indigo-300' : 'text-brand-300') : (isStarting ? 'text-indigo-500' : 'text-brand-500')
           }`}>{isStarting ? 'Get Ready!' : 'Tickets Shuffled!'}</p>
           <p className={`font-semibold text-base transition-all duration-700 ${blink ? 'text-slate-300' : 'text-slate-400'}`}>
-            {isStarting ? 'Waiting for host to scramble the tickets' : 'Waiting for host to pick a winner…'}
+            {isStarting ? 'Waiting for host to Roll the Roulette Wheel' : 'Waiting for host to pick a winner…'}
           </p>
         </div>
+        {isStarting && (
+          <div className="w-full mt-2">
+            <RouletteWheel
+              ticketCount={ticketCount}
+              running={false}
+              slowdown={0}
+              landingTarget={null}
+              idle={true}
+              hideNumbers={false}
+            />
+          </div>
+        )}
         <div className="flex gap-2">
           {[0,1,2,3,4].map((i) => (
             <div key={i} className={`w-2.5 h-2.5 rounded-full animate-pulse ${isStarting ? 'bg-indigo-500' : 'bg-brand-500'}`}
@@ -997,17 +1020,15 @@ export default function LiveDrawPage() {
         setJustRevealedIdx(latest.prizeIndex);
         // Reset blast counter so GrandConfetti fires fresh 3 waves
         setConfettiBlasts(0);
-        // Ticket reveal sound immediately
-        playTicketReveal();
-        // Blast 1 — winner blast + applause at 0.8s
-        setTimeout(() => { setConfettiBlasts(1); playWinnerBlast(); playApplause(); }, 800);
-        // Blast 2 — crowd cheer + whistle at 2.6s
-        setTimeout(() => { playFireworks(); playCrowdCheer(); playWhistle(); }, 2600);
-        // Blast 3 — victory music at 4.4s
-        setTimeout(() => { playVictoryMusic(); playFireworks(); }, 4400);
-        // Clear after 12s
+        // Blast 1 — immediate confetti + winner blast + applause
+        setConfettiBlasts(1); playTicketReveal(); playWinnerBlast(); playApplause();
+        // Blast 2 — crowd cheer + whistle at 1.8s
+        setTimeout(() => { setConfettiBlasts(2); playFireworks(); playCrowdCheer(); playWhistle(); }, 1800);
+        // Blast 3 — victory music at 3.6s
+        setTimeout(() => { setConfettiBlasts(3); playVictoryMusic(); playFireworks(); }, 3600);
+        // Clear after 14s
         if (confettiTimer.current) clearTimeout(confettiTimer.current);
-        confettiTimer.current = setTimeout(() => { setConfettiBlasts(0); setJustRevealedIdx(null); }, 12000);
+        confettiTimer.current = setTimeout(() => { setConfettiBlasts(0); setJustRevealedIdx(null); }, 14000);
       }
     }
   }, [state, playTicketReveal, playWinnerBlast, playCrowdCheer, playFireworks, playVictoryMusic, playApplause, playWhistle]);
@@ -1219,34 +1240,32 @@ export default function LiveDrawPage() {
             </div>
           )}
 
-          {/* ── LIVE: Between prizes ── */}
+          {/* ── LIVE: Between prizes (prize idx > 0, waiting for host to start next) ── */}
           {isBetweenPrizes && (
-            <div className="w-full max-w-lg text-center space-y-6">
+            <div className="w-full max-w-2xl flex flex-col items-center gap-5">
               <WaitingNextPrizeCard nextPrizeLabel={state.prizes[activePrizeIdx]?.label ?? `Prize ${activePrizeIdx + 1}`} nextPrizeNumber={activePrizeIdx + 1} />
-              <RouletteWheel ticketCount={totalTickets} running={false} slowdown={0} landingTarget={null} />
-            </div>
-          )}
-
-          {/* ── LIVE: Selecting winner (brief) ── */}
-          {isSelectingState && (
-            <div className="w-full max-w-lg text-center space-y-6">
-              {currentPrize && (
-                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-amber-500/40 bg-amber-500/10">
-                  <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-                  <p className="text-white font-black text-sm">{currentPrize.label}</p>
-                </div>
-              )}
-              <div className="flex flex-col items-center gap-3">
-                <Loader2 className="w-8 h-8 text-brand-400 animate-spin" />
-                <p className="text-dark-200 text-sm animate-pulse">
-                  {selectingTimedOut ? 'Waiting for host to pick…' : 'Selecting winner…'}
-                </p>
-              </div>
               <RouletteWheel ticketCount={totalTickets} running={false} slowdown={0} landingTarget={null} idle={true} />
             </div>
           )}
 
-          {/* ── LIVE: Pick exists, scramble done → Mystery phase ── */}
+          {/* ── LIVE: Scramble done, no pick yet — waiting for host to pick ── */}
+          {isSelectingState && (
+            <div className="w-full max-w-2xl flex flex-col items-center gap-5">
+              {currentPrize && (
+                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-amber-500/40 bg-amber-500/10">
+                  <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+                  <p className="text-white font-black text-sm">Now Drawing: {currentPrize.label}</p>
+                </div>
+              )}
+              <RouletteWheel ticketCount={totalTickets} running={false} slowdown={0} landingTarget={null} idle={true} />
+              <div className="space-y-1 text-center">
+                <p className="text-amber-400 font-black text-lg uppercase tracking-widest animate-pulse">🎯 Selecting Winner…</p>
+                <p className="text-slate-400 text-sm">{selectingTimedOut ? 'Waiting for host to pick…' : 'Host is picking the winning ticket'}</p>
+              </div>
+            </div>
+          )}
+
+          {/* ── LIVE: Pick exists, scramble done → Wheel stopped, waiting for reveal ── */}
           {state.status === 'LIVE' && activePick && !activePick.isRevealed && !scrambleActive && (
             <div className="w-full max-w-2xl text-center space-y-5">
               {currentPrize && (
@@ -1255,8 +1274,17 @@ export default function LiveDrawPage() {
                   <p className="text-white font-black text-base">{currentPrize.label}</p>
                 </div>
               )}
-              <div className="animate-pop-in" style={{ animationDuration: '0.6s', animationFillMode: 'both' }}>
-                <MysteryTicket ticketNumber={activePick.ticketNumber} totalTickets={totalTickets} />
+              <RouletteWheel
+                ticketCount={totalTickets}
+                running={false}
+                slowdown={0}
+                landingTarget={activePick.ticketNumber}
+                highlightWhenStopped={true}
+                hideNumbers={true}
+              />
+              <div className="space-y-2 animate-pop-in">
+                <p className="text-amber-400 font-black text-xl uppercase tracking-widest animate-pulse">✋ Ticket Picked!</p>
+                <p className="text-slate-300 text-sm">Waiting for host to reveal the winner…</p>
               </div>
             </div>
           )}
@@ -1279,13 +1307,23 @@ export default function LiveDrawPage() {
             </div>
           )}
 
-          {/* Waiting for first action after going live */}
+          {/* ── LIVE: Waiting for host to start first prize (prize idx 0, no scramble yet) ── */}
           {state.status === 'LIVE' && !scrambleActive && activePrizeIdx === 0 && !activePick && !scrambleBelongsToCurrentPrize && (
-            <div className="w-full max-w-lg text-center space-y-6">
+            <div className="w-full max-w-2xl flex flex-col items-center gap-5">
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-red-500/10 border border-red-500/30 text-red-400 text-sm font-semibold">
                 <Radio className="w-4 h-4 animate-pulse" /> Draw is LIVE
               </div>
-              <WaitingForPickCard status="starting" />
+              {state.prizes[0] && (
+                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-indigo-500/40 bg-indigo-500/10">
+                  <span className="w-2 h-2 rounded-full bg-indigo-400 animate-pulse" />
+                  <p className="text-white font-black text-sm">Now Drawing: {state.prizes[0].label}</p>
+                </div>
+              )}
+              <RouletteWheel ticketCount={totalTickets} running={false} slowdown={0} landingTarget={null} idle={true} />
+              <div className="space-y-1 text-center">
+                <p className="text-indigo-300 font-black text-xl uppercase tracking-widest animate-pulse">Get Ready!</p>
+                <p className="text-slate-400 text-sm">Waiting for host to Roll the Roulette Wheel</p>
+              </div>
             </div>
           )}
         </div>

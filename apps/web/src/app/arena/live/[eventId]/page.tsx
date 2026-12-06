@@ -1070,6 +1070,29 @@ export default function LiveDrawPage() {
   const isSelectingState = state?.status === 'LIVE' && !scrambleActive && !activePick
     && activePrizeIdx >= 0 && scrambleBelongsToCurrentPrize && !isBetweenPrizes;
 
+  // Track when scramble ends so we can delay the mystery phase until the wheel snap finishes
+  const scrambleEndedAtRef = useRef<number>(0);
+  const prevScrambleActiveRef = useRef(false);
+  const [wheelSnapDone, setWheelSnapDone] = useState(false);
+  const wheelSnapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (prevScrambleActiveRef.current && !scrambleActive) {
+      scrambleEndedAtRef.current = Date.now();
+      setWheelSnapDone(false);
+      if (wheelSnapTimerRef.current) clearTimeout(wheelSnapTimerRef.current);
+      wheelSnapTimerRef.current = setTimeout(() => setWheelSnapDone(true), 2800);
+    }
+    if (scrambleActive) {
+      setWheelSnapDone(false);
+      if (wheelSnapTimerRef.current) { clearTimeout(wheelSnapTimerRef.current); wheelSnapTimerRef.current = null; }
+    }
+    prevScrambleActiveRef.current = scrambleActive;
+  }, [scrambleActive]);
+
+  // During the 2.8s snap window after scramble ends (pick exists but wheel still animating)
+  const isWheelSnapping = !!(activePick && !activePick.isRevealed && !scrambleActive && !wheelSnapDone);
+
   const [selectingTimedOut, setSelectingTimedOut] = useState(false);
   const selectingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
@@ -1082,9 +1105,8 @@ export default function LiveDrawPage() {
     }
   }, [isSelectingState]);
 
-  // Mystery phase: wheel stopped, pick committed, not yet revealed
-  // wheelPhase may not always be set by API — fall back to: pick exists + scramble not active
-  const isMysteryPhase = !!(activePick && !activePick.isRevealed && !scrambleActive &&
+  // Mystery phase: wheel stopped, pick committed, not yet revealed — delayed until snap animation finishes
+  const isMysteryPhase = !!(activePick && !activePick.isRevealed && !scrambleActive && wheelSnapDone &&
     (activePick.wheelPhase === 'stopped' || activePick.wheelPhase === 'revealed' || !activePick.wheelPhase));
 
   if (!state) {
@@ -1267,8 +1289,28 @@ export default function LiveDrawPage() {
             </div>
           )}
 
+          {/* ── LIVE: Wheel snapping to winner (2.8s after scramble ends, before mystery phase) ── */}
+          {isWheelSnapping && (
+            <div className="w-full max-w-2xl space-y-5">
+              {currentPrize && (
+                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-brand-500/40 bg-brand-500/10">
+                  <span className="w-2 h-2 rounded-full bg-brand-400 animate-pulse" />
+                  <p className="text-white font-black text-sm">Now Drawing: {currentPrize.label}</p>
+                </div>
+              )}
+              <RouletteWheel
+                ticketCount={totalTickets}
+                running={false}
+                slowdown={0}
+                landingTarget={activePick!.ticketNumber}
+                highlightWhenStopped={false}
+                hideNumbers={true}
+              />
+            </div>
+          )}
+
           {/* ── LIVE: Pick exists, scramble done → Wheel stopped, waiting for reveal ── */}
-          {state.status === 'LIVE' && activePick && !activePick.isRevealed && !scrambleActive && (
+          {isMysteryPhase && (
             <div className="w-full max-w-2xl text-center space-y-5">
               {currentPrize && (
                 <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border-2 border-amber-400/60 bg-amber-500/10">

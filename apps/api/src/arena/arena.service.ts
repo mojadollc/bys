@@ -660,9 +660,7 @@ export class ArenaService {
         at: pick.pickedAt,
         type: 'TICKET_PICKED',
         label: `Winning ticket sealed for ${prizeLabel}`,
-        detail: pick.isRevealed
-          ? `Ticket #${pick.ticketNumber} — identity locked before reveal`
-          : `A ticket has been randomly selected and sealed. Awaiting host reveal.`,
+        detail: `A ticket has been randomly selected and sealed. Awaiting host reveal.`,
         proof: pick.winningTicketId,
       });
 

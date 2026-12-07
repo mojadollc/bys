@@ -1387,8 +1387,9 @@ export default function LiveDrawPage() {
             </div>
           )}
 
-          {/* ── LIVE: Single persistent wheel — spinning → snapping → stopped ── */}
-          {state.status === 'LIVE' && (scrambleActive || isWheelSnapping || isMysteryPhase) && (
+          {/* ── LIVE: Single persistent wheel — mounted for entire live session ── */}
+          {/* Stays mounted from first spin through stopped — never unmounts mid-session */}
+          {state.status === 'LIVE' && (scrambleActive || isWheelSnapping || isMysteryPhase || wheelMode === 'spinning') && (
             <div className="w-full max-w-2xl space-y-5">
               {currentPrize && (
                 <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-full border ${
@@ -1411,13 +1412,14 @@ export default function LiveDrawPage() {
                   onSlowdown={setScrambleSlowdown}
                 />
               )}
-              {/* ONE wheel — stays mounted through spin → snap → stopped */}
+              {/* key=scrambleStartedAt ensures wheel resets cleanly for each new prize spin */}
               <RouletteWheel
+                key={state.scrambleStartedAt ?? 'idle'}
                 totalTickets={totalTickets}
                 running={scrambleActive}
                 slowdown={scrambleActive ? scrambleSlowdown : 0}
                 onTick={handleTick}
-                landingTarget={!scrambleActive && activePick ? activePick.ticketNumber : null}
+                landingTarget={!scrambleActive && (isWheelSnapping || isMysteryPhase) && activePick ? activePick.ticketNumber : null}
                 highlightWhenStopped={isMysteryPhase}
                 hideNumbers={!scrambleActive}
                 wheelSpeed={wheelSpeed}

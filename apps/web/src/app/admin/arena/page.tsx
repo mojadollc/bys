@@ -306,28 +306,36 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
     }
   }, [scrambleWasStarted, scrambleActive, activePickIdx, event.id, scrambleStartedAt, onRefresh]);
 
-  // When pick arrives, the public page handles the wheel animation autonomously.
-  // Admin page only needs to know when to show the REVEAL WINNER button.
+  // Track which prize index has been spun — REVEAL only shows after that prize's spin
+  const spunForPrizeRef = useRef<number>(-1);
+
+  // When scramble fires for a prize, record which prize was spun
   useEffect(() => {
-    if (pendingRevealPick && !pendingRevealPick.isRevealed) {
-      if (wheelPhase === 'idle') setWheelPhase('done');
+    if (scrambleActive && activePickIdx >= 0) {
+      spunForPrizeRef.current = activePickIdx;
+    }
+  }, [scrambleActive, activePickIdx]);
+
+  // Reset spun tracker when moving to next prize (after reveal)
+  useEffect(() => {
+    if (!pendingRevealPick) {
+      // Only reset if the pick was revealed (not just missing)
+      spunForPrizeRef.current = -1;
+      if (wheelPhase !== 'idle') setWheelPhase('idle');
     }
   }, [pendingRevealPick, wheelPhase]);
 
-  // When wheel finishes, show reveal button (admin must click to broadcast)
+  // REVEAL is only available when: pick exists AND it was spun for THIS prize index
+  const revealReady = !!pendingRevealPick
+    && !pendingRevealPick.isRevealed
+    && spunForPrizeRef.current === pendingRevealPick.prizeIndex;
+
   const handleWheelDone = useCallback(() => {
     if (!pendingRevealPick || pendingRevealPick.isRevealed) return;
     playTicketReveal();
     playWinnerBlast();
     adminApi.revealPrize(event.id, pendingRevealPick.prizeIndex).then(onRefresh).catch(() => {});
   }, [pendingRevealPick, event.id, playTicketReveal, playWinnerBlast, onRefresh]);
-
-  // Reset wheel when moving to next prize
-  useEffect(() => {
-    if (!pendingRevealPick && wheelPhase !== 'idle') {
-      setWheelPhase('idle');
-    }
-  }, [pendingRevealPick, wheelPhase]);
 
   async function act(label: string, fn: () => Promise<unknown>) {
     setBusy(label); setErr('');
@@ -461,8 +469,8 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
               </>
             )}
 
-            {/* ── TICKET SELECTED — show reveal button immediately ── */}
-            {pendingRevealPick && !pendingRevealPick.isRevealed && (
+            {/* ── TICKET SELECTED — show reveal button only after THIS prize was spun ── */}
+            {revealReady && (
               <div className="flex flex-col items-center gap-4 pt-2">
                 <button
                   onClick={handleWheelDone}

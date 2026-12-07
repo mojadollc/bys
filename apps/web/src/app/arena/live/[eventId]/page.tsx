@@ -44,7 +44,10 @@ function ActivityLog({ eventId }: { eventId: string }) {
         setTimeout(() => setNewSeqs(new Set()), 3000);
         prevLen.current = log.entries.length;
         setEntries(log.entries);
-        setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
+        setTimeout(() => {
+          const container = bottomRef.current?.parentElement;
+          container?.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+        }, 100);
       }
     } catch { /* silent */ }
   }, [eventId]);

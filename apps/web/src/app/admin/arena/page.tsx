@@ -158,7 +158,10 @@ function ActivityLog({ eventId }: { eventId: string }) {
       if (log.entries.length > prevLen.current) {
         prevLen.current = log.entries.length;
         setEntries(log.entries);
-        setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
+        setTimeout(() => {
+          const container = bottomRef.current?.parentElement;
+          container?.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+        }, 100);
       }
     } catch { /* silent */ }
   }, [eventId]);
@@ -774,7 +777,6 @@ export default function AdminArenaPage() {
   const [openMap, setOpenMap]           = useState<Record<string, boolean>>({});
 
   async function loadEvents() {
-    setLoading(true);
     try {
       const data = await adminApi.listDrawEvents();
       setEvents(data);

@@ -209,15 +209,19 @@ export class AuthService {
 
   async forgotPassword(dto: ForgotPasswordDto) {
     const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
-    // Always return success to prevent email enumeration
     if (!user) return { message: 'If that email exists, a reset link has been sent.' };
 
     const token = randomBytes(32).toString('hex');
     await this.prisma.passwordReset.create({
       data: { email: dto.email, token, expiresAt: new Date(Date.now() + 60 * 60 * 1000) },
     });
-    // In production: send email with token. For now return token in response (dev only).
-    return { message: 'If that email exists, a reset link has been sent.', resetToken: token };
+    const webUrl = this.config.get<string>('WEB_URL', 'https://bys.beegoo.app');
+    this.email.sendPasswordResetEmail({
+      toEmail:  user.email,
+      toName:   user.name,
+      resetUrl: `${webUrl}/auth/reset-password?token=${token}`,
+    }).catch(() => {});
+    return { message: 'If that email exists, a reset link has been sent.' };
   }
 
   // ── Reset Password ──────────────────────────────────────────────────────────

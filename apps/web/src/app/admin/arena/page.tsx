@@ -306,13 +306,11 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
     }
   }, [scrambleWasStarted, scrambleActive, activePickIdx, event.id, scrambleStartedAt, onRefresh]);
 
-  // When pick arrives, start wheel spin then snap to ticket
+  // When pick arrives, the public page handles the wheel animation autonomously.
+  // Admin page only needs to know when to show the REVEAL WINNER button.
   useEffect(() => {
     if (pendingRevealPick && !pendingRevealPick.isRevealed) {
-      if (wheelPhase === 'idle') {
-        setWheelPhase('spinning');
-        setTimeout(() => setWheelPhase('snapping'), 2000);
-      }
+      if (wheelPhase === 'idle') setWheelPhase('done');
     }
   }, [pendingRevealPick, wheelPhase]);
 

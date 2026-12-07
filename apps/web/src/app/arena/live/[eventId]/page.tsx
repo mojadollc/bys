@@ -244,7 +244,8 @@ function RouletteWheel({
       lastTRef.current = performance.now();
       const segAngle = TWO_PI / SEGMENTS;
       function spinFrame(now: number) {
-        if (stoppedRef.current || !wasRunningRef.current) return;
+        // Stop immediately if running was set to false — do NOT drain
+        if (!wasRunningRef.current) return;
         const dt = Math.min((now - lastTRef.current) / 1000, 0.05);
         lastTRef.current = now;
         const sd = slowdownRef.current;
@@ -272,14 +273,16 @@ function RouletteWheel({
 
     } else if (!running && wasRunningRef.current) {
       wasRunningRef.current = false;
+      // Cancel the spin RAF immediately — prevents spin frames from racing with snap frames
+      cancelAnimationFrame(rafRef.current);
       audioRef.current?.stopMotor();
-      // Do NOT cancel RAF here — let it drain naturally; stoppedRef/wasRunningRef guard it
     }
   }, [running]); // ← only [running] — slowdown/wheelSpeed changes NEVER restart this effect
 
   // ── landingTarget: set up snap once, guarded by lockedRef ────────────────
   useEffect(() => {
-    if (!landingTarget || running || lockedRef.current || stoppedRef.current) return;
+    // Guard: running must be false AND spin RAF must be stopped (wasRunningRef is false)
+    if (!landingTarget || running || wasRunningRef.current || lockedRef.current || stoppedRef.current) return;
     lockedRef.current = true;
     const winIdx = Math.floor(Math.random() * SEGMENTS);
     const newNums = buildWheelNums(totalTicketsRef.current);

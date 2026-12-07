@@ -140,6 +140,7 @@ function RouletteWheel({
   hideNumbers,
   idle,
   wheelSpeed = 4,
+  onSnapDone,
 }: {
   totalTickets: number;
   running: boolean;
@@ -150,12 +151,13 @@ function RouletteWheel({
   hideNumbers?: boolean;
   idle?: boolean;
   wheelSpeed?: number;
+  onSnapDone?: () => void;
 }) {
   const max = totalTickets;
   const [nums, setNums] = useState<number[]>(() => buildWheelNums(totalTickets));
 
   const angleRef        = useRef(0);
-  const velRef          = useRef(TWO_PI * wheelSpeed); // Use dynamic wheel speed
+  const velRef          = useRef(TWO_PI * wheelSpeed);
   const rafRef          = useRef<number>(0);
   const lastTRef        = useRef<number>(0);
   const reshuffleRef    = useRef<number>(0);
@@ -163,17 +165,20 @@ function RouletteWheel({
   const prevSegRef      = useRef(-1);
   const pointerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const audioRef        = useRef<WheelAudio | null>(null);
-  // Velocity at the moment the snap starts — so snap inherits real wheel momentum
   const snapStartVelRef = useRef(0);
+  // Track whether we are genuinely in a running spin (not just a prop re-render)
+  const wasRunningRef   = useRef(false);
 
   const [displayAngle, setDisplayAngle]   = useState(0);
   const [landingNum, setLandingNum]       = useState<number | null>(null);
   const [studTick, setStudTick]           = useState(0);
   const snapTargetRef                     = useRef<number | null>(null);
-  const winIdxRef                          = useRef<number>(-1); // which segment index holds the winner
+  const winIdxRef                         = useRef<number>(-1);
   const [snapping, setSnapping]           = useState(false);
+  const snappingRef                       = useRef(false); // mirror of snapping for use inside RAF closures
   const [segBlink, setSegBlink]           = useState(false);
   const [pointerDeg, setPointerDeg]       = useState(0);
+  const stoppedRef                        = useRef(false); // true once snap completes — blocks any further motion
 
   const [glowPulse, setGlowPulse] = useState(false);
   const glowPulseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -206,8 +211,12 @@ function RouletteWheel({
     return () => clearInterval(id);
   }, [highlightWhenStopped, running]);
 
+  // Only reset spin state when running genuinely transitions false→true (new spin)
   useEffect(() => {
-    if (running) {
+    if (running && !wasRunningRef.current) {
+      // New spin starting — full reset
+      wasRunningRef.current = true;
+      cancelAnimationFrame(rafRef.current);
       audioRef.current?.dispose();
       audioRef.current = createWheelAudio();
       audioRef.current?.startMotor(1200);
@@ -217,16 +226,21 @@ function RouletteWheel({
       reshuffleRef.current = 0;
       lockedRef.current = false;
       snapTargetRef.current = null;
+      snappingRef.current = false;
+      stoppedRef.current = false;
       setSnapping(false);
       prevSegRef.current = -1;
       setPointerDeg(0);
-    } else {
+    } else if (!running && wasRunningRef.current) {
+      // Spin ended — stop motor but do NOT touch lockedRef/snapping/snapTarget
+      wasRunningRef.current = false;
       audioRef.current?.stopMotor();
     }
-  }, [running, totalTickets, wheelSpeed]);
+  }, [running]); // intentionally only [running] — wheelSpeed/totalTickets changes must NOT reset snap state
 
   useEffect(() => {
-    if (!landingTarget || running || lockedRef.current) return;
+    // Guard: if already stopped or locked, never re-trigger snap
+    if (!landingTarget || running || lockedRef.current || stoppedRef.current) return;
     lockedRef.current = true;
     const winIdx = Math.floor(Math.random() * SEGMENTS);
     const newNums = buildWheelNums(totalTickets);
@@ -236,48 +250,41 @@ function RouletteWheel({
     const segAngle = TWO_PI / SEGMENTS;
     const segCenterAngle = winIdx * segAngle + segAngle / 2 - Math.PI / 2;
     const pointerAngle = (TWO_PI * 3) / 4;
-    // How far we need to travel from current angle to land exactly on the target segment
     let delta = ((pointerAngle - segCenterAngle) - angleRef.current % TWO_PI + TWO_PI * 4) % TWO_PI;
-    // Ensure at least 1 full extra rotation so the wheel visibly coasts in
     if (delta < TWO_PI) delta += TWO_PI;
     snapTargetRef.current = angleRef.current + delta;
-    // Capture current velocity so snap animation starts at the same speed
     snapStartVelRef.current = Math.max(velRef.current, 0.1);
+    snappingRef.current = true;
     setSnapping(true);
     setLandingNum(landingTarget);
   }, [landingTarget, running, totalTickets]);
 
   useEffect(() => {
     if (!snapping || snapTargetRef.current === null) return;
-    // Cancel any running spin loop immediately so there's no overlap
     cancelAnimationFrame(rafRef.current);
     const target = snapTargetRef.current;
     const startAngle = angleRef.current;
     const distance = target - startAngle;
     const startVel = snapStartVelRef.current;
-    // Duration scales with how far we need to travel and starting speed
-    // Minimum 1.8s, maximum 4s — feels natural at any speed
     const DURATION = Math.min(4000, Math.max(1800, (distance / (startVel + 0.5)) * 900));
     const segAngle = TWO_PI / SEGMENTS;
     let start: number | null = null;
 
-    // Smooth deceleration: starts at current velocity, eases to zero exactly at target
-    // Uses a custom curve: fast start that matches startVel, then decelerates to a clean stop
     function easeDecel(t: number) {
-      // Cubic ease-out that starts steep (matching momentum) and flattens to zero
-      return t * (2 - t) * (1 - Math.pow(1 - t, 2)) + Math.pow(t, 3) * (3 - 2 * t) * Math.pow(1 - t, 2);
+      // Smooth cubic ease-out: fast start matching momentum, decelerates cleanly to zero
+      return 1 - Math.pow(1 - t, 3);
     }
 
     function frame(now: number) {
+      // Hard stop: if something externally cancelled this snap, bail immediately
+      if (!snappingRef.current) return;
       if (start === null) start = now;
       const t = Math.min((now - start) / DURATION, 1);
       const angle = startAngle + distance * easeDecel(t);
       angleRef.current = angle;
       setDisplayAngle(angle % TWO_PI);
-      // Tick pointer as segments pass — slow ticks throughout deceleration
       const seg = Math.floor(((angle % TWO_PI) + TWO_PI) % TWO_PI / segAngle);
       if (seg !== prevSegRef.current) { prevSegRef.current = seg; kickPointer(t > 0.4); }
-      // Pitch motor down as we decelerate
       const speedFrac = 1 - easeDecel(t);
       if (audioRef.current && t < 0.98) {
         const pitch = 28 + (220 - 28) * Math.pow(speedFrac, 1.4);
@@ -286,32 +293,45 @@ function RouletteWheel({
       if (t < 1) {
         rafRef.current = requestAnimationFrame(frame);
       } else {
+        // Snap complete — freeze permanently
         angleRef.current = target;
         setDisplayAngle(target % TWO_PI);
+        snappingRef.current = false;
+        stoppedRef.current = true;
         setSnapping(false);
         kickPointer(true);
         audioRef.current?.stopMotor();
         audioRef.current?.playCelebration();
         setTimeout(() => { audioRef.current?.dispose(); audioRef.current = null; }, 3600);
+        onSnapDone?.();
       }
     }
     rafRef.current = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(rafRef.current);
+    return () => {
+      cancelAnimationFrame(rafRef.current);
+      // Do NOT clear snappingRef here — the cleanup runs on every dep change,
+      // but the snap should only be cancelled if a new spin starts (wasRunningRef reset)
+    };
   }, [snapping, kickPointer]);
 
   useEffect(() => {
-    if (!running) { if (!snapping) cancelAnimationFrame(rafRef.current); return; }
+    // Guard: stoppedRef means snap is done — never spin again until a new running=true
+    if (!running || stoppedRef.current) {
+      if (!snappingRef.current) cancelAnimationFrame(rafRef.current);
+      return;
+    }
     lastTRef.current = performance.now();
     const segAngle = TWO_PI / SEGMENTS;
+    // Capture wheelSpeed in closure so it doesn't change mid-frame
+    const capturedSpeed = wheelSpeed;
     function frame(now: number) {
+      // If stopped externally, bail
+      if (stoppedRef.current || !wasRunningRef.current) return;
       const dt = Math.min((now - lastTRef.current) / 1000, 0.05);
       lastTRef.current = now;
-      // Smooth deceleration: velocity tracks target with a consistent lerp
-      // Use a fixed lerp rate so deceleration feels linear/predictable, not jerky
-      const targetVel = (TWO_PI * wheelSpeed) * Math.max(0, 1 - slowdown);
-      const lerpRate = 2.2; // consistent rate — no sudden speed changes
+      const targetVel = (TWO_PI * capturedSpeed) * Math.max(0, 1 - slowdown);
+      const lerpRate = 2.2;
       velRef.current += (targetVel - velRef.current) * Math.min(dt * lerpRate, 1);
-      // Don't wrap angle during spin — keep accumulating so snap can compute delta correctly
       angleRef.current = angleRef.current + velRef.current * dt;
       setDisplayAngle(angleRef.current % TWO_PI);
       if (slowdown > 0.05) {
@@ -1149,41 +1169,58 @@ export default function LiveDrawPage() {
   const isSelectingState = state?.status === 'LIVE' && !scrambleActive && !activePick
     && activePrizeIdx >= 0 && scrambleBelongsToCurrentPrize && !isBetweenPrizes;
 
-  // Snap delay: after scramble ends, show wheel snapping for 2.8s before mystery phase.
-  // Key: track by scrambleStartedAt string so each new scramble gets its own timer.
-  const [snapReadyKey, setSnapReadyKey] = useState<string>(''); // the scrambleStartedAt that has completed its snap
-  const snapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const prevScrambleStartedAt = useRef<string | null>(null);
+  // ── Single wheel phase state machine ──────────────────────────────────────
+  // 'spinning'  = scramble active (running=true)
+  // 'snapping'  = scramble ended, wheel decelerating to winner slice
+  // 'stopped'   = wheel fully stopped on winner slice (mystery phase)
+  // 'idle'      = no active prize / between prizes
+  type WheelMode = 'idle' | 'spinning' | 'snapping' | 'stopped';
+  const [wheelMode, setWheelMode] = useState<WheelMode>('idle');
+  const wheelModeRef = useRef<WheelMode>('idle');
+  const snapFiredForRef = useRef<string>(''); // scrambleStartedAt that triggered current snap
 
   useEffect(() => {
     if (!state) return;
     const sat = state.scrambleStartedAt ?? null;
     const dur = state.scrambleDurationSec ?? 0;
-    if (sat === prevScrambleStartedAt.current) return;
-    prevScrambleStartedAt.current = sat;
-    // New scramble started — clear any pending snap timer
-    if (snapTimerRef.current) { clearTimeout(snapTimerRef.current); snapTimerRef.current = null; }
-    if (!sat) return;
-    // Calculate how long ago the scramble ended
-    const scrambleEndMs = new Date(sat).getTime() + dur * 1000;
-    const msAgoEnded = Date.now() - scrambleEndMs;
-    if (msAgoEnded < 0) {
-      // Scramble still running — wait for it to end, then add 2800ms snap window
-      snapTimerRef.current = setTimeout(() => setSnapReadyKey(sat), -msAgoEnded + 2800);
-    } else if (msAgoEnded < 2800) {
-      // Scramble ended recently — wait out the remaining snap window
-      snapTimerRef.current = setTimeout(() => setSnapReadyKey(sat), 2800 - msAgoEnded);
-    } else {
-      // Scramble ended long ago (page loaded late) — snap is already done
-      setSnapReadyKey(sat);
+    const pick = state.picks.find((p) => !p.isRevealed) ?? null;
+
+    if (scrambleActive) {
+      // Wheel should be spinning
+      if (wheelModeRef.current !== 'spinning') {
+        wheelModeRef.current = 'spinning';
+        setWheelMode('spinning');
+        snapFiredForRef.current = '';
+      }
+      return;
     }
-  }, [state]);
 
-  // snapDone = true when the current scramble's snap animation has finished
-  const snapDone = !!(state?.scrambleStartedAt && snapReadyKey === state.scrambleStartedAt);
+    if (!scrambleActive && sat && pick && !pick.isRevealed) {
+      // Scramble just ended and we have a pick — transition to snapping (once per scramble)
+      if (snapFiredForRef.current !== sat) {
+        snapFiredForRef.current = sat;
+        wheelModeRef.current = 'snapping';
+        setWheelMode('snapping');
+      }
+      return;
+    }
 
-  // During the snap window: pick exists, scramble done, snap not yet complete
-  const isWheelSnapping = !!(activePick && !activePick.isRevealed && !scrambleActive && !snapDone);
+    // No active pick or scramble — idle
+    if (wheelModeRef.current !== 'idle') {
+      wheelModeRef.current = 'idle';
+      setWheelMode('idle');
+      snapFiredForRef.current = '';
+    }
+  }, [state, scrambleActive]);
+
+  // Called by RouletteWheel when snap animation completes
+  const handleSnapDone = useCallback(() => {
+    wheelModeRef.current = 'stopped';
+    setWheelMode('stopped');
+  }, []);
+
+  const isWheelSnapping = wheelMode === 'snapping';
+  const isMysteryPhase  = wheelMode === 'stopped' && !!(activePick && !activePick.isRevealed);
 
   const [selectingTimedOut, setSelectingTimedOut] = useState(false);
   const selectingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1196,9 +1233,6 @@ export default function LiveDrawPage() {
       setSelectingTimedOut(false);
     }
   }, [isSelectingState]);
-
-  // Mystery phase: pick committed, snap animation done, waiting for admin reveal
-  const isMysteryPhase = !!(activePick && !activePick.isRevealed && !scrambleActive && snapDone);
 
   if (!state) {
     return (
@@ -1339,24 +1373,7 @@ export default function LiveDrawPage() {
             </div>
           )}
 
-          {/* ── LIVE: Scrambling ── */}
-          {state.status === 'LIVE' && scrambleActive && (
-            <div className="w-full max-w-2xl space-y-5">
-              <div className="text-center space-y-1">
-                <p className="text-brand-400 font-bold text-xl animate-pulse">🎲 Shuffling all tickets…</p>
-                {currentPrize && (
-                  <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-brand-500/40 bg-brand-500/10">
-                    <span className="w-2 h-2 rounded-full bg-brand-400 animate-pulse" />
-                    <p className="text-white font-black text-sm">Now Drawing: {currentPrize.label}</p>
-                  </div>
-                )}
-              </div>
-              <ScrambleCountdown startedAt={state.scrambleStartedAt!} durationSec={state.scrambleDurationSec!} onSlowdown={setScrambleSlowdown} />
-              <RouletteWheel totalTickets={totalTickets} running={true} slowdown={scrambleSlowdown} onTick={handleTick} landingTarget={null} wheelSpeed={wheelSpeed} />
-            </div>
-          )}
-
-          {/* ── LIVE: Between prizes (prize idx > 0, waiting for host to start next) ── */}
+          {/* ── LIVE: Between prizes ── */}
           {isBetweenPrizes && (
             <div className="w-full max-w-2xl flex flex-col items-center gap-5">
               <WaitingNextPrizeCard nextPrizeLabel={state.prizes[activePrizeIdx]?.label ?? `Prize ${activePrizeIdx + 1}`} nextPrizeNumber={activePrizeIdx + 1} />
@@ -1381,47 +1398,48 @@ export default function LiveDrawPage() {
             </div>
           )}
 
-          {/* ── LIVE: Wheel snapping to winner (2.8s after scramble ends, before mystery phase) ── */}
-          {isWheelSnapping && (
+          {/* ── LIVE: Single persistent wheel — spinning → snapping → stopped ── */}
+          {state.status === 'LIVE' && (scrambleActive || isWheelSnapping || isMysteryPhase) && (
             <div className="w-full max-w-2xl space-y-5">
               {currentPrize && (
-                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-brand-500/40 bg-brand-500/10">
-                  <span className="w-2 h-2 rounded-full bg-brand-400 animate-pulse" />
-                  <p className="text-white font-black text-sm">Now Drawing: {currentPrize.label}</p>
+                <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-full border ${
+                  isMysteryPhase
+                    ? 'border-amber-400/60 bg-amber-500/10'
+                    : 'border-brand-500/40 bg-brand-500/10'
+                }`}>
+                  <span className={`w-2 h-2 rounded-full animate-pulse ${
+                    isMysteryPhase ? 'bg-amber-400' : 'bg-brand-400'
+                  }`} />
+                  <p className="text-white font-black text-sm">
+                    {isMysteryPhase ? '🎯' : '🎲'} {currentPrize.label}
+                  </p>
                 </div>
               )}
+              {scrambleActive && (
+                <ScrambleCountdown
+                  startedAt={state.scrambleStartedAt!}
+                  durationSec={state.scrambleDurationSec!}
+                  onSlowdown={setScrambleSlowdown}
+                />
+              )}
+              {/* ONE wheel — stays mounted through spin → snap → stopped */}
               <RouletteWheel
                 totalTickets={totalTickets}
-                running={false}
-                slowdown={0}
-                landingTarget={activePick!.ticketNumber}
-                highlightWhenStopped={false}
-                hideNumbers={true}
+                running={scrambleActive}
+                slowdown={scrambleActive ? scrambleSlowdown : 0}
+                onTick={handleTick}
+                landingTarget={!scrambleActive && activePick ? activePick.ticketNumber : null}
+                highlightWhenStopped={isMysteryPhase}
+                hideNumbers={!scrambleActive}
+                wheelSpeed={wheelSpeed}
+                onSnapDone={handleSnapDone}
               />
-            </div>
-          )}
-
-          {/* ── LIVE: Pick exists, scramble done → Wheel stopped, waiting for reveal ── */}
-          {isMysteryPhase && (
-            <div className="w-full max-w-2xl text-center space-y-5">
-              {currentPrize && (
-                <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border-2 border-amber-400/60 bg-amber-500/10">
-                  <span className="text-xl">🎯</span>
-                  <p className="text-white font-black text-base">{currentPrize.label}</p>
+              {isMysteryPhase && (
+                <div className="space-y-2 animate-pop-in text-center">
+                  <p className="text-amber-400 font-black text-xl uppercase tracking-widest animate-pulse">✋ Ticket Picked!</p>
+                  <p className="text-slate-300 text-sm">Waiting for host to reveal the winner…</p>
                 </div>
               )}
-              <RouletteWheel
-                totalTickets={totalTickets}
-                running={false}
-                slowdown={0}
-                landingTarget={activePick.ticketNumber}
-                highlightWhenStopped={true}
-                hideNumbers={true}
-              />
-              <div className="space-y-2 animate-pop-in">
-                <p className="text-amber-400 font-black text-xl uppercase tracking-widest animate-pulse">✋ Ticket Picked!</p>
-                <p className="text-slate-300 text-sm">Waiting for host to reveal the winner…</p>
-              </div>
             </div>
           )}
 

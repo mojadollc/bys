@@ -32,15 +32,17 @@ const mockPrisma = {
   slotReservation: {
     findUnique: jest.fn(),
     findMany:   jest.fn(),
+    update:     jest.fn(),
     updateMany: jest.fn(),
   },
-  raffle: { findUnique: jest.fn() },
+  ticket: { findUnique: jest.fn(), create: jest.fn() },
+  raffle: { findUnique: jest.fn(), update: jest.fn() },
   user:   { findUnique: jest.fn() },
   $transaction: jest.fn(),
 };
 
 const mockRedis = {
-  client:            { get: jest.fn(), set: jest.fn() },
+  client:            { get: jest.fn(), set: jest.fn(), del: jest.fn() },
   extendSlot:        jest.fn(),
   releaseSlot:       jest.fn(),
   publishGridUpdate: jest.fn(),
@@ -183,7 +185,9 @@ describe('OrderService', () => {
       mockPrisma.order.findUnique
         .mockResolvedValueOnce({ id: ORDER_ID, paymentAttempts: [], userId: USER_A, raffleId: RAFFLE, slotNumber: 5, status: 'PAID', amountCents: 5000, feeCents: 0 })
         .mockResolvedValueOnce({ userId: USER_A, amountCents: 5000, feeCents: 0, raffleId: RAFFLE, slotNumber: 5, status: 'PAID' });
-      mockPrisma.order.findMany.mockResolvedValue([{ id: ORDER_ID, amountCents: 5000, feeCents: 0, slotNumber: 5, paymentAttempts: [] }]);
+      mockPrisma.order.findMany
+        .mockResolvedValueOnce([])
+        .mockResolvedValue([{ id: ORDER_ID, amountCents: 5000, feeCents: 0, slotNumber: 5, paymentAttempts: [] }]);
       mockPrisma.user.findUnique.mockResolvedValue({ email: 'a@b.com', name: 'Alice' });
 
       await service.createOrder({ raffleId: RAFFLE, slotNumbers: [5], idempotencyKey: IDEM_KEY }, USER_A);
@@ -205,10 +209,13 @@ describe('OrderService', () => {
           return fn(mockPrisma);
         });
       mockPrisma.order.findUnique.mockResolvedValue({ id: ORDER_ID, paymentAttempts: [] });
-      mockPrisma.order.findMany.mockResolvedValue([{ id: ORDER_ID, amountCents: 5000, feeCents: 0, slotNumber: 5, paymentAttempts: [] }]);
+      mockPrisma.order.findMany
+        .mockResolvedValueOnce([])
+        .mockResolvedValue([{ id: ORDER_ID, amountCents: 5000, feeCents: 0, slotNumber: 5, paymentAttempts: [] }]);
       mockPrisma.user.findUnique.mockResolvedValue({ email: 'a@b.com', name: 'Alice' });
 
-      await service.createOrder({ raffleId: RAFFLE, slotNumbers: [5], idempotencyKey: IDEM_KEY }, USER_A);
+      await expect(service.createOrder({ raffleId: RAFFLE, slotNumbers: [5], idempotencyKey: IDEM_KEY }, USER_A))
+        .rejects.toThrow(BadRequestException);
       const secondCall = mockPrisma.$transaction.mock.calls[1];
       expect(secondCall).toBeDefined();
     });

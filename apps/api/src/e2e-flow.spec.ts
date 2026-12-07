@@ -44,7 +44,7 @@ function makePrisma() {
     user:            { findUnique: jest.fn(), create: jest.fn(), update: jest.fn() },
     raffle:          { findUnique: jest.fn(), findMany: jest.fn(), update: jest.fn() },
     slotReservation: {
-      findFirst: jest.fn(), findUnique: jest.fn(), findMany: jest.fn(),
+      findFirst: jest.fn(), findUnique: jest.fn(), findMany: jest.fn().mockResolvedValue([]),
       upsert: jest.fn(), update: jest.fn(), updateMany: jest.fn(),
     },
     ticket:          { findMany: jest.fn(), create: jest.fn(), findUnique: jest.fn() },

@@ -7,7 +7,9 @@ import { PrismaService } from '../common/prisma.service';
 import { FirebaseService } from '../common/firebase.service';
 import { EmailService } from '../common/email.service';
 
-jest.mock('../common/firebase.service');
+jest.mock('../common/firebase.service', () => ({
+  FirebaseService: class FirebaseService {},
+}));
 
 const mockPrisma = {
   user: { findUnique: jest.fn(), create: jest.fn(), update: jest.fn() },

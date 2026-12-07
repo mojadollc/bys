@@ -291,12 +291,14 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
         return prevPick?.revealedAt ? new Date(prevPick.revealedAt).getTime() : 0;
       })()
     : 0;
-  // scrambleWasStarted: scramble belongs to the current active prize —
-  // must be newer than the last reveal AND newer than when the previous prize was revealed
+  // scrambleWasStarted: scramble belongs to the current active prize.
+  // For prize 0: scramble must be newer than lastRevealedAt (0) — always true on first spin.
+  // For prize N>0: scramble must be newer than the previous prize's revealedAt.
+  // We do NOT compare against lastRevealedAt globally because that would block prize N
+  // whose scramble was started before the admin clicked reveal on prize N-1.
   const scrambleWasStarted = !!scrambleStartedAt && activePickIdx >= 0
     && !pendingRevealPick  // no pick yet for this prize
     && !picks.find((p) => p.prizeIndex === activePickIdx)  // double-check no pick exists
-    && new Date(scrambleStartedAt).getTime() > lastRevealedAt
     && new Date(scrambleStartedAt).getTime() > prevPrizeRevealedAt;
 
   // Auto-pick when scramble ends
@@ -314,22 +316,33 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
   // Track which prize index has been spun — REVEAL only shows after that prize's spin
   const spunForPrizeRef = useRef<number>(-1);
 
-  // When scramble fires for a prize, record which prize was spun
+  // Set spun tracker when scramble is active OR when scramble was started for the pending pick's prize
   useEffect(() => {
     if (scrambleActive && activePickIdx >= 0) {
       spunForPrizeRef.current = activePickIdx;
     }
   }, [scrambleActive, activePickIdx]);
 
-  // Reset spun tracker when activePickIdx advances to the next prize
-  // This happens after reveal completes and the next prize becomes active
+  // Also set spun tracker when scramble has ended and a pick now exists for that prize
+  // (activePickIdx flips to -1 once the pick is created, so we check pendingRevealPick)
+  useEffect(() => {
+    if (
+      pendingRevealPick &&
+      !pendingRevealPick.isRevealed &&
+      scrambleStartedAt &&
+      spunForPrizeRef.current === -1
+    ) {
+      // The scramble was started and the pick was auto-created — mark this prize as spun
+      spunForPrizeRef.current = pendingRevealPick.prizeIndex;
+    }
+  }, [pendingRevealPick, scrambleStartedAt]);
+
+  // Reset spun tracker when a reveal completes and we move to the next prize
   const prevActivePickIdxRef = useRef(-1);
   useEffect(() => {
-    if (activePickIdx !== prevActivePickIdxRef.current && activePickIdx >= 0) {
-      // Only reset if we moved forward (new prize, not same prize)
-      if (activePickIdx !== spunForPrizeRef.current) {
-        spunForPrizeRef.current = -1;
-      }
+    if (activePickIdx !== prevActivePickIdxRef.current) {
+      // Always reset when the active prize changes so the next prize requires a fresh spin
+      spunForPrizeRef.current = -1;
       prevActivePickIdxRef.current = activePickIdx;
     }
     if (!pendingRevealPick && wheelPhase !== 'idle') setWheelPhase('idle');

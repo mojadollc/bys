@@ -364,117 +364,115 @@ export class ArenaService {
   // ── Live Draw Session ─────────────────────────────────────────────────────
 
   async seedSandbox(ctx: AuditContext) {
-    // Clean up any existing sandbox raffle
-    const existing = await this.prisma.raffle.findFirst({ where: { title: '[SANDBOX] Demo Draw' } });
-    if (existing) {
-      // Delete related data in order
-      const ev = await this.prisma.drawEvent.findUnique({ where: { raffleId: existing.id } });
-      if (ev) {
-        await this.prisma.liveDrawPick.deleteMany({ where: { drawEventId: ev.id } });
-        await this.prisma.drawSnapshot.deleteMany({ where: { drawEventId: ev.id } });
-        await this.prisma.witnessApproval.deleteMany({ where: { drawEventId: ev.id } });
-        await this.prisma.drawMechanic.deleteMany({ where: { drawEventId: ev.id } });
-        await this.prisma.draw.deleteMany({ where: { raffleId: existing.id } });
-        await this.prisma.drawEvent.delete({ where: { id: ev.id } });
-      }
-      await this.prisma.ticket.deleteMany({ where: { raffleId: existing.id } });
-      await this.prisma.raffle.delete({ where: { id: existing.id } });
+    if (
+      !['development', 'test'].includes(process.env['NODE_ENV'] ?? '') ||
+      process.env['ARENA_SANDBOX_SEED_ENABLED'] !== 'true' ||
+      (process.env['PAYMENT_PROVIDER'] ?? 'mock') !== 'mock'
+    ) {
+      throw new ForbiddenException(
+        'Sandbox seeding requires a dedicated development or test environment, mock payments, and ARENA_SANDBOX_SEED_ENABLED=true. It is disabled in production.',
+      );
     }
 
-    // 1. Create sandbox raffle
-    const raffle = await this.prisma.raffle.create({
-      data: {
-        title: '[SANDBOX] Demo Draw',
-        description: 'Sandbox demo raffle for testing the live draw arena.',
-        prizeDescription: '2025 Honda Civic RS (Demo)',
-        ticketPrice: 100,
-        maxTickets: 50,
-        soldTickets: 0,
-        status: 'ACTIVE',
-        drawDate: new Date(Date.now() + 86400000),
-        prizes: [
-          { label: '3rd Prize — ₱5,000 Cash' },
-          { label: '2nd Prize — ₱20,000 Cash' },
-          { label: 'Grand Prize — 2025 Honda Civic RS' },
-        ],
-      },
-    });
+    return this.prisma.$transaction(async (tx) => {
+      const raffle = await tx.raffle.create({
+        data: {
+          title: '[SANDBOX] Demo Draw',
+          description: 'Sandbox demo raffle for testing the live draw arena.',
+          prizeDescription: '2025 Honda Civic RS (Demo)',
+          ticketPrice: 100,
+          maxTickets: 50,
+          soldTickets: 20,
+          status: 'ACTIVE',
+          drawDate: new Date(Date.now() + 86400000),
+          prizes: [
+            { label: '3rd Prize — ₱5,000 Cash' },
+            { label: '2nd Prize — ₱20,000 Cash' },
+            { label: 'Grand Prize — 2025 Honda Civic RS' },
+          ],
+        },
+      });
 
-    // 2. Create 20 fake paid tickets under the admin user
-    const ticketData = Array.from({ length: 20 }, (_, i) => ({
-      ticketNumber: i + 1,
-      raffleId: raffle.id,
-      userId: ctx.adminId,
-      status: 'PAID' as const,
-      purchasedAt: new Date(),
-    }));
-    await this.prisma.ticket.createMany({ data: ticketData });
-    await this.prisma.raffle.update({ where: { id: raffle.id }, data: { soldTickets: 20 } });
+      await tx.ticket.createMany({
+        data: Array.from({ length: 20 }, (_, i) => ({
+          ticketNumber: i + 1,
+          raffleId: raffle.id,
+          userId: ctx.adminId,
+          status: 'PAID' as const,
+          purchasedAt: new Date(),
+        })),
+      });
 
-    // 3. Create draw event
-    const drawEvent = await this.prisma.drawEvent.create({
-      data: {
+      const drawEvent = await tx.drawEvent.create({
+        data: {
+          raffleId: raffle.id,
+          title: '[SANDBOX] Live Draw Demo',
+          description: 'Full end-to-end sandbox demonstration of the live draw.',
+          scheduledAt: new Date(),
+          status: 'SCHEDULED',
+        },
+      });
+
+      const tickets = await tx.ticket.findMany({
+        where: { raffleId: raffle.id, status: 'PAID' },
+        select: { id: true, userId: true },
+        orderBy: { id: 'asc' },
+      });
+      const ticketIds = tickets.map((t) => t.id).sort();
+      const ticketPoolHash = createHash('sha256').update(ticketIds.join(',')).digest('hex');
+      await tx.drawSnapshot.create({
+        data: {
+          drawEventId: drawEvent.id,
+          raffleId: raffle.id,
+          ticketCount: tickets.length,
+          participantCount: new Set(tickets.map((ticket) => ticket.userId)).size,
+          ticketPoolHash,
+          ticketIds,
+          takenById: ctx.adminId,
+        },
+      });
+
+      const approvedAt = new Date();
+      const signatureHash = createHash('sha256')
+        .update(`Sandbox Witness:${drawEvent.id}:${approvedAt.toISOString()}`)
+        .digest('hex');
+      await tx.witnessApproval.create({
+        data: {
+          drawEventId: drawEvent.id,
+          witnessName: 'Sandbox Witness',
+          witnessRole: 'Demo Auditor',
+          signatureHash,
+          status: 'APPROVED',
+          approvedAt,
+        },
+      });
+      await tx.drawMechanic.create({
+        data: {
+          drawEventId: drawEvent.id,
+          legalAuthRef: 'SANDBOX-AUTH-2025-DEMO',
+          mechanicDesc: 'Sandbox demo draw — random selection from paid ticket pool.',
+          approvedById: ctx.adminId,
+        },
+      });
+      await tx.auditLog.create({
+        data: {
+          adminId: ctx.adminId,
+          action: 'DRAW_EVENT_CREATED',
+          targetType: 'DrawEvent',
+          targetId: drawEvent.id,
+          after: { raffleId: raffle.id, sandbox: true, ticketCount: tickets.length },
+          ipAddress: ctx.ipAddress,
+        },
+      });
+
+      return {
+        message: 'Sandbox seeded without deleting existing data. All 3 gates are satisfied.',
         raffleId: raffle.id,
-        title: '[SANDBOX] Live Draw Demo',
-        description: 'Full end-to-end sandbox demonstration of the live draw.',
-        scheduledAt: new Date(),
-        status: 'SCHEDULED',
-      },
-    });
-
-    // 4. Take snapshot
-    const tickets = await this.prisma.ticket.findMany({
-      where: { raffleId: raffle.id, status: 'PAID' },
-      select: { id: true, userId: true },
-      orderBy: { id: 'asc' },
-    });
-    const ticketIds = tickets.map((t) => t.id).sort();
-    const ticketPoolHash = createHash('sha256').update(ticketIds.join(',')).digest('hex');
-    await this.prisma.drawSnapshot.create({
-      data: {
         drawEventId: drawEvent.id,
-        raffleId: raffle.id,
         ticketCount: tickets.length,
-        participantCount: 1,
-        ticketPoolHash,
-        ticketIds,
-        takenById: ctx.adminId,
-      },
+        prizes: 3,
+      };
     });
-
-    // 5. Add + approve witness
-    const approvedAt = new Date();
-    const signatureHash = createHash('sha256')
-      .update(`Sandbox Witness:${drawEvent.id}:${approvedAt.toISOString()}`)
-      .digest('hex');
-    await this.prisma.witnessApproval.create({
-      data: {
-        drawEventId: drawEvent.id,
-        witnessName: 'Sandbox Witness',
-        witnessRole: 'Demo Auditor',
-        signatureHash,
-        status: 'APPROVED',
-        approvedAt,
-      },
-    });
-
-    // 6. Record mechanic
-    await this.prisma.drawMechanic.create({
-      data: {
-        drawEventId: drawEvent.id,
-        legalAuthRef: 'SANDBOX-AUTH-2025-DEMO',
-        mechanicDesc: 'Sandbox demo draw — random selection from paid ticket pool.',
-        approvedById: ctx.adminId,
-      },
-    });
-
-    return {
-      message: 'Sandbox seeded. All 3 gates satisfied. Click "Go Live" to start.',
-      raffleId: raffle.id,
-      drawEventId: drawEvent.id,
-      ticketCount: 20,
-      prizes: 3,
-    };
   }
 
   async startLiveDraw(drawEventId: string, ctx: AuditContext) {

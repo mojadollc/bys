@@ -805,7 +805,7 @@ export default function AdminArenaPage() {
   }
 
   async function handleSeedSandbox() {
-    if (!confirm('Delete any existing sandbox raffle and create a fresh one with 20 demo tickets?')) return;
+    if (!confirm('Create a new sandbox raffle with 20 demo tickets? Existing data will be kept. Available only in an explicitly enabled development or test environment with mock payments.')) return;
     setSeeding(true); setSeedMsg('');
     try {
       const res = await adminApi.seedSandbox();

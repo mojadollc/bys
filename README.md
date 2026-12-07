@@ -415,6 +415,8 @@ So the answer is: **every ticket that can possibly be picked already belongs to 
 
 ### Sandbox vs Reality
 
+Sandbox seeding is disabled in production and requires `NODE_ENV=development` or `test`, `PAYMENT_PROVIDER=mock` (or unset), and `ARENA_SANDBOX_SEED_ENABLED=true`. Only enable it against a dedicated development or test database: sandbox raffles and tickets use the normal tables and can appear in public listings. Each seed creates a new raffle atomically and preserves all existing data; it does not clean up earlier sandbox records.
+
 | Aspect | Sandbox (`[SANDBOX] Demo Draw`) | Reality |
 |--------|--------------------------------|----------|
 | Tickets | 20 fake PAID tickets created under admin user | Real users buy via slot grid + payment |

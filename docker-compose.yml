@@ -41,6 +41,8 @@ services:
       REDIS_HOST: redis
       REDIS_PORT: 6379
       PORT: 3001
+      NODE_ENV: development
+      ARENA_SANDBOX_SEED_ENABLED: ${ARENA_SANDBOX_SEED_ENABLED:-false}
     depends_on:
       postgres:
         condition: service_healthy

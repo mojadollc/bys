@@ -54,6 +54,72 @@ describe('ArenaService', () => {
     service = module.get(ArenaService);
   });
 
+  describe('seedSandbox', () => {
+    const originalEnv = { ...process.env };
+
+    beforeEach(() => {
+      process.env['NODE_ENV'] = 'test';
+      process.env['ARENA_SANDBOX_SEED_ENABLED'] = 'true';
+      process.env['PAYMENT_PROVIDER'] = 'mock';
+    });
+
+    afterEach(() => {
+      process.env = { ...originalEnv };
+    });
+
+    it.each([
+      { NODE_ENV: 'production', ARENA_SANDBOX_SEED_ENABLED: 'true', PAYMENT_PROVIDER: 'mock' },
+      { NODE_ENV: 'staging', ARENA_SANDBOX_SEED_ENABLED: 'true', PAYMENT_PROVIDER: 'mock' },
+      { NODE_ENV: 'test', ARENA_SANDBOX_SEED_ENABLED: 'false', PAYMENT_PROVIDER: 'mock' },
+      { NODE_ENV: 'test', ARENA_SANDBOX_SEED_ENABLED: 'true', PAYMENT_PROVIDER: 'hitpay' },
+    ])('rejects unsafe configuration before accessing data: %o', async (env) => {
+      Object.assign(process.env, env);
+      await expect(service.seedSandbox(CTX)).rejects.toThrow(ForbiddenException);
+      expect(p.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('creates a fresh sandbox and audit record in one transaction without deleting existing data', async () => {
+      const tickets = Array.from({ length: 20 }, (_, i) => ({ id: `ticket-${i}`, userId: CTX.adminId }));
+      const tx = {
+        raffle: { create: jest.fn().mockResolvedValue({ id: 'new-raffle' }), delete: jest.fn() },
+        ticket: { createMany: jest.fn(), findMany: jest.fn().mockResolvedValue(tickets), deleteMany: jest.fn() },
+        drawEvent: { create: jest.fn().mockResolvedValue({ id: 'new-event' }), delete: jest.fn() },
+        drawSnapshot: { create: jest.fn() },
+        witnessApproval: { create: jest.fn() },
+        drawMechanic: { create: jest.fn() },
+        auditLog: { create: jest.fn() },
+      };
+      p.$transaction.mockImplementation(async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx));
+
+      const result = await service.seedSandbox(CTX);
+
+      expect(result).toMatchObject({ raffleId: 'new-raffle', drawEventId: 'new-event', ticketCount: 20 });
+      expect(tx.ticket.createMany).toHaveBeenCalledWith({ data: expect.arrayContaining([
+        expect.objectContaining({ raffleId: 'new-raffle', userId: CTX.adminId, status: 'PAID' }),
+      ]) });
+      expect(tx.ticket.createMany.mock.calls[0][0].data).toHaveLength(20);
+      expect(tx.drawSnapshot.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({
+        ticketCount: 20, participantCount: 1, ticketPoolHash: makeTicketHash(tickets.map((ticket) => ticket.id)),
+      }) }));
+      expect(tx.auditLog.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({
+        action: 'DRAW_EVENT_CREATED', targetId: 'new-event', adminId: CTX.adminId,
+      }) }));
+      expect(tx.raffle.delete).not.toHaveBeenCalled();
+      expect(tx.ticket.deleteMany).not.toHaveBeenCalled();
+      expect(tx.drawEvent.delete).not.toHaveBeenCalled();
+    });
+
+    it('propagates a failed transaction rather than returning a partial seed', async () => {
+      const tx = {
+        raffle: { create: jest.fn().mockResolvedValue({ id: 'new-raffle' }) },
+        ticket: { createMany: jest.fn().mockRejectedValue(new Error('insert failed')) },
+      };
+      p.$transaction.mockImplementation(async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx));
+      await expect(service.seedSandbox(CTX)).rejects.toThrow('insert failed');
+      expect(p.$transaction).toHaveBeenCalledTimes(1);
+    });
+  });
+
   // ── Draw Event creation ───────────────────────────────────────────────────
 
   describe('createEvent', () => {

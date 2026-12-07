@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import {
   Home, Ticket, ShoppingBag, Tv2,
   MoreHorizontal, Gift, Users, Bell,
-  User, Shield, Settings, X,
+  User, Shield, Settings, X, LogOut,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
@@ -41,7 +41,7 @@ function isMoreActive(pathname: string, isStaff: boolean) {
 
 export function DashboardMobileNav({ unreadCount = 0 }: { unreadCount?: number }) {
   const pathname = usePathname();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const [moreOpen, setMoreOpen] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
@@ -78,7 +78,7 @@ export function DashboardMobileNav({ unreadCount = 0 }: { unreadCount?: number }
     <>
       {/* Backdrop */}
       {moreOpen && (
-        <div className="lg:hidden fixed inset-0 z-30 bg-black/40 backdrop-blur-sm" aria-hidden="true" />
+        <div className="lg:hidden fixed inset-0 z-30 bg-black/60 backdrop-blur-sm" aria-hidden="true" />
       )}
 
       {/* More sheet */}
@@ -93,21 +93,21 @@ export function DashboardMobileNav({ unreadCount = 0 }: { unreadCount?: number }
           moreOpen ? 'translate-y-0' : 'translate-y-[110%]',
         )}
       >
-        <div className="mx-3 mb-2 bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden">
+        <div className="mx-3 mb-2 bg-[#111111] border border-[#2d2d2d] rounded-2xl shadow-xl overflow-hidden">
           {/* Sheet header */}
-          <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
-            <span className="text-slate-700 text-sm font-bold">More</span>
+          <div className="flex items-center justify-between px-4 py-3 border-b border-[#2d2d2d]">
+            <span className="text-white text-sm font-bold">More</span>
             <button
               onClick={() => setMoreOpen(false)}
               aria-label="Close more menu"
-              className="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+              className="w-7 h-7 flex items-center justify-center rounded-lg text-[#888888] hover:text-white hover:bg-white/10 transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
           {/* More items grid */}
-          <div className="grid grid-cols-3 gap-px bg-slate-100">
+          <div className="grid grid-cols-3 gap-px bg-[#2d2d2d]">
             {MORE_ITEMS.map(({ href, icon: Icon, label }) => {
               const active = pathname === href || pathname.startsWith(href + '/');
               const isNotifications = label === 'Notifications';
@@ -118,24 +118,24 @@ export function DashboardMobileNav({ unreadCount = 0 }: { unreadCount?: number }
                   aria-label={isNotifications && unreadCount > 0 ? `${label}, ${unreadCount} unread` : label}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'flex flex-col items-center justify-center gap-2 py-4 bg-white transition-colors',
-                    active ? 'text-brand-600' : 'text-slate-500 hover:text-slate-700 active:bg-slate-50',
+                    'flex flex-col items-center justify-center gap-2 py-4 bg-[#111111] transition-colors',
+                    active ? 'text-brand-400' : 'text-[#888888] hover:text-white active:bg-white/5',
                   )}
                 >
                   <div className={cn(
                     'relative flex items-center justify-center w-10 h-10 rounded-xl transition-all',
-                    active ? 'bg-brand-500/10' : 'bg-slate-50',
+                    active ? 'bg-brand-500/10' : 'bg-white/5',
                   )}>
                     <Icon className="w-5 h-5" />
                     {isNotifications && unreadCount > 0 && (
-                      <span className="absolute -top-0.5 -right-0.5 min-w-[1.1rem] h-[1.1rem] px-0.5 flex items-center justify-center rounded-full bg-brand-500 border-2 border-white text-white text-[9px] font-black leading-none">
+                      <span className="absolute -top-0.5 -right-0.5 min-w-[1.1rem] h-[1.1rem] px-0.5 flex items-center justify-center rounded-full bg-brand-500 border-2 border-[#111111] text-white text-[9px] font-black leading-none">
                         {unreadCount > 9 ? '9+' : unreadCount}
                       </span>
                     )}
                   </div>
                   <span className={cn(
                     'text-[10px] font-semibold leading-none',
-                    active ? 'text-brand-600' : 'text-slate-500',
+                    active ? 'text-brand-400' : 'text-[#888888]',
                   )}>
                     {label}
                   </span>
@@ -152,19 +152,19 @@ export function DashboardMobileNav({ unreadCount = 0 }: { unreadCount?: number }
                   aria-label="Admin Console"
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'flex flex-col items-center justify-center gap-2 py-4 bg-white transition-colors',
-                    active ? 'text-indigo-600' : 'text-slate-500 hover:text-indigo-500 active:bg-slate-50',
+                    'flex flex-col items-center justify-center gap-2 py-4 bg-[#111111] transition-colors',
+                    active ? 'text-indigo-400' : 'text-[#888888] hover:text-indigo-400 active:bg-white/5',
                   )}
                 >
                   <div className={cn(
                     'flex items-center justify-center w-10 h-10 rounded-xl transition-all',
-                    active ? 'bg-indigo-500/10' : 'bg-slate-50',
+                    active ? 'bg-indigo-500/10' : 'bg-white/5',
                   )}>
                     <Settings className="w-5 h-5" />
                   </div>
                   <span className={cn(
                     'text-[10px] font-semibold leading-none',
-                    active ? 'text-indigo-600' : 'text-slate-500',
+                    active ? 'text-indigo-400' : 'text-[#888888]',
                   )}>
                     Admin
                   </span>
@@ -172,13 +172,24 @@ export function DashboardMobileNav({ unreadCount = 0 }: { unreadCount?: number }
               );
             })()}
           </div>
+
+          {/* Sign Out — always visible at bottom of sheet */}
+          <button
+            onClick={logout}
+            className="w-full flex items-center justify-center gap-3 px-4 py-4 border-t border-[#2d2d2d] text-red-400 hover:text-red-300 hover:bg-red-500/5 active:bg-red-500/10 transition-colors"
+          >
+            <div className="w-8 h-8 rounded-xl bg-red-500/10 flex items-center justify-center flex-shrink-0">
+              <LogOut className="w-4 h-4" />
+            </div>
+            <span className="text-sm font-bold">Sign Out</span>
+          </button>
         </div>
       </div>
 
       {/* Bottom tab bar */}
       <nav
         aria-label="Dashboard navigation"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-slate-200 shadow-[0_-1px_12px_rgba(0,0,0,0.08)]"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#111111] border-t border-[#2d2d2d] shadow-[0_-1px_12px_rgba(0,0,0,0.4)]"
       >
         <div
           className="grid grid-cols-5 h-16"
@@ -194,7 +205,7 @@ export function DashboardMobileNav({ unreadCount = 0 }: { unreadCount?: number }
                 aria-current={active ? 'page' : undefined}
                 className={cn(
                   'flex flex-col items-center justify-center gap-1 relative transition-colors duration-150',
-                  active ? 'text-brand-600' : 'text-slate-400',
+                  active ? 'text-brand-400' : 'text-[#555555]',
                 )}
               >
                 {active && (
@@ -208,7 +219,7 @@ export function DashboardMobileNav({ unreadCount = 0 }: { unreadCount?: number }
                 </div>
                 <span className={cn(
                   'text-[10px] font-semibold leading-none',
-                  active ? 'text-brand-600' : 'text-slate-400',
+                  active ? 'text-brand-400' : 'text-[#555555]',
                 )}>
                   {label}
                 </span>
@@ -225,7 +236,7 @@ export function DashboardMobileNav({ unreadCount = 0 }: { unreadCount?: number }
             aria-expanded={moreOpen}
             className={cn(
               'flex flex-col items-center justify-center gap-1 relative transition-colors duration-150',
-              moreActive || moreOpen ? 'text-brand-600' : 'text-slate-400',
+              moreActive || moreOpen ? 'text-brand-400' : 'text-[#555555]',
             )}
           >
             {(moreActive || moreOpen) && (
@@ -237,12 +248,12 @@ export function DashboardMobileNav({ unreadCount = 0 }: { unreadCount?: number }
             )}>
               <MoreHorizontal className="w-5 h-5" />
               {moreActive && !moreOpen && (
-                <span className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-brand-500 border-2 border-white" aria-hidden="true" />
+                <span className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-brand-500 border-2 border-[#111111]" aria-hidden="true" />
               )}
             </div>
             <span className={cn(
               'text-[10px] font-semibold leading-none',
-              moreActive || moreOpen ? 'text-brand-600' : 'text-slate-400',
+              moreActive || moreOpen ? 'text-brand-400' : 'text-[#555555]',
             )}>
               More
             </span>

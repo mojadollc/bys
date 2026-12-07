@@ -94,28 +94,28 @@ export default function ProfilePage() {
 
       {/* ── Action required banner ── */}
       {isIncomplete && (
-        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 space-y-3">
+        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 space-y-3">
           <div className="flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-amber-500 flex-shrink-0" />
-            <p className="text-amber-700 text-sm font-bold">Action required to buy tickets</p>
+            <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0" />
+            <p className="text-amber-300 text-sm font-bold">Action required to buy tickets</p>
           </div>
           <div className="space-y-2">
             {needsEmailVerification && (
-              <Link href="/auth/verify-email" className="flex items-center justify-between bg-white border border-amber-200 rounded-xl px-3 py-2.5 active:bg-amber-50 transition-colors">
+              <Link href="/auth/verify-email" className="flex items-center justify-between bg-[#1a1a1a] border border-amber-500/30 rounded-xl px-3 py-2.5 active:bg-white/5 transition-colors">
                 <div className="flex items-center gap-2">
-                  <Mail className="w-4 h-4 text-red-500" />
-                  <span className="text-slate-700 text-sm">Verify your email</span>
+                  <Mail className="w-4 h-4 text-red-400" />
+                  <span className="text-white text-sm">Verify your email</span>
                 </div>
-                <ChevronRight className="w-4 h-4 text-slate-400" />
+                <ChevronRight className="w-4 h-4 text-[#888888]" />
               </Link>
             )}
             {needsPhone && (
-              <Link href="/auth/verify-phone" className="flex items-center justify-between bg-white border border-amber-200 rounded-xl px-3 py-2.5 active:bg-amber-50 transition-colors">
+              <Link href="/auth/verify-phone" className="flex items-center justify-between bg-[#1a1a1a] border border-amber-500/30 rounded-xl px-3 py-2.5 active:bg-white/5 transition-colors">
                 <div className="flex items-center gap-2">
-                  <Phone className="w-4 h-4 text-red-500" />
-                  <span className="text-slate-700 text-sm">Add phone number</span>
+                  <Phone className="w-4 h-4 text-red-400" />
+                  <span className="text-white text-sm">Add phone number</span>
                 </div>
-                <ChevronRight className="w-4 h-4 text-slate-400" />
+                <ChevronRight className="w-4 h-4 text-[#888888]" />
               </Link>
             )}
           </div>
@@ -124,35 +124,35 @@ export default function ProfilePage() {
 
       {/* ── Quick links ── */}
       {!editing && (
-        <div className="card divide-y divide-slate-100">
+        <div className="bg-[#1a1a1a] border border-[#2d2d2d] rounded-2xl divide-y divide-[#2d2d2d]">
           {/* Admin Console — only for ADMIN / SUB_ADMIN */}
           {(user?.role === 'ADMIN' || user?.role === 'SUB_ADMIN') && (
-            <Link href="/admin" className="flex items-center gap-3 px-4 py-3.5 hover:bg-slate-50 transition-colors">
+            <Link href="/admin" className="flex items-center gap-3 px-4 py-3.5 hover:bg-white/5 transition-colors">
               <div className="w-9 h-9 rounded-xl bg-indigo-500/10 flex items-center justify-center flex-shrink-0">
-                <Settings className="w-4 h-4 text-indigo-500" />
+                <Settings className="w-4 h-4 text-indigo-400" />
               </div>
               <div className="flex-1">
-                <span className="text-slate-900 text-sm font-medium">Admin Console</span>
-                <p className="text-indigo-500 text-xs">
+                <span className="text-white text-sm font-medium">Admin Console</span>
+                <p className="text-indigo-400 text-xs">
                   {user.role === 'ADMIN' ? 'Full admin access' : 'Sub-admin access'}
                 </p>
               </div>
-              <ChevronRight className="w-4 h-4 text-slate-400" />
+              <ChevronRight className="w-4 h-4 text-[#888888]" />
             </Link>
           )}
-          <Link href="/dashboard/notifications" className="flex items-center gap-3 px-4 py-3.5 hover:bg-slate-50 transition-colors">
+          <Link href="/dashboard/notifications" className="flex items-center gap-3 px-4 py-3.5 hover:bg-white/5 transition-colors">
             <div className="w-9 h-9 rounded-xl bg-brand-500/10 flex items-center justify-center flex-shrink-0">
               <Bell className="w-4 h-4 text-brand-500" />
             </div>
-            <span className="flex-1 text-slate-900 text-sm font-medium">Notifications</span>
-            <ChevronRight className="w-4 h-4 text-slate-400" />
+            <span className="flex-1 text-white text-sm font-medium">Notifications</span>
+            <ChevronRight className="w-4 h-4 text-[#888888]" />
           </Link>
-          <Link href="/dashboard/tickets" className="flex items-center gap-3 px-4 py-3.5 hover:bg-slate-50 transition-colors">
+          <Link href="/dashboard/tickets" className="flex items-center gap-3 px-4 py-3.5 hover:bg-white/5 transition-colors">
             <div className="w-9 h-9 rounded-xl bg-purple-500/10 flex items-center justify-center flex-shrink-0">
-              <Shield className="w-4 h-4 text-purple-500" />
+              <Shield className="w-4 h-4 text-purple-400" />
             </div>
-            <span className="flex-1 text-slate-900 text-sm font-medium">My Tickets</span>
-            <ChevronRight className="w-4 h-4 text-slate-400" />
+            <span className="flex-1 text-white text-sm font-medium">My Tickets</span>
+            <ChevronRight className="w-4 h-4 text-[#888888]" />
           </Link>
         </div>
       )}
@@ -167,16 +167,16 @@ export default function ProfilePage() {
 
       {/* ── Edit form ── */}
       {editing && (
-        <form onSubmit={handleSubmit} className="card p-5 space-y-4">
-          <h2 className="text-slate-900 font-bold text-base">Edit Profile</h2>
+        <form onSubmit={handleSubmit} className="bg-[#1a1a1a] border border-[#2d2d2d] rounded-2xl p-5 space-y-4">
+          <h2 className="text-white font-bold text-base">Edit Profile</h2>
 
           <div>
-            <label className="block text-slate-700 text-sm mb-1.5">Full Name</label>
+            <label className="block text-[#888888] text-sm mb-1.5">Full Name</label>
             <input type="text" required value={form.name} onChange={set('name')} className="input" />
           </div>
 
           <div>
-            <label className="block text-slate-700 text-sm mb-1.5">Email Address</label>
+            <label className="block text-[#888888] text-sm mb-1.5">Email Address</label>
             <div className="relative">
               <input type="email" value={user?.email ?? ''} disabled className="input opacity-50 cursor-not-allowed" />
               {user?.isEmailVerified && <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-400" />}
@@ -190,8 +190,8 @@ export default function ProfilePage() {
           </div>
 
           <div>
-            <label className="block text-slate-700 text-sm mb-1.5">
-              Phone <span className="text-red-500 text-xs">* required for tickets</span>
+            <label className="block text-[#888888] text-sm mb-1.5">
+              Phone <span className="text-red-400 text-xs">* required for tickets</span>
             </label>
             {user?.phone ? (
               <div className="relative">
@@ -208,12 +208,12 @@ export default function ProfilePage() {
           </div>
 
           <div>
-            <label className="block text-slate-700 text-sm mb-1.5">Avatar URL <span className="text-slate-400">(optional)</span></label>
+            <label className="block text-[#888888] text-sm mb-1.5">Avatar URL <span className="text-[#555555]">(optional)</span></label>
             <input type="url" value={form.avatarUrl} onChange={set('avatarUrl')} placeholder="https://…" className="input" />
           </div>
 
           <div className="flex gap-3 pt-1">
-            <button type="button" onClick={() => setEditing(false)} className="flex-1 py-3 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-50 transition-colors">
+            <button type="button" onClick={() => setEditing(false)} className="flex-1 py-3 rounded-xl border border-[#3d3d3d] text-[#888888] text-sm font-semibold hover:bg-white/5 transition-colors">
               Cancel
             </button>
             <Button type="submit" loading={loading} className="flex-1">

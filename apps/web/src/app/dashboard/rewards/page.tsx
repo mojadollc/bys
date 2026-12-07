@@ -23,8 +23,8 @@ export default function RewardsPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl md:text-3xl font-black text-slate-900 mb-1">My Rewards</h1>
-        <p className="text-slate-500 text-sm">Earn points through referrals, purchases, and promotions.</p>
+        <h1 className="text-2xl md:text-3xl font-black text-white mb-1">My Rewards</h1>
+        <p className="text-[#888888] text-sm">Earn points through referrals, purchases, and promotions.</p>
       </div>
 
       {/* Points balance */}
@@ -38,13 +38,13 @@ export default function RewardsPage() {
       {/* Breakdown */}
       {summary && Object.keys(summary.byType).length > 0 && (
         <div>
-          <h2 className="text-lg font-bold text-slate-900 mb-4">Points Breakdown</h2>
+          <h2 className="text-lg font-bold text-white mb-4">Points Breakdown</h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             {Object.entries(summary.byType).map(([type, pts]) => (
-              <div key={type} className="card p-4 text-center">
+              <div key={type} className="bg-[#1a1a1a] border border-[#2d2d2d] rounded-2xl p-4 text-center">
                 <div className="text-2xl mb-2">{REWARD_ICONS[type] ?? '⭐'}</div>
-                <p className="text-slate-900 font-bold text-xl">{pts}</p>
-                <p className="text-slate-500 text-xs mt-1">{type.replace(/_/g, ' ')}</p>
+                <p className="text-white font-bold text-xl">{pts}</p>
+                <p className="text-[#888888] text-xs mt-1">{type.replace(/_/g, ' ')}</p>
               </div>
             ))}
           </div>
@@ -53,19 +53,19 @@ export default function RewardsPage() {
 
       {/* History */}
       <div>
-        <h2 className="text-lg font-bold text-slate-900 mb-4">Reward History</h2>
+        <h2 className="text-lg font-bold text-white mb-4">Reward History</h2>
         {loading ? (
           <div className="flex justify-center py-10"><Loader2 className="w-6 h-6 text-brand-500 animate-spin" /></div>
         ) : rewards.length === 0 ? (
-          <div className="card p-10 text-center">
-            <Gift className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-            <p className="text-slate-500">No rewards yet. Refer friends or purchase tickets to earn points!</p>
+          <div className="bg-[#1a1a1a] border border-[#2d2d2d] rounded-2xl p-10 text-center">
+            <Gift className="w-10 h-10 text-[#3d3d3d] mx-auto mb-3" />
+            <p className="text-[#888888]">No rewards yet. Refer friends or purchase tickets to earn points!</p>
           </div>
         ) : (
-          <div className="card overflow-hidden">
+          <div className="bg-[#1a1a1a] border border-[#2d2d2d] rounded-2xl overflow-hidden">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-slate-200 text-slate-500 text-xs uppercase tracking-wider">
+                <tr className="border-b border-[#2d2d2d] text-[#888888] text-xs uppercase tracking-wider">
                   <th className="text-left px-5 py-3">Type</th>
                   <th className="text-left px-5 py-3">Description</th>
                   <th className="text-left px-5 py-3">Points</th>
@@ -74,14 +74,14 @@ export default function RewardsPage() {
               </thead>
               <tbody>
                 {rewards.map((r) => (
-                  <tr key={r.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
+                  <tr key={r.id} className="border-b border-[#2d2d2d] last:border-0 hover:bg-white/5 transition-colors">
                     <td className="px-5 py-4">
                       <span className="mr-2">{REWARD_ICONS[r.type] ?? '⭐'}</span>
-                      <span className="text-slate-600 text-xs">{r.type.replace(/_/g, ' ')}</span>
+                      <span className="text-[#888888] text-xs">{r.type.replace(/_/g, ' ')}</span>
                     </td>
-                    <td className="px-5 py-4 text-slate-900">{r.description}</td>
-                    <td className="px-5 py-4 text-emerald-600 font-bold">+{r.points}</td>
-                    <td className="px-5 py-4 text-slate-500">{formatDate(r.createdAt)}</td>
+                    <td className="px-5 py-4 text-white">{r.description}</td>
+                    <td className="px-5 py-4 text-emerald-400 font-bold">+{r.points}</td>
+                    <td className="px-5 py-4 text-[#888888]">{formatDate(r.createdAt)}</td>
                   </tr>
                 ))}
               </tbody>

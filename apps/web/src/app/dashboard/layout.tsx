@@ -32,7 +32,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+      <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center">
         <Loader2 className="w-8 h-8 text-brand-500 animate-spin" />
       </div>
     );
@@ -41,7 +41,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   if (!user) return null;
 
   return (
-    <div className="min-h-screen bg-slate-50 flex pt-[var(--nav-height)]">
+    <div className="min-h-screen bg-[#0a0a0a] flex pt-[var(--nav-height)]">
       {/* Desktop sidebar */}
       <div className="hidden lg:flex">
         <DashboardSidebar unreadCount={unread} />

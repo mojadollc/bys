@@ -25,10 +25,9 @@ const STATUS_ICON: Record<string, React.ReactNode> = {
   PENDING:   <Clock className="w-4 h-4 text-amber-400 animate-pulse" />,
   FAILED:    <XCircle className="w-4 h-4 text-red-400" />,
   REFUNDED:  <RefreshCw className="w-4 h-4 text-blue-400" />,
-  CANCELLED: <XCircle className="w-4 h-4 text-dark-300" />,
+  CANCELLED: <XCircle className="w-4 h-4 text-[#888888]" />,
 };
 
-// Matches SLOT_TTL_SECONDS default (3 min) — kept in sync with server
 const HOLD_MINUTES = 3;
 
 function PendingOrderBanner({ order, onRetry, onExpired }: { order: Order; onRetry: (id: string) => void; onExpired: () => void }) {
@@ -59,7 +58,7 @@ function PendingOrderBanner({ order, onRetry, onExpired }: { order: Order; onRet
           <p className={`font-bold text-sm ${expired ? 'text-red-300' : 'text-amber-300'}`}>
             {expired ? 'Slot Released — Payment Window Expired' : 'Awaiting Payment'}
           </p>
-          <p className="text-white/60 text-xs mt-0.5">
+          <p className="text-[#888888] text-xs mt-0.5">
             {expired
               ? `Slot #${order.slotNumber} has been released back to the pool.`
               : `Slot #${order.slotNumber} is held for you. Complete payment before the timer runs out.`}
@@ -70,7 +69,7 @@ function PendingOrderBanner({ order, onRetry, onExpired }: { order: Order; onRet
             <p className="text-amber-400 font-black text-lg tabular-nums leading-none">
               {minsLeft}:{String(secsLeft).padStart(2, '0')}
             </p>
-            <p className="text-white/40 text-[10px]">remaining</p>
+            <p className="text-[#555555] text-[10px]">remaining</p>
           </div>
         )}
       </div>
@@ -83,7 +82,7 @@ function PendingOrderBanner({ order, onRetry, onExpired }: { order: Order; onRet
       )}
       {expired && (
         <Link href={`/raffles/${order.raffleId}`}
-          className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-dark-700 border border-dark-500 text-white font-semibold text-sm active:scale-[0.98] transition-all">
+          className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-[#1a1a1a] border border-[#3d3d3d] text-white font-semibold text-sm active:scale-[0.98] transition-all">
           Reserve a New Slot →
         </Link>
       )}
@@ -152,9 +151,9 @@ export default function MyOrdersPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl md:text-3xl font-black text-white">My Orders</h1>
-          <p className="text-dark-300 text-sm mt-0.5">All raffle slot orders on your account.</p>
+          <p className="text-[#888888] text-sm mt-0.5">All raffle slot orders on your account.</p>
         </div>
-        <button onClick={load} className="w-9 h-9 rounded-xl bg-dark-700 flex items-center justify-center text-dark-300 active:bg-dark-600 hover:text-white transition-colors" title="Refresh">
+        <button onClick={load} className="w-9 h-9 rounded-xl bg-[#1a1a1a] border border-[#2d2d2d] flex items-center justify-center text-[#888888] hover:text-white transition-colors" title="Refresh">
           <RefreshCw className="w-4 h-4" />
         </button>
       </div>
@@ -164,7 +163,7 @@ export default function MyOrdersPage() {
           <CheckCircle2 className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" />
           <div className="flex-1">
             <p className="text-emerald-300 font-bold text-sm">Payment successful! 🎉</p>
-            <p className="text-emerald-400/80 text-xs mt-0.5">Your ticket is confirmed. A receipt has been sent to your email. You can view your ticket details below.</p>
+            <p className="text-emerald-400/80 text-xs mt-0.5">Your ticket is confirmed. A receipt has been sent to your email.</p>
           </div>
           <button onClick={() => setShowBanner(false)} className="text-emerald-500/60 hover:text-emerald-400">
             <X className="w-4 h-4" />
@@ -183,10 +182,10 @@ export default function MyOrdersPage() {
           <Loader2 className="w-8 h-8 text-brand-500 animate-spin" />
         </div>
       ) : orders.length === 0 ? (
-        <div className="card p-12 text-center">
-          <ShoppingBag className="w-12 h-12 text-dark-400 mx-auto mb-4" />
+        <div className="bg-[#1a1a1a] border border-[#2d2d2d] rounded-2xl p-12 text-center">
+          <ShoppingBag className="w-12 h-12 text-[#3d3d3d] mx-auto mb-4" />
           <h3 className="text-white font-bold text-lg mb-2">No orders yet</h3>
-          <p className="text-dark-200 mb-6">Reserve and confirm a slot to create your first order.</p>
+          <p className="text-[#888888] mb-6">Reserve and confirm a slot to create your first order.</p>
           <Link href="/raffles" className="btn-primary">Browse Raffles</Link>
         </div>
       ) : (
@@ -209,16 +208,16 @@ export default function MyOrdersPage() {
 
           {otherOrders.length > 0 && (
             <div className="space-y-3">
-              <h2 className="text-sm font-bold text-dark-200 uppercase tracking-wider">Order History</h2>
+              <h2 className="text-sm font-bold text-[#888888] uppercase tracking-wider">Order History</h2>
 
               {/* Mobile cards */}
               <div className="md:hidden space-y-3">
                 {otherOrders.map((o) => (
-                  <div key={o.id} className="card p-4 space-y-3">
+                  <div key={o.id} className="bg-[#1a1a1a] border border-[#2d2d2d] rounded-2xl p-4 space-y-3">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex-1 min-w-0">
                         <p className="text-white font-bold text-sm truncate">{o.raffle?.title ?? o.raffleId}</p>
-                        <p className="text-dark-300 text-xs truncate">{o.raffle?.prizeDescription}</p>
+                        <p className="text-[#888888] text-xs truncate">{o.raffle?.prizeDescription}</p>
                       </div>
                       <div className="flex items-center gap-1.5 flex-shrink-0">
                         {STATUS_ICON[o.status]}
@@ -227,23 +226,23 @@ export default function MyOrdersPage() {
                     </div>
                     <div className="grid grid-cols-3 gap-2">
                       <div>
-                        <p className="text-dark-400 text-[10px] uppercase tracking-wider">Slot</p>
+                        <p className="text-[#555555] text-[10px] uppercase tracking-wider">Slot</p>
                         <p className="text-brand-400 font-black font-mono">#{o.slotNumber}</p>
                       </div>
                       <div>
-                        <p className="text-dark-400 text-[10px] uppercase tracking-wider">Amount</p>
+                        <p className="text-[#555555] text-[10px] uppercase tracking-wider">Amount</p>
                         <p className="text-white font-bold text-sm">₱{(o.amountCents / 100).toLocaleString('en-PH', { minimumFractionDigits: 2 })}</p>
                       </div>
                       <div>
-                        <p className="text-dark-400 text-[10px] uppercase tracking-wider">Draw Date</p>
+                        <p className="text-[#555555] text-[10px] uppercase tracking-wider">Draw Date</p>
                         <p className="text-white text-xs font-medium flex items-center gap-1">
                           <Calendar className="w-3 h-3 text-brand-400" />
                           {o.raffle?.drawDate ? formatDate(o.raffle.drawDate) : '—'}
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center justify-between pt-1 border-t border-dark-600">
-                      <p className="text-dark-400 text-xs">{formatDate(o.createdAt)}</p>
+                    <div className="flex items-center justify-between pt-1 border-t border-[#2d2d2d]">
+                      <p className="text-[#555555] text-xs">{formatDate(o.createdAt)}</p>
                       <div className="flex items-center gap-3">
                         {o.raffle && <Link href={`/raffles/${o.raffleId}`} className="text-brand-400 text-xs font-semibold flex items-center gap-1">View Raffle <ExternalLink className="w-3 h-3" /></Link>}
                         {o.status === 'PAID' && <button onClick={() => handleRefund(o.id)} disabled={refunding === o.id} className="text-red-400 text-xs font-semibold disabled:opacity-50">{refunding === o.id ? 'Refunding…' : 'Refund'}</button>}
@@ -254,11 +253,11 @@ export default function MyOrdersPage() {
               </div>
 
               {/* Desktop table */}
-              <div className="hidden md:block card overflow-hidden">
+              <div className="hidden md:block bg-[#1a1a1a] border border-[#2d2d2d] rounded-2xl overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-dark-500 text-dark-200 text-xs uppercase tracking-wider">
+                      <tr className="border-b border-[#2d2d2d] text-[#888888] text-xs uppercase tracking-wider">
                         <th className="text-left px-5 py-3">Raffle</th>
                         <th className="text-left px-5 py-3">Slot</th>
                         <th className="text-left px-5 py-3">Amount</th>
@@ -270,21 +269,21 @@ export default function MyOrdersPage() {
                     </thead>
                     <tbody>
                       {otherOrders.map((o) => (
-                        <tr key={o.id} className="border-b border-dark-600 last:border-0 hover:bg-dark-700/50 transition-colors">
+                        <tr key={o.id} className="border-b border-[#2d2d2d] last:border-0 hover:bg-white/5 transition-colors">
                           <td className="px-5 py-4">
                             <p className="text-white font-medium">{o.raffle?.title ?? o.raffleId}</p>
-                            <p className="text-dark-300 text-xs">{o.raffle?.prizeDescription}</p>
+                            <p className="text-[#888888] text-xs">{o.raffle?.prizeDescription}</p>
                           </td>
                           <td className="px-5 py-4 font-mono text-brand-400 font-bold">#{o.slotNumber}</td>
                           <td className="px-5 py-4 text-white font-semibold">₱{(o.amountCents / 100).toLocaleString('en-PH', { minimumFractionDigits: 2 })}</td>
                           <td className="px-5 py-4">
-                            <span className="flex items-center gap-1.5 text-dark-100">
+                            <span className="flex items-center gap-1.5 text-[#cccccc]">
                               <Calendar className="w-3.5 h-3.5 text-brand-400" />
                               {o.raffle?.drawDate ? formatDate(o.raffle.drawDate) : '—'}
                             </span>
                           </td>
                           <td className="px-5 py-4"><div className="flex items-center gap-1.5">{STATUS_ICON[o.status]}<Badge label={o.status} variant={STATUS_VARIANT[o.status] ?? 'gray'} /></div></td>
-                          <td className="px-5 py-4 text-dark-100">{formatDate(o.createdAt)}</td>
+                          <td className="px-5 py-4 text-[#cccccc]">{formatDate(o.createdAt)}</td>
                           <td className="px-5 py-4">
                             <div className="flex items-center gap-3">
                               {o.raffle && <Link href={`/raffles/${o.raffleId}`} className="text-brand-400 hover:text-brand-300 inline-flex items-center gap-1 text-xs">View <ExternalLink className="w-3 h-3" /></Link>}
@@ -302,11 +301,11 @@ export default function MyOrdersPage() {
         </>
       )}
 
-      <div className="bg-dark-800 border border-dark-500 rounded-2xl p-5 space-y-3">
+      <div className="bg-[#111111] border border-[#2d2d2d] rounded-2xl p-5 space-y-3">
         <h3 className="text-white font-bold text-sm flex items-center gap-2">
           <Clock className="w-4 h-4 text-brand-500" /> How Slot Holds Work
         </h3>
-        <div className="space-y-2 text-xs text-dark-200 leading-relaxed">
+        <div className="space-y-2 text-xs text-[#888888] leading-relaxed">
           <p><span className="text-amber-400 font-semibold">When you select a slot</span> — it is held exclusively for you for <span className="text-white font-semibold">{HOLD_MINUTES} minutes</span>. No one else can take it during this window.</p>
           <p><span className="text-emerald-400 font-semibold">When you complete payment</span> — the slot is permanently confirmed as yours and a ticket is issued for the draw.</p>
           <p><span className="text-red-400 font-semibold">If you don&apos;t pay within {HOLD_MINUTES} minutes</span> — the slot is automatically released back to the pool so other buyers can take it.</p>

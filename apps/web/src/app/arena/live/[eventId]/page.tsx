@@ -166,27 +166,37 @@ function RouletteWheel({
   const pointerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const audioRef        = useRef<WheelAudio | null>(null);
   const snapStartVelRef = useRef(0);
-  // Track whether we are genuinely in a running spin (not just a prop re-render)
   const wasRunningRef   = useRef(false);
+  const stoppedRef      = useRef(false);
+  const snappingRef     = useRef(false);
+  const snapTargetRef   = useRef<number | null>(null);
+  const winIdxRef       = useRef<number>(-1);
 
-  const [displayAngle, setDisplayAngle]   = useState(0);
-  const [landingNum, setLandingNum]       = useState<number | null>(null);
-  const [studTick, setStudTick]           = useState(0);
-  const snapTargetRef                     = useRef<number | null>(null);
-  const winIdxRef                         = useRef<number>(-1);
-  const [snapping, setSnapping]           = useState(false);
-  const snappingRef                       = useRef(false); // mirror of snapping for use inside RAF closures
-  const [segBlink, setSegBlink]           = useState(false);
-  const [pointerDeg, setPointerDeg]       = useState(0);
-  const stoppedRef                        = useRef(false); // true once snap completes — blocks any further motion
+  // ── Stable refs for values that change frequently — RAF loops read these
+  // directly so the effects never need to re-run when they change ──────────
+  const slowdownRef    = useRef(slowdown);
+  const wheelSpeedRef  = useRef(wheelSpeed);
+  const onTick_Ref     = useRef(onTick);
+  const onSnapDone_Ref = useRef(onSnapDone);
+  const totalTicketsRef = useRef(totalTickets);
+  useEffect(() => { slowdownRef.current    = slowdown;    }, [slowdown]);
+  useEffect(() => { wheelSpeedRef.current  = wheelSpeed;  }, [wheelSpeed]);
+  useEffect(() => { onTick_Ref.current     = onTick;      }, [onTick]);
+  useEffect(() => { onSnapDone_Ref.current = onSnapDone;  }, [onSnapDone]);
+  useEffect(() => { totalTicketsRef.current = totalTickets; }, [totalTickets]);
 
-  const [glowPulse, setGlowPulse] = useState(false);
+  const [displayAngle, setDisplayAngle] = useState(0);
+  const [landingNum, setLandingNum]     = useState<number | null>(null);
+  const [studTick, setStudTick]         = useState(0);
+  const [segBlink, setSegBlink]         = useState(false);
+  const [pointerDeg, setPointerDeg]     = useState(0);
+  const [glowPulse, setGlowPulse]       = useState(false);
   const glowPulseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const kickPointer = useCallback((isSlow: boolean) => {
+  // kickPointer lives in a ref so snap/spin RAF closures never capture a stale version
+  const kickPointerRef = useRef((isSlow: boolean) => {
     if (pointerTimerRef.current) clearTimeout(pointerTimerRef.current);
-    // Deflection: fast = small sharp kick, slow = big deep bend
-    const deflect = isSlow ? -28 : -14;
+    const deflect  = isSlow ? -28 : -14;
     const snapBack = isSlow ? 240 : 90;
     setPointerDeg(deflect);
     pointerTimerRef.current = setTimeout(() => {
@@ -197,8 +207,8 @@ function RouletteWheel({
     if (glowPulseTimer.current) clearTimeout(glowPulseTimer.current);
     glowPulseTimer.current = setTimeout(() => setGlowPulse(false), isSlow ? 200 : 70);
     audioRef.current?.playTick(isSlow);
-    onTick?.(isSlow);
-  }, [onTick]);
+    onTick_Ref.current?.(isSlow);
+  });
 
   useEffect(() => {
     const id = setInterval(() => setStudTick((n) => n + 1), 120);
@@ -211,39 +221,68 @@ function RouletteWheel({
     return () => clearInterval(id);
   }, [highlightWhenStopped, running]);
 
-  // Only reset spin state when running genuinely transitions false→true (new spin)
+  // ── running transition: only react to true→false / false→true edges ──────
   useEffect(() => {
     if (running && !wasRunningRef.current) {
-      // New spin starting — full reset
       wasRunningRef.current = true;
       cancelAnimationFrame(rafRef.current);
       audioRef.current?.dispose();
       audioRef.current = createWheelAudio();
       audioRef.current?.startMotor(1200);
-      setNums(buildWheelNums(totalTickets));
-      velRef.current = TWO_PI * wheelSpeed;
+      setNums(buildWheelNums(totalTicketsRef.current));
+      velRef.current = TWO_PI * wheelSpeedRef.current;
       setLandingNum(null);
       reshuffleRef.current = 0;
       lockedRef.current = false;
       snapTargetRef.current = null;
       snappingRef.current = false;
       stoppedRef.current = false;
-      setSnapping(false);
       prevSegRef.current = -1;
       setPointerDeg(0);
+
+      // ── Single persistent spin RAF — reads slowdownRef/wheelSpeedRef directly ──
+      lastTRef.current = performance.now();
+      const segAngle = TWO_PI / SEGMENTS;
+      function spinFrame(now: number) {
+        if (stoppedRef.current || !wasRunningRef.current) return;
+        const dt = Math.min((now - lastTRef.current) / 1000, 0.05);
+        lastTRef.current = now;
+        const sd = slowdownRef.current;
+        const targetVel = TWO_PI * wheelSpeedRef.current * Math.max(0, 1 - sd);
+        velRef.current += (targetVel - velRef.current) * Math.min(dt * 2.2, 1);
+        angleRef.current += velRef.current * dt;
+        setDisplayAngle(angleRef.current % TWO_PI);
+        if (sd > 0.05) {
+          const pitch = 28 + (220 - 28) * Math.pow(Math.max(0, 1 - sd), 1.6);
+          audioRef.current?.setMotorPitch(Math.max(pitch, 28), 180);
+        }
+        const seg = Math.floor(((angleRef.current % TWO_PI) + TWO_PI) % TWO_PI / segAngle);
+        if (seg !== prevSegRef.current) { prevSegRef.current = seg; kickPointerRef.current(sd > 0.35); }
+        if (sd < 0.25) {
+          reshuffleRef.current += dt;
+          const interval = 0.06 + sd * 0.5;
+          if (reshuffleRef.current >= interval) {
+            reshuffleRef.current = 0;
+            setNums(buildWheelNums(totalTicketsRef.current));
+          }
+        }
+        rafRef.current = requestAnimationFrame(spinFrame);
+      }
+      rafRef.current = requestAnimationFrame(spinFrame);
+
     } else if (!running && wasRunningRef.current) {
-      // Spin ended — stop motor but do NOT touch lockedRef/snapping/snapTarget
       wasRunningRef.current = false;
       audioRef.current?.stopMotor();
+      // Do NOT cancel RAF here — let it drain naturally; stoppedRef/wasRunningRef guard it
     }
-  }, [running]); // intentionally only [running] — wheelSpeed/totalTickets changes must NOT reset snap state
+  }, [running]); // ← only [running] — slowdown/wheelSpeed changes NEVER restart this effect
 
+  // ── landingTarget: set up snap once, guarded by lockedRef ────────────────
   useEffect(() => {
-    // Guard: if already stopped or locked, never re-trigger snap
     if (!landingTarget || running || lockedRef.current || stoppedRef.current) return;
     lockedRef.current = true;
     const winIdx = Math.floor(Math.random() * SEGMENTS);
-    const newNums = buildWheelNums(totalTickets);
+    const newNums = buildWheelNums(totalTicketsRef.current);
     newNums[winIdx] = landingTarget;
     setNums(newNums);
     winIdxRef.current = winIdx;
@@ -255,102 +294,48 @@ function RouletteWheel({
     snapTargetRef.current = angleRef.current + delta;
     snapStartVelRef.current = Math.max(velRef.current, 0.1);
     snappingRef.current = true;
-    setSnapping(true);
     setLandingNum(landingTarget);
-  }, [landingTarget, running, totalTickets]);
 
-  useEffect(() => {
-    if (!snapping || snapTargetRef.current === null) return;
+    // ── Single snap RAF — no external deps, reads only refs ──────────────
     cancelAnimationFrame(rafRef.current);
-    const target = snapTargetRef.current;
+    const target   = snapTargetRef.current;
     const startAngle = angleRef.current;
     const distance = target - startAngle;
-    const startVel = snapStartVelRef.current;
-    const DURATION = Math.min(4000, Math.max(1800, (distance / (startVel + 0.5)) * 900));
-    const segAngle = TWO_PI / SEGMENTS;
-    let start: number | null = null;
+    const DURATION = Math.min(4000, Math.max(1800, (distance / (snapStartVelRef.current + 0.5)) * 900));
+    const sa = TWO_PI / SEGMENTS;
+    let snapStart: number | null = null;
 
-    function easeDecel(t: number) {
-      // Smooth cubic ease-out: fast start matching momentum, decelerates cleanly to zero
-      return 1 - Math.pow(1 - t, 3);
-    }
+    function easeDecel(t: number) { return 1 - Math.pow(1 - t, 3); }
 
-    function frame(now: number) {
-      // Hard stop: if something externally cancelled this snap, bail immediately
+    function snapFrame(now: number) {
       if (!snappingRef.current) return;
-      if (start === null) start = now;
-      const t = Math.min((now - start) / DURATION, 1);
+      if (snapStart === null) snapStart = now;
+      const t = Math.min((now - snapStart) / DURATION, 1);
       const angle = startAngle + distance * easeDecel(t);
       angleRef.current = angle;
       setDisplayAngle(angle % TWO_PI);
-      const seg = Math.floor(((angle % TWO_PI) + TWO_PI) % TWO_PI / segAngle);
-      if (seg !== prevSegRef.current) { prevSegRef.current = seg; kickPointer(t > 0.4); }
-      const speedFrac = 1 - easeDecel(t);
+      const seg = Math.floor(((angle % TWO_PI) + TWO_PI) % TWO_PI / sa);
+      if (seg !== prevSegRef.current) { prevSegRef.current = seg; kickPointerRef.current(t > 0.4); }
       if (audioRef.current && t < 0.98) {
-        const pitch = 28 + (220 - 28) * Math.pow(speedFrac, 1.4);
+        const pitch = 28 + (220 - 28) * Math.pow(1 - easeDecel(t), 1.4);
         audioRef.current.setMotorPitch(Math.max(pitch, 28), 120);
       }
       if (t < 1) {
-        rafRef.current = requestAnimationFrame(frame);
+        rafRef.current = requestAnimationFrame(snapFrame);
       } else {
-        // Snap complete — freeze permanently
         angleRef.current = target;
         setDisplayAngle(target % TWO_PI);
         snappingRef.current = false;
-        stoppedRef.current = true;
-        setSnapping(false);
-        kickPointer(true);
+        stoppedRef.current  = true;
+        kickPointerRef.current(true);
         audioRef.current?.stopMotor();
         audioRef.current?.playCelebration();
         setTimeout(() => { audioRef.current?.dispose(); audioRef.current = null; }, 3600);
-        onSnapDone?.();
+        onSnapDone_Ref.current?.();
       }
     }
-    rafRef.current = requestAnimationFrame(frame);
-    return () => {
-      cancelAnimationFrame(rafRef.current);
-      // Do NOT clear snappingRef here — the cleanup runs on every dep change,
-      // but the snap should only be cancelled if a new spin starts (wasRunningRef reset)
-    };
-  }, [snapping, kickPointer]);
-
-  useEffect(() => {
-    // Guard: stoppedRef means snap is done — never spin again until a new running=true
-    if (!running || stoppedRef.current) {
-      if (!snappingRef.current) cancelAnimationFrame(rafRef.current);
-      return;
-    }
-    lastTRef.current = performance.now();
-    const segAngle = TWO_PI / SEGMENTS;
-    // Capture wheelSpeed in closure so it doesn't change mid-frame
-    const capturedSpeed = wheelSpeed;
-    function frame(now: number) {
-      // If stopped externally, bail
-      if (stoppedRef.current || !wasRunningRef.current) return;
-      const dt = Math.min((now - lastTRef.current) / 1000, 0.05);
-      lastTRef.current = now;
-      const targetVel = (TWO_PI * capturedSpeed) * Math.max(0, 1 - slowdown);
-      const lerpRate = 2.2;
-      velRef.current += (targetVel - velRef.current) * Math.min(dt * lerpRate, 1);
-      angleRef.current = angleRef.current + velRef.current * dt;
-      setDisplayAngle(angleRef.current % TWO_PI);
-      if (slowdown > 0.05) {
-        const pitchFull = 220; const pitchStop = 28;
-        const pitchTarget = pitchStop + (pitchFull - pitchStop) * Math.pow(Math.max(0, 1 - slowdown), 1.6);
-        audioRef.current?.setMotorPitch(Math.max(pitchTarget, pitchStop), 180);
-      }
-      const seg = Math.floor(((angleRef.current % TWO_PI) + TWO_PI) % TWO_PI / segAngle);
-      if (seg !== prevSegRef.current) { prevSegRef.current = seg; kickPointer(slowdown > 0.35); }
-      if (slowdown < 0.25) {
-        reshuffleRef.current += dt;
-        const interval = 0.06 + slowdown * 0.5;
-        if (reshuffleRef.current >= interval) { reshuffleRef.current = 0; setNums(buildWheelNums(totalTickets)); }
-      }
-      rafRef.current = requestAnimationFrame(frame);
-    }
-    rafRef.current = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(rafRef.current);
-  }, [running, slowdown, kickPointer, totalTickets, wheelSpeed]);
+    rafRef.current = requestAnimationFrame(snapFrame);
+  }, [landingTarget, running]); // ← no kickPointer/totalTickets/onSnapDone — all via refs
 
   // ── Idle mode: slow auto-spin with no audio ──────────────────────────────
   const idleRafRef = useRef<number>(0);
@@ -420,10 +405,11 @@ function RouletteWheel({
   const idleGlowColor = IDLE_GLOW_COLORS[Math.floor(studTick / 3) % IDLE_GLOW_COLORS.length] ?? '#06B6D4';
 
   const renderAngle = idle ? idleAngle : displayAngle;
-  const glowColor = idle ? idleGlowColor : (running ? (slowdown > 0.7 ? '#16A34A' : slowdown > 0.3 ? '#0EA5E9' : '#22C55E') : '#06B6D4');
-  const glowBlur = idle ? 22 : (running ? Math.round(40 + slowdown * 80) : 30) + (glowPulse ? 30 : 0);
-  const glowSpread = idle ? 5 : (running ? Math.round(12 + slowdown * 28) : 8) + (glowPulse ? 10 : 0);
-  const glowOpacity = idle ? 0.20 : (running ? 0.3 + slowdown * 0.5 : 0.18) + (glowPulse ? 0.25 : 0);
+  const sd = slowdown;
+  const glowColor = idle ? idleGlowColor : (running ? (sd > 0.7 ? '#16A34A' : sd > 0.3 ? '#0EA5E9' : '#22C55E') : '#06B6D4');
+  const glowBlur = idle ? 22 : (running ? Math.round(40 + sd * 80) : 30) + (glowPulse ? 30 : 0);
+  const glowSpread = idle ? 5 : (running ? Math.round(12 + sd * 28) : 8) + (glowPulse ? 10 : 0);
+  const glowOpacity = idle ? 0.20 : (running ? 0.3 + sd * 0.5 : 0.18) + (glowPulse ? 0.25 : 0);
 
   return (
     <div className="flex flex-col items-center gap-4 w-full">
@@ -553,7 +539,7 @@ function RouletteWheel({
         ) : running ? (
           <p className="font-black text-xl uppercase tracking-widest animate-pulse"
             style={{ color: glowColor, textShadow: `0 0 16px ${glowColor}` }}>
-            {slowdown > 0.7 ? '🔥 Almost…' : slowdown > 0.3 ? '⏳ Slowing…' : '🎡 Spinning…'}
+            {sd > 0.7 ? '🔥 Almost…' : sd > 0.3 ? '⏳ Slowing…' : '🎡 Spinning…'}
           </p>
         ) : null}
       </div>

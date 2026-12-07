@@ -107,6 +107,26 @@ export class AuthController {
     return { message: `Verification email sent to ${body.email}` };
   }
 
+  @Post('test-email/receipt')
+  @HttpCode(HttpStatus.OK)
+  async testReceiptEmail(@Body() body: { email: string; name: string }) {
+    await this.emailService.sendTicketReceipt({
+      toEmail:         body.email,
+      toName:          body.name,
+      raffleTitle:     'BYS Raffle — Grand Draw 2026',
+      tickets: [
+        { ticketNumber: 4821, slotNumber: 4821, amountCents: 50000 },
+        { ticketNumber: 4822, slotNumber: 4822, amountCents: 50000 },
+      ],
+      feeCents:        3200,
+      grandTotalCents: 103200,
+      purchasedAt:     new Date(),
+      drawDate:        new Date('2026-12-31T10:00:00+08:00'),
+      dashboardUrl:    'https://bys.beegoo.app/dashboard/orders?payment=success',
+    });
+    return { message: `Receipt email sent to ${body.email}` };
+  }
+
   @Get('firebase/status')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()

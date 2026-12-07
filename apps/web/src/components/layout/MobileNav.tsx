@@ -1,10 +1,11 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Ticket, Tv2, LayoutDashboard, Grid3X3, Download } from 'lucide-react';
+import { Home, Ticket, Tv2, LayoutDashboard, Grid3X3, Download, ShoppingCart } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 import { usePWAInstallCtx } from '@/components/pwa/PWAProvider';
+import { useCartStore } from '@/hooks/useCartStore';
 
 const BASE_TABS = [
   { href: '/',          label: 'Home',       icon: Home },
@@ -18,6 +19,8 @@ export function MobileNav() {
   const pathname = usePathname();
   const { user } = useAuth();
   const { canInstall, isInstalled, openModal } = usePWAInstallCtx();
+  const cartCount = useCartStore((s) => s.count);
+  const onCartPage = pathname.startsWith('/raffles/');
 
   if (pathname.startsWith('/admin')) return null;
   if (pathname.startsWith('/dashboard')) return null;
@@ -26,6 +29,10 @@ export function MobileNav() {
   // Replace last tab with Install when app is installable and not yet installed
   const showInstall = canInstall && !isInstalled;
   const tabs = showInstall ? BASE_TABS.slice(0, 4) : BASE_TABS;
+
+  // Hide MobileNav when sticky cart bar is showing (on raffle pages with items in cart)
+  // so they don't overlap
+  if (onCartPage && cartCount > 0) return null;
 
   return (
     <nav

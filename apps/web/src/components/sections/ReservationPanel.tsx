@@ -160,12 +160,13 @@ export function ReservationPanel({
   return (
     <div className="rounded-2xl p-5 space-y-4" style={CARD}>
 
-      {/* Header — cart icon is clickable to open checkout */}
+      {/* Header — cart icon always clickable */}
       <div className="flex items-center justify-between">
         <button
-          onClick={() => pendingInCart.length > 0 && setShowConfirm(true)}
-          className="flex items-center gap-2 group"
-          title="Open checkout"
+          onClick={() => setShowConfirm(true)}
+          disabled={!pendingInCart.length}
+          className="flex items-center gap-2 group disabled:cursor-default"
+          title={pendingInCart.length ? 'Open checkout' : 'No pending slots'}
         >
           <ShoppingCart className="w-5 h-5 transition-transform group-hover:scale-110" style={{ color: '#f97316' }} />
           <h3 className="text-white font-bold text-base group-hover:text-orange-400 transition-colors">Your Cart</h3>

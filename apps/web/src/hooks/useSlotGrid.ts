@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { authApi } from '@/lib/auth/api';
 import type { DiscountRule } from '@/lib/auth/api';
 import type { SlotCell, SlotReservation } from '@bys/types';
+import { setCartCount } from './useCartStore';
 
 export const RESERVATION_TTL_MS = 600_000;
 const POLL_INTERVAL_MS = 4_000;
@@ -45,6 +46,8 @@ export function useSlotGrid(raffleId: string, isAuthenticated: boolean): SlotGri
   // Keep refs in sync so callbacks always read current values without stale closures
   useEffect(() => { cartRef.current = cart; }, [cart]);
   useEffect(() => { cellsRef.current = cells; }, [cells]);
+  // Sync cart count to global store so MobileNav can show badge
+  useEffect(() => { setCartCount(cart.length); return () => setCartCount(0); }, [cart.length]);
 
   // ── Load fee info + discount rules once ──────────────────────────────────────
   useEffect(() => {

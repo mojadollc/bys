@@ -5,7 +5,7 @@ import type { DiscountRule } from '@/lib/auth/api';
 import type { SlotCell, SlotReservation } from '@bys/types';
 import { setCartCount } from './useCartStore';
 
-export const RESERVATION_TTL_MS = 600_000;
+export const RESERVATION_TTL_MS = 180_000; // 3 minutes — must match API RESERVATION_TTL_SECONDS
 const POLL_INTERVAL_MS = 4_000;
 
 export interface SlotGridState {

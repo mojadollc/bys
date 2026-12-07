@@ -295,7 +295,7 @@ export function ReservationPanel({
       </Button>
 
       <p className="text-white/25 text-[10px] text-center">
-        Slots auto-release when timer reaches 0:00
+        Slots auto-release after 3 minutes if not paid
       </p>
 
       {showConfirm && (

@@ -343,12 +343,12 @@ export class OrderService {
   }
 
   getMyOrders(userId: string) {
-    const staleAt = new Date(Date.now() - 10 * 60 * 1000);
+    const staleAt = new Date(Date.now() - 3 * 60 * 1000);
     return this.prisma.order.findMany({
       where: {
         userId,
         status: { notIn: ['FAILED', 'CANCELLED'] },
-        // Exclude PENDING orders older than 10 min — they are stale/abandoned
+        // Exclude PENDING orders older than 3 min — they are stale/abandoned
         NOT: { status: 'PENDING', createdAt: { lt: staleAt } },
       },
       include: {
@@ -460,7 +460,7 @@ export class OrderService {
 
   @Cron(CronExpression.EVERY_MINUTE)
   async reconcilePendingOrders(): Promise<void> {
-    const staleAt = new Date(Date.now() - 10 * 60 * 1000);
+    const staleAt = new Date(Date.now() - 3 * 60 * 1000);
 
     const staleOrders = await this.prisma.order.findMany({
       where: { status: 'PENDING', createdAt: { lt: staleAt } },

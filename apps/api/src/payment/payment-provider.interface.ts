@@ -26,6 +26,7 @@ export interface WebhookVerifyResult {
   status: 'SUCCEEDED' | 'FAILED';
   providerRef: string;
   amountCents: number;
+  paymentMethod?: string;
 }
 
 export interface PaymentProvider {

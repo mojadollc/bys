@@ -109,7 +109,7 @@ export class AuthController {
 
   @Post('test-email/receipt')
   @HttpCode(HttpStatus.OK)
-  async testReceiptEmail(@Body() body: { email: string; name: string }) {
+  async testReceiptEmail(@Body() body: { email: string; name: string; paymentMethod?: string }) {
     await this.emailService.sendTicketReceipt({
       toEmail:         body.email,
       toName:          body.name,
@@ -123,6 +123,7 @@ export class AuthController {
       purchasedAt:     new Date(),
       drawDate:        new Date('2026-12-31T10:00:00+08:00'),
       dashboardUrl:    'https://bys.beegoo.app/dashboard/orders?payment=success',
+      paymentMethod:   body.paymentMethod ?? 'qr_ph',
     });
     return { message: `Receipt email sent to ${body.email}` };
   }

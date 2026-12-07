@@ -32,6 +32,7 @@ export interface TicketReceiptData {
   purchasedAt:     Date;
   drawDate:        Date;
   dashboardUrl:    string;
+  paymentMethod?:  string;
 }
 
 @Injectable()
@@ -70,6 +71,23 @@ export class EmailService {
     const fmt = (cents: number) =>
       `₱${(cents / 100).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
 
+    const paymentMethodLabel = (method?: string): string => {
+      if (!method) return 'HitPay';
+      const map: Record<string, string> = {
+        paynow_online: 'PayNow (Online)',
+        qr_ph:         'QRPh',
+        otc_nonbank:   'OTC Non-Bank',
+        otc_bank:      'OTC Bank',
+        card:          'Credit / Debit Card',
+        grabpay:       'GrabPay',
+        wechat:        'WeChat Pay',
+        alipay:        'Alipay',
+        fpx:           'FPX',
+      };
+      return map[method] ?? method.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+    };
+    const pmLabel = paymentMethodLabel(data.paymentMethod);
+
     const dateStr = data.purchasedAt.toLocaleString('en-PH', {
       timeZone: 'Asia/Manila', dateStyle: 'long', timeStyle: 'short',
     });
@@ -101,6 +119,8 @@ export class EmailService {
           <table width="100%" cellpadding="0" cellspacing="0" style="background:#0f0f1a;border-radius:12px;border:1px solid #2a2a3a;margin-bottom:24px;">
             <tr><td style="padding:12px 16px;border-bottom:1px solid #2a2a3a;color:#64748b;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Purchase Date</td>
                 <td style="padding:12px 16px;border-bottom:1px solid #2a2a3a;color:#e2e8f0;text-align:right;font-size:14px;">${dateStr}</td></tr>
+            <tr><td style="padding:12px 16px;border-bottom:1px solid #2a2a3a;color:#64748b;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Payment Method</td>
+                <td style="padding:12px 16px;border-bottom:1px solid #2a2a3a;color:#a78bfa;text-align:right;font-size:14px;font-weight:700;">${pmLabel}</td></tr>
             <tr><td style="padding:12px 16px;color:#64748b;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Draw Date</td>
                 <td style="padding:12px 16px;color:#e2e8f0;text-align:right;font-size:14px;">${drawDateStr}</td></tr>
           </table>
@@ -128,6 +148,13 @@ export class EmailService {
             Good luck in the draw! 🎉<br>Keep this email as your official receipt.<br>
             Questions? <a href="mailto:support@bys.beegoo.app" style="color:#7c3aed;">support@bys.beegoo.app</a>
           </p>
+          <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:28px;border-top:1px solid #2a2a3a;padding-top:20px;">
+            <tr><td style="text-align:center;">
+              <p style="margin:0 0 4px;color:#64748b;font-size:11px;text-transform:uppercase;letter-spacing:1px;">Payment processed securely by</p>
+              <p style="margin:0 0 8px;color:#a78bfa;font-size:15px;font-weight:700;">HitPay Payment Solutions Pte. Ltd.</p>
+              <p style="margin:0;color:#475569;font-size:11px;line-height:1.6;">This transaction was processed via HitPay, a licensed payment service provider.<br>Your payment details are encrypted and never stored by BYS.</p>
+            </td></tr>
+          </table>
         </td></tr>
         <tr><td style="background:#0f0f1a;padding:20px 32px;text-align:center;border-top:1px solid #2a2a3a;">
           <p style="margin:0;color:#334155;font-size:12px;">© ${new Date().getFullYear()} BYS — Build Your Success. All rights reserved.</p>
@@ -141,13 +168,19 @@ export class EmailService {
       'BYS Raffle — Payment Confirmed', '',
       `Hi ${data.toName},`,
       `You're entered in: ${data.raffleTitle}`,
-      `Purchase Date: ${dateStr}`, `Draw Date: ${drawDateStr}`, '',
+      `Purchase Date: ${dateStr}`,
+      `Payment Method: ${pmLabel}`,
+      `Draw Date: ${drawDateStr}`, '',
       'Tickets purchased:',
       ...data.tickets.map((t) => `  Ticket #${t.ticketNumber} — ${fmt(t.amountCents)}`), '',
       `Subtotal: ${fmt(subtotalCents)}`,
       data.feeCents > 0 ? `Payment Fee: +${fmt(data.feeCents)}` : '',
       `Total Charged: ${fmt(data.grandTotalCents)}`, '',
-      `View your tickets: ${data.dashboardUrl}`, '', 'Good luck! 🎉',
+      `View your tickets: ${data.dashboardUrl}`, '',
+      'Good luck! 🎉', '',
+      '---',
+      'Payment processed securely by HitPay Payment Solutions Pte. Ltd.',
+      'Your payment details are encrypted and never stored by BYS.',
     ].filter((l) => l !== undefined).join('\n');
 
     try {

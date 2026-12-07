@@ -302,7 +302,7 @@ export class OrderService {
 
   // ── Webhook handler ──────────────────────────────────────────────────────────
 
-  async handleWebhook(orderId: string, status: 'SUCCEEDED' | 'FAILED', providerRef: string, amountCents: number) {
+  async handleWebhook(orderId: string, status: 'SUCCEEDED' | 'FAILED', providerRef: string, amountCents: number, paymentMethod?: string) {
     // orderId from HitPay webhook is the reference_number = idempotencyKey (short form).
     // Resolve it back to the actual comma-joined order IDs stored in Redis.
     const resolvedRef = await this.redis.client.get(`hitpay:ref:${orderId}`);
@@ -324,7 +324,7 @@ export class OrderService {
 
     // Send one combined receipt email for all newly paid orders
     if (newlyPaidIds.length > 0) {
-      this.sendReceiptEmail(newlyPaidIds).catch((e) =>
+      this.sendReceiptEmail(newlyPaidIds, paymentMethod).catch((e) =>
         this.logger.error(`Receipt email failed: ${e}`),
       );
     }
@@ -548,7 +548,7 @@ export class OrderService {
     this.fraud.checkVelocity(order.userId, orderId).catch(() => {});
   }
 
-  private async sendReceiptEmail(orderIds: string[]): Promise<void> {
+  private async sendReceiptEmail(orderIds: string[], paymentMethod?: string): Promise<void> {
     const orders = await this.prisma.order.findMany({
       where: { id: { in: orderIds } },
       include: {
@@ -575,6 +575,7 @@ export class OrderService {
       purchasedAt:  first.paidAt ?? new Date(),
       drawDate:     first.raffle.drawDate,
       dashboardUrl: `${webUrl}/dashboard/orders?payment=success`,
+      paymentMethod,
     });
   }
 

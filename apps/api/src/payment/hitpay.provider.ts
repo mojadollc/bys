@@ -130,12 +130,13 @@ export class HitPayProvider implements PaymentProvider {
       return { valid: false, orderId: '', status: 'FAILED', providerRef: '', amountCents: 0 };
     }
 
-    const status     = params.get('status');
-    const paymentId  = params.get('payment_id') ?? '';
-    const requestId  = params.get('payment_request_id') ?? '';
-    const orderId    = params.get('reference_number') ?? requestId;
-    const amount     = parseFloat(params.get('amount') ?? '0');
-    const amountCents = Math.round(amount * 100);
+    const status        = params.get('status');
+    const paymentId     = params.get('payment_id') ?? '';
+    const requestId     = params.get('payment_request_id') ?? '';
+    const orderId       = params.get('reference_number') ?? requestId;
+    const amount        = parseFloat(params.get('amount') ?? '0');
+    const amountCents   = Math.round(amount * 100);
+    const paymentMethod = params.get('payment_method') ?? undefined;
 
     return {
       valid: true,
@@ -143,6 +144,7 @@ export class HitPayProvider implements PaymentProvider {
       status: status === 'completed' ? 'SUCCEEDED' : 'FAILED',
       providerRef: paymentId,
       amountCents,
+      paymentMethod,
     };
   }
 }

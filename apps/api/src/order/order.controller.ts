@@ -158,7 +158,7 @@ export class OrderController {
       return { received: false, reason: 'Invalid signature' };
     }
     await this.orderService.handleWebhook(
-      result.orderId, result.status, result.providerRef, result.amountCents,
+      result.orderId, result.status, result.providerRef, result.amountCents, result.paymentMethod,
     );
     return { received: true };
   }

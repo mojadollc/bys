@@ -24,24 +24,38 @@ export class ArenaController {
   listEvents() { return this.arena.listEvents(); }
 
   @Get('events/raffle/:raffleId')
-  getEventByRaffle(@Param('raffleId') raffleId: string) {
+  async getEventByRaffle(@Param('raffleId') raffleId: string) {
+    await this.arena.assertPublicEvent(raffleId, true);
     return this.arena.getEventByRaffle(raffleId);
   }
 
   @Get('events/:id')
-  getEvent(@Param('id') id: string) { return this.arena.getEvent(id); }
+  async getEvent(@Param('id') id: string) {
+    await this.arena.assertPublicEvent(id);
+    return this.arena.getEvent(id);
+  }
 
   @Get('events/:id/live-draw')
-  getLiveDrawState(@Param('id') id: string) { return this.arena.getLiveDrawState(id); }
+  async getLiveDrawState(@Param('id') id: string) {
+    await this.arena.assertPublicEvent(id);
+    return this.arena.getLiveDrawState(id);
+  }
 
   @Get('events/:id/activity-log')
-  getActivityLog(@Param('id') id: string) { return this.arena.getActivityLog(id); }
+  async getActivityLog(@Param('id') id: string) {
+    await this.arena.assertPublicEvent(id);
+    return this.arena.getActivityLog(id);
+  }
 
   @Get('events/:id/history')
-  getDrawHistory(@Param('id') id: string) { return this.arena.getDrawHistory(id); }
+  async getDrawHistory(@Param('id') id: string) {
+    await this.arena.assertPublicEvent(id);
+    return this.arena.getDrawHistory(id);
+  }
 
   @Get('results/:raffleId')
-  getPublicResult(@Param('raffleId') raffleId: string) {
+  async getPublicResult(@Param('raffleId') raffleId: string) {
+    await this.arena.assertPublicRaffle(raffleId);
     return this.arena.getPublicResult(raffleId);
   }
 
@@ -58,15 +72,17 @@ export class ArenaController {
   }
 
   @Get('snapshots/:snapshotId/verify')
-  verifySnapshot(
+  async verifySnapshot(
     @Param('snapshotId') snapshotId: string,
     @Query('hash') hash: string,
   ) {
+    await this.arena.assertPublicSnapshot(snapshotId);
     return this.arena.verifySnapshot(snapshotId, hash);
   }
 
   @Get('snapshots/:snapshotId/tickets')
-  getSnapshotTickets(@Param('snapshotId') snapshotId: string) {
+  async getSnapshotTickets(@Param('snapshotId') snapshotId: string) {
+    await this.arena.assertPublicSnapshot(snapshotId);
     return this.arena.getSnapshotTickets(snapshotId);
   }
 }
@@ -128,7 +144,10 @@ export class ArenaAdminController {
   }
 
   @Get('events')
-  listEvents() { return this.arena.listEvents(); }
+  listEvents() { return this.arena.listEvents(true); }
+
+  @Get('events/:id/activity-log')
+  getActivityLog(@Param('id') id: string) { return this.arena.getActivityLog(id); }
 
   @Delete('events/:id')
   deleteEvent(@Req() req: Request, @Param('id') id: string) {

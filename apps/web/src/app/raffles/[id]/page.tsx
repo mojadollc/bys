@@ -19,8 +19,10 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Raffle Details' };
 
 async function getRaffle(id: string): Promise<Raffle | null> {
-  try { return await api.get<Raffle>(`/raffles/${id}`); }
-  catch { return null; }
+  try {
+    const raffle = await api.get<Raffle>(`/raffles/${id}`);
+    return raffle.status === 'DRAFT' ? null : raffle;
+  } catch { return null; }
 }
 
 async function getVehicleForRaffle(raffleId: string): Promise<ApiVehicle | null> {

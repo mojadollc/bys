@@ -3,7 +3,9 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     headers: { 'Content-Type': 'application/json', ...init?.headers },
-    next: { revalidate: 30 },
+    ...(path === '/raffles' || path.startsWith('/raffles/')
+      ? { cache: 'no-store' as const }
+      : { next: { revalidate: 30 } }),
     ...init,
   });
   if (!res.ok) throw new Error(`API error ${res.status}: ${await res.text()}`);

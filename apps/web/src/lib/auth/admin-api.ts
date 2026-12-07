@@ -96,7 +96,10 @@ export const adminApi = {
   listOrders:     (status?: string) => adminFetch<AdminOrder[]>(`/admin/orders${status ? `?status=${status}` : ''}`),
   adminRefund:    (id: string, reason: string) => adminFetch(`/admin/orders/${id}/refund`, { method: 'POST', body: JSON.stringify({ reason }) }),
 
-  listRaffles:   () => adminFetch<AdminRaffle[]>('/raffles'),
+  getArenaActivityLog: (id: string) =>
+    adminFetch<{ entries: Array<{ seq: number; at: string; type: string; label: string; detail: string; proof: string | null }> }>(`/admin/arena/events/${id}/activity-log`),
+
+  listRaffles:   () => adminFetch<AdminRaffle[]>('/raffles/admin/all'),
   createRaffle:  (data: Partial<AdminRaffle>) => adminFetch<AdminRaffle>('/raffles', { method: 'POST', body: JSON.stringify(data) }),
   updateRaffle:  (id: string, data: Partial<AdminRaffle>) => adminFetch<AdminRaffle>(`/raffles/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   deleteRaffle:  (id: string) => adminFetch(`/raffles/${id}`, { method: 'DELETE' }),

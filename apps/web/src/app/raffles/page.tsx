@@ -5,10 +5,11 @@ import { RaffleCard } from '@/components/sections/RaffleCard';
 import { api } from '@/lib/api';
 import type { Raffle } from '@bys/types';
 
+export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Active Raffles — BYS' };
 
 async function getRaffles(): Promise<Raffle[]> {
-  try { return await api.get<Raffle[]>('/raffles'); }
+  try { return (await api.get<Raffle[]>('/raffles')).filter((raffle) => raffle.status !== 'DRAFT'); }
   catch { return []; }
 }
 

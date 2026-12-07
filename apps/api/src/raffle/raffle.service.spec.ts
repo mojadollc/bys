@@ -27,9 +27,30 @@ describe('RaffleService', () => {
     jest.clearAllMocks();
   });
 
-  it('findAll returns array', async () => {
+  it('excludes drafts from the public list', async () => {
     mockPrisma.raffle.findMany.mockResolvedValue([]);
     expect(await service.findAll()).toEqual([]);
+    expect(mockPrisma.raffle.findMany).toHaveBeenCalledWith({
+      where: { status: { not: 'DRAFT' } },
+      orderBy: { createdAt: 'desc' },
+    });
+  });
+
+  it('includes drafts in the admin list', async () => {
+    mockPrisma.raffle.findMany.mockResolvedValue([{ id: 'draft', status: 'DRAFT' }]);
+    expect(await service.findAllForAdmin()).toEqual([{ id: 'draft', status: 'DRAFT' }]);
+    expect(mockPrisma.raffle.findMany).toHaveBeenCalledWith({ orderBy: { createdAt: 'desc' } });
+  });
+
+  it('hides a draft at its public detail URL', async () => {
+    mockPrisma.raffle.findUnique.mockResolvedValue({ id: 'draft', status: 'DRAFT' });
+    await expect(service.findPublicOne('draft')).rejects.toThrow(NotFoundException);
+    expect(await service.findOne('draft')).toEqual({ id: 'draft', status: 'DRAFT' });
+  });
+
+  it('preserves public access to non-draft raffles', async () => {
+    mockPrisma.raffle.findUnique.mockResolvedValue({ id: 'active', status: 'ACTIVE' });
+    expect(await service.findPublicOne('active')).toEqual({ id: 'active', status: 'ACTIVE' });
   });
 
   it('findOne throws when not found', async () => {

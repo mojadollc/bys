@@ -16,8 +16,30 @@ export class ArenaService {
 
   // ── Draw Events (calendar) ────────────────────────────────────────────────
 
-  listEvents() {
+  async assertPublicRaffle(raffleId: string) {
+    const raffle = await this.prisma.raffle.findUnique({ where: { id: raffleId }, select: { status: true } });
+    if (!raffle || raffle.status === 'DRAFT') throw new NotFoundException('Raffle not found');
+  }
+
+  async assertPublicEvent(id: string, byRaffle = false) {
+    const event = await this.prisma.drawEvent.findUnique({
+      where: byRaffle ? { raffleId: id } : { id },
+      select: { raffle: { select: { status: true } } },
+    });
+    if (!event || event.raffle.status === 'DRAFT') throw new NotFoundException('Draw event not found');
+  }
+
+  async assertPublicSnapshot(id: string) {
+    const snapshot = await this.prisma.drawSnapshot.findUnique({
+      where: { id },
+      select: { drawEvent: { select: { raffle: { select: { status: true } } } } },
+    });
+    if (!snapshot || snapshot.drawEvent.raffle.status === 'DRAFT') throw new NotFoundException('Snapshot not found');
+  }
+
+  listEvents(includeDrafts = false) {
     return this.prisma.drawEvent.findMany({
+      ...(includeDrafts ? {} : { where: { raffle: { status: { not: 'DRAFT' } } } }),
       orderBy: { scheduledAt: 'asc' },
       include: {
         raffle: { select: { id: true, title: true, status: true, soldTickets: true, maxTickets: true, prizes: true } },

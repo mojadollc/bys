@@ -10,7 +10,7 @@ export const ROLES_KEY = 'roles';
 export const PERMISSION_KEY = 'permission';
 export const Roles = (...roles: string[]) => SetMetadata(ROLES_KEY, roles);
 /** Mark a route with the permission key required for sub-admins */
-export const RequirePermission = (perm: string) => SetMetadata(PERMISSION_KEY, perm);
+export const RequirePermission = (perm: string | string[]) => SetMetadata(PERMISSION_KEY, perm);
 
 /** Requires a valid JWT AND the user's role must be ADMIN. */
 @Injectable()
@@ -39,7 +39,7 @@ export class AdminOrSubAdminGuard extends AuthGuard('jwt') implements CanActivat
     if (user.role === 'ADMIN') return true;
     if (user.role !== 'SUB_ADMIN') throw new ForbiddenException('Admin access required');
 
-    const required = this.reflector.getAllAndOverride<string>(PERMISSION_KEY, [
+    const required = this.reflector.getAllAndOverride<string | string[]>(PERMISSION_KEY, [
       ctx.getHandler(), ctx.getClass(),
     ]);
     if (!required) throw new ForbiddenException('No permission defined for this route');
@@ -50,8 +50,9 @@ export class AdminOrSubAdminGuard extends AuthGuard('jwt') implements CanActivat
       if (!record?.permissions.length) throw new ForbiddenException('No sub-admin permissions assigned');
       return true;
     }
-    if (!record?.permissions.includes(required))
-      throw new ForbiddenException(`Missing permission: ${required}`);
+    const allowed = Array.isArray(required) ? required : [required];
+    if (!allowed.some((permission) => record?.permissions.includes(permission)))
+      throw new ForbiddenException(`Missing permission: ${allowed.join(' or ')}`);
     return true;
   }
 }

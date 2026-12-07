@@ -10,7 +10,14 @@ export class RaffleController {
   constructor(private readonly raffleService: RaffleService) {}
 
   @Get() findAll() { return this.raffleService.findAll(); }
-  @Get(':id') findOne(@Param('id') id: string) { return this.raffleService.findOne(id); }
+
+  @Get('admin/all')
+  @UseGuards(AdminOrSubAdminGuard)
+  @RequirePermission(['raffles', 'arena', 'discounts'])
+  @ApiBearerAuth()
+  findAllForAdmin() { return this.raffleService.findAllForAdmin(); }
+
+  @Get(':id') findOne(@Param('id') id: string) { return this.raffleService.findPublicOne(id); }
 
   @Post()
   @UseGuards(AdminOrSubAdminGuard)

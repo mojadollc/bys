@@ -7,7 +7,20 @@ export class RaffleService {
   constructor(private prisma: PrismaService) {}
 
   findAll() {
+    return this.prisma.raffle.findMany({
+      where: { status: { not: 'DRAFT' } },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  findAllForAdmin() {
     return this.prisma.raffle.findMany({ orderBy: { createdAt: 'desc' } });
+  }
+
+  async findPublicOne(id: string) {
+    const raffle = await this.findOne(id);
+    if (raffle.status === 'DRAFT') throw new NotFoundException(`Raffle ${id} not found`);
+    return raffle;
   }
 
   async findOne(id: string) {

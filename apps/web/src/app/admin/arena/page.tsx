@@ -152,9 +152,7 @@ function ActivityLog({ eventId }: { eventId: string }) {
   };
   const poll = useCallback(async () => {
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api'}/arena/events/${eventId}/activity-log`);
-      if (!res.ok) return;
-      const log = await res.json() as { entries: typeof entries };
+      const log = await adminApi.getArenaActivityLog(eventId);
       if (log.entries.length > prevLen.current) {
         prevLen.current = log.entries.length;
         setEntries(log.entries);

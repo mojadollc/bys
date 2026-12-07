@@ -95,69 +95,75 @@ export class EmailService {
       timeZone: 'Asia/Manila', dateStyle: 'long', timeStyle: 'short',
     });
 
-    const ticketRows = data.tickets.map((t) => `
-      <tr>
-        <td style="padding:10px 16px;border-bottom:1px solid #2a2a3a;font-family:monospace;color:#a78bfa;font-weight:700;font-size:15px;">#${t.ticketNumber}</td>
-        <td style="padding:10px 16px;border-bottom:1px solid #2a2a3a;color:#e2e8f0;text-align:right;">${fmt(t.amountCents)}</td>
-      </tr>`).join('');
-
     const subtotalCents = data.tickets.reduce((s, t) => s + t.amountCents, 0);
 
+    const ticketRowsLight = data.tickets.map((t) => `
+      <tr>
+        <td style="padding:10px 16px;border-bottom:1px solid #e5e7eb;font-family:monospace;color:#FB5607;font-weight:700;font-size:15px;">#${t.ticketNumber}</td>
+        <td style="padding:10px 16px;border-bottom:1px solid #e5e7eb;color:#111827;text-align:right;">${fmt(t.amountCents)}</td>
+      </tr>`).join('');
+
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:0;background:#0f0f1a;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#0f0f1a;padding:32px 16px;">
+<body style="margin:0;padding:0;background:#f3f4f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6;padding:32px 16px;">
     <tr><td align="center">
-      <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#1a1a2e;border-radius:16px;overflow:hidden;border:1px solid #2a2a3a;">
-        <tr><td style="background:linear-gradient(135deg,#7c3aed,#4f46e5);padding:32px 32px 24px;text-align:center;">
-          <p style="margin:0 0 8px;color:#c4b5fd;font-size:12px;font-weight:700;letter-spacing:3px;text-transform:uppercase;">BYS Raffle</p>
-          <h1 style="margin:0;color:#ffffff;font-size:26px;font-weight:900;">🎟️ Payment Confirmed!</h1>
-          <p style="margin:8px 0 0;color:#ddd6fe;font-size:14px;">Your ticket purchase was successful</p>
+      <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e5e7eb;">
+        <tr><td style="background:linear-gradient(135deg,#FFBE0B 0%,#FB5607 50%,#FF006E 100%);padding:36px 32px 28px;text-align:center;">
+          <p style="margin:0 0 8px;color:rgba(255,255,255,0.85);font-size:12px;font-weight:700;letter-spacing:3px;text-transform:uppercase;">BYS Raffle</p>
+          <h1 style="margin:0;color:#ffffff;font-size:28px;font-weight:900;text-shadow:0 1px 3px rgba(0,0,0,0.2);">🎟️ Payment Confirmed!</h1>
+          <p style="margin:10px 0 0;color:rgba(255,255,255,0.9);font-size:14px;">Your ticket purchase was successful</p>
         </td></tr>
-        <tr><td style="padding:32px;">
-          <p style="margin:0 0 24px;color:#94a3b8;font-size:15px;">Hi <strong style="color:#e2e8f0;">${data.toName}</strong>,</p>
-          <p style="margin:0 0 24px;color:#94a3b8;font-size:15px;">You're officially entered in <strong style="color:#a78bfa;">${data.raffleTitle}</strong>. Here's your receipt:</p>
-          <table width="100%" cellpadding="0" cellspacing="0" style="background:#0f0f1a;border-radius:12px;border:1px solid #2a2a3a;margin-bottom:24px;">
-            <tr><td style="padding:12px 16px;border-bottom:1px solid #2a2a3a;color:#64748b;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Purchase Date</td>
-                <td style="padding:12px 16px;border-bottom:1px solid #2a2a3a;color:#e2e8f0;text-align:right;font-size:14px;">${dateStr}</td></tr>
-            <tr><td style="padding:12px 16px;border-bottom:1px solid #2a2a3a;color:#64748b;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Payment Method</td>
-                <td style="padding:12px 16px;border-bottom:1px solid #2a2a3a;color:#a78bfa;text-align:right;font-size:14px;font-weight:700;">${pmLabel}</td></tr>
-            <tr><td style="padding:12px 16px;color:#64748b;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Draw Date</td>
-                <td style="padding:12px 16px;color:#e2e8f0;text-align:right;font-size:14px;">${drawDateStr}</td></tr>
+        <tr><td style="padding:32px;background:#ffffff;">
+          <p style="margin:0 0 8px;color:#374151;font-size:15px;">Hi <strong style="color:#111827;">${data.toName}</strong>,</p>
+          <p style="margin:0 0 28px;color:#374151;font-size:15px;">You're officially entered in <strong style="color:#FB5607;">${data.raffleTitle}</strong>. Here's your receipt:</p>
+
+          <table width="100%" cellpadding="0" cellspacing="0" style="background:#f9fafb;border-radius:12px;border:1px solid #e5e7eb;margin-bottom:24px;">
+            <tr><td style="padding:12px 16px;border-bottom:1px solid #e5e7eb;color:#6b7280;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Purchase Date</td>
+                <td style="padding:12px 16px;border-bottom:1px solid #e5e7eb;color:#111827;text-align:right;font-size:14px;">${dateStr}</td></tr>
+            <tr><td style="padding:12px 16px;border-bottom:1px solid #e5e7eb;color:#6b7280;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Payment Method</td>
+                <td style="padding:12px 16px;border-bottom:1px solid #e5e7eb;color:#FB5607;text-align:right;font-size:14px;font-weight:700;">${pmLabel}</td></tr>
+            <tr><td style="padding:12px 16px;color:#6b7280;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Draw Date</td>
+                <td style="padding:12px 16px;color:#111827;text-align:right;font-size:14px;">${drawDateStr}</td></tr>
           </table>
-          <p style="margin:0 0 12px;color:#64748b;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Your Ticket${data.tickets.length > 1 ? 's' : ''} (${data.tickets.length})</p>
-          <table width="100%" cellpadding="0" cellspacing="0" style="background:#0f0f1a;border-radius:12px;border:1px solid #2a2a3a;margin-bottom:24px;">
+
+          <p style="margin:0 0 12px;color:#6b7280;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Your Ticket${data.tickets.length > 1 ? 's' : ''} (${data.tickets.length})</p>
+          <table width="100%" cellpadding="0" cellspacing="0" style="background:#f9fafb;border-radius:12px;border:1px solid #e5e7eb;margin-bottom:24px;">
             <tr>
-              <th style="padding:10px 16px;border-bottom:1px solid #2a2a3a;color:#64748b;font-size:11px;text-transform:uppercase;letter-spacing:1px;text-align:left;">Ticket #</th>
-              <th style="padding:10px 16px;border-bottom:1px solid #2a2a3a;color:#64748b;font-size:11px;text-transform:uppercase;letter-spacing:1px;text-align:right;">Price</th>
+              <th style="padding:10px 16px;border-bottom:1px solid #e5e7eb;color:#6b7280;font-size:11px;text-transform:uppercase;letter-spacing:1px;text-align:left;">Ticket #</th>
+              <th style="padding:10px 16px;border-bottom:1px solid #e5e7eb;color:#6b7280;font-size:11px;text-transform:uppercase;letter-spacing:1px;text-align:right;">Price</th>
             </tr>
-            ${ticketRows}
+            ${ticketRowsLight}
           </table>
-          <table width="100%" cellpadding="0" cellspacing="0" style="background:#0f0f1a;border-radius:12px;border:1px solid #2a2a3a;margin-bottom:32px;">
-            <tr><td style="padding:12px 16px;border-bottom:1px solid #2a2a3a;color:#94a3b8;font-size:14px;">Subtotal</td>
-                <td style="padding:12px 16px;border-bottom:1px solid #2a2a3a;color:#e2e8f0;text-align:right;font-size:14px;">${fmt(subtotalCents)}</td></tr>
-            ${data.feeCents > 0 ? `<tr><td style="padding:12px 16px;border-bottom:1px solid #2a2a3a;color:#94a3b8;font-size:14px;">Payment Fee</td><td style="padding:12px 16px;border-bottom:1px solid #2a2a3a;color:#fbbf24;text-align:right;font-size:14px;">+${fmt(data.feeCents)}</td></tr>` : ''}
-            <tr><td style="padding:14px 16px;color:#ffffff;font-size:16px;font-weight:900;">Total Charged</td>
-                <td style="padding:14px 16px;color:#a78bfa;text-align:right;font-size:18px;font-weight:900;">${fmt(data.grandTotalCents)}</td></tr>
+
+          <table width="100%" cellpadding="0" cellspacing="0" style="background:#f9fafb;border-radius:12px;border:1px solid #e5e7eb;margin-bottom:32px;">
+            <tr><td style="padding:12px 16px;border-bottom:1px solid #e5e7eb;color:#374151;font-size:14px;">Subtotal</td>
+                <td style="padding:12px 16px;border-bottom:1px solid #e5e7eb;color:#111827;text-align:right;font-size:14px;">${fmt(subtotalCents)}</td></tr>
+            ${data.feeCents > 0 ? `<tr><td style="padding:12px 16px;border-bottom:1px solid #e5e7eb;color:#374151;font-size:14px;">Payment Fee</td><td style="padding:12px 16px;border-bottom:1px solid #e5e7eb;color:#d97706;text-align:right;font-size:14px;">+${fmt(data.feeCents)}</td></tr>` : ''}
+            <tr style="background:linear-gradient(135deg,#fff7ed,#fff1f2);"><td style="padding:14px 16px;color:#111827;font-size:16px;font-weight:900;">Total Charged</td>
+                <td style="padding:14px 16px;color:#FB5607;text-align:right;font-size:18px;font-weight:900;">${fmt(data.grandTotalCents)}</td></tr>
           </table>
+
           <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:32px;">
             <tr><td align="center">
-              <a href="${data.dashboardUrl}" style="display:inline-block;background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:14px 32px;border-radius:10px;">View My Tickets →</a>
+              <a href="${data.dashboardUrl}" style="display:inline-block;background:linear-gradient(135deg,#FFBE0B 0%,#FB5607 50%,#FF006E 100%);color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:14px 36px;border-radius:10px;box-shadow:0 4px 14px rgba(251,86,7,0.35);">View My Tickets →</a>
             </td></tr>
           </table>
-          <p style="margin:0;color:#475569;font-size:13px;text-align:center;line-height:1.6;">
+
+          <p style="margin:0;color:#6b7280;font-size:13px;text-align:center;line-height:1.7;">
             Good luck in the draw! 🎉<br>Keep this email as your official receipt.<br>
-            Questions? <a href="mailto:support@bys.beegoo.app" style="color:#7c3aed;">support@bys.beegoo.app</a>
+            Questions? <a href="mailto:support@bys.beegoo.app" style="color:#FB5607;">support@bys.beegoo.app</a>
           </p>
-          <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:28px;border-top:1px solid #2a2a3a;padding-top:20px;">
-            <tr><td style="text-align:center;">
-              <p style="margin:0 0 4px;color:#64748b;font-size:11px;text-transform:uppercase;letter-spacing:1px;">Payment processed securely by</p>
-              <p style="margin:0 0 8px;color:#a78bfa;font-size:15px;font-weight:700;">HitPay Payment Solutions Pte. Ltd.</p>
-              <p style="margin:0;color:#475569;font-size:11px;line-height:1.6;">This transaction was processed via HitPay, a licensed payment service provider.<br>Your payment details are encrypted and never stored by BYS.</p>
+
+          <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:28px;">
+            <tr><td style="border-top:2px solid #f3f4f6;padding-top:20px;text-align:center;">
+              <p style="margin:0 0 4px;color:#9ca3af;font-size:11px;text-transform:uppercase;letter-spacing:1px;">Payment processed securely by</p>
+              <p style="margin:0 0 6px;color:#FB5607;font-size:15px;font-weight:700;">HitPay Payment Solutions Pte. Ltd.</p>
+              <p style="margin:0;color:#9ca3af;font-size:11px;line-height:1.6;">This transaction was processed via HitPay, a licensed payment service provider.<br>Your payment details are encrypted and never stored by BYS.</p>
             </td></tr>
           </table>
         </td></tr>
-        <tr><td style="background:#0f0f1a;padding:20px 32px;text-align:center;border-top:1px solid #2a2a3a;">
-          <p style="margin:0;color:#334155;font-size:12px;">© ${new Date().getFullYear()} BYS — Build Your Success. All rights reserved.</p>
+        <tr><td style="background:#f9fafb;padding:20px 32px;text-align:center;border-top:1px solid #e5e7eb;">
+          <p style="margin:0;color:#9ca3af;font-size:12px;">© ${new Date().getFullYear()} BYS — Build Your Success. All rights reserved.</p>
         </td></tr>
       </table>
     </td></tr>

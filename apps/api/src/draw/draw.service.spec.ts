@@ -5,6 +5,7 @@ import { PrismaService } from '../common/prisma.service';
 
 const mockPrisma = {
   raffle: { findUnique: jest.fn(), update: jest.fn() },
+  drawEvent: { findUnique: jest.fn() },
   ticket: { findMany: jest.fn() },
   draw: { create: jest.fn(), findUnique: jest.fn() },
   $transaction: jest.fn(),
@@ -21,7 +22,7 @@ describe('DrawService', () => {
       ],
     }).compile();
     service = module.get(DrawService);
-    jest.clearAllMocks();
+    jest.resetAllMocks();
   });
 
   it('throws when raffle not found', async () => {
@@ -32,6 +33,13 @@ describe('DrawService', () => {
   it('throws when raffle not active', async () => {
     mockPrisma.raffle.findUnique.mockResolvedValue({ status: 'COMPLETED' });
     await expect(service.executeDraw('r1')).rejects.toThrow(BadRequestException);
+  });
+
+  it('blocks the legacy draw route when an arena event exists', async () => {
+    mockPrisma.raffle.findUnique.mockResolvedValue({ id: 'r1', status: 'ACTIVE' });
+    mockPrisma.drawEvent.findUnique.mockResolvedValue({ id: 'event-1', status: 'LIVE' });
+    await expect(service.executeDraw('r1')).rejects.toThrow(BadRequestException);
+    expect(mockPrisma.draw.create).not.toHaveBeenCalled();
   });
 
   it('throws when no paid tickets', async () => {

@@ -461,7 +461,9 @@ describe('STEP 5 — Execute Draw', () => {
       { id: TICKET_ID,    userId: USER_ID,   ticketNumber: SLOT_NUM },
       { id: 'ticket-099', userId: 'user-b',  ticketNumber: 99 },
     ];
-    p.drawEvent.findUnique.mockResolvedValue(BASE_EVENT);
+    p.drawEvent.findUnique.mockResolvedValue({ ...BASE_EVENT, status: 'LIVE', liveDrawPicks: [
+      { prizeIndex: 0, isRevealed: true, winningTicketId: TICKET_ID, winnerId: USER_ID, ticketNumber: SLOT_NUM },
+    ] });
     p.raffle.findUnique.mockResolvedValue({ id: RAFFLE_ID, status: 'ACTIVE', title: 'BYS Grand Draw' });
     p.draw.findUnique.mockResolvedValue(null); // no existing draw — proceed with creation
     p.ticket.findMany.mockResolvedValue(tickets);

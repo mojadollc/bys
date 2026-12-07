@@ -83,7 +83,9 @@ export class ArenaService {
   async deleteEvent(drawEventId: string, ctx: AuditContext) {
     const ev = await this.prisma.drawEvent.findUnique({ where: { id: drawEventId } });
     if (!ev) throw new NotFoundException('Draw event not found');
-    if (ev.status === 'COMPLETED') throw new BadRequestException('Cannot delete a completed draw event');
+    if (ev.status !== 'SCHEDULED' || ev.scrambleStartedAt) {
+      throw new BadRequestException('Cannot delete a started draw event or its audit records');
+    }
     await this.prisma.$transaction(async (tx) => {
       await tx.liveDrawPick.deleteMany({ where: { drawEventId } });
       await tx.drawMechanic.deleteMany({ where: { drawEventId } });
@@ -102,9 +104,34 @@ export class ArenaService {
   ) {
     const ev = await this.prisma.drawEvent.findUnique({ where: { id: drawEventId } });
     if (!ev) throw new NotFoundException('Draw event not found');
+    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new BadRequestException('Invalid event update');
+    const allowed = ['title', 'description', 'scheduledAt', 'youtubeVideoId'];
+    if (Object.keys(data).some((key) => !allowed.includes(key))) {
+      throw new BadRequestException('Only event details can be updated through this endpoint');
+    }
+    if (ev.status !== 'SCHEDULED' || ev.scrambleStartedAt) {
+      throw new BadRequestException('A started draw event cannot be edited');
+    }
+    for (const key of ['title', 'description', 'youtubeVideoId'] as const) {
+      const value = data[key];
+      if (value !== undefined && (typeof value !== 'string' || value.length > 2000)) {
+        throw new BadRequestException(`Invalid ${key}`);
+      }
+    }
+    if (data.scheduledAt !== undefined && (
+      (typeof data.scheduledAt !== 'string' && !(data.scheduledAt instanceof Date)) ||
+      Number.isNaN(new Date(data.scheduledAt).getTime())
+    )) {
+      throw new BadRequestException('Invalid scheduledAt');
+    }
     const updated = await this.prisma.drawEvent.update({
       where: { id: drawEventId },
-      data: data as never,
+      data: {
+        ...(data.title !== undefined && { title: data.title }),
+        ...(data.description !== undefined && { description: data.description }),
+        ...(data.scheduledAt !== undefined && { scheduledAt: new Date(data.scheduledAt) }),
+        ...(data.youtubeVideoId !== undefined && { youtubeVideoId: data.youtubeVideoId }),
+      },
     });
     await this.audit.log(ctx, 'DRAW_EVENT_UPDATED', 'DrawEvent', drawEventId, ev, data);
     return updated;
@@ -257,10 +284,10 @@ export class ArenaService {
     const configuredPrizes = Array.isArray(raffle.prizes) && raffle.prizes.length > 0
       ? raffle.prizes as Array<{ label: string }>
       : [{ label: 'Grand Prize' }];
-    if (ev.status === 'LIVE' && (
-      ev.liveDrawPicks.length !== configuredPrizes.length ||
-      ev.liveDrawPicks.some((pick) => !pick.isRevealed)
-    )) {
+    if (ev.status !== 'LIVE' || configuredPrizes.some((_, index) => {
+      const pick = ev.liveDrawPicks.find((entry) => entry.prizeIndex === index);
+      return !pick?.isRevealed || !pick.winningTicketId || !pick.winnerId || pick.ticketNumber == null;
+    }) || ev.liveDrawPicks.length !== configuredPrizes.length) {
       throw new BadRequestException('Complete and reveal every locked live-draw prize before finalizing');
     }
 
@@ -269,30 +296,13 @@ export class ArenaService {
       throw new BadRequestException('A non-empty ticket snapshot is required');
     }
 
-    // The highest prize index is the canonical Draw record winner.
-    const grandPick = ev.liveDrawPicks[0] ?? null;
-
-    let winningTicketId: string;
-    let winnerId: string;
-    let winningTicketNumber: number;
-
-    if (grandPick?.winningTicketId && grandPick?.winnerId) {
-      winningTicketId = grandPick.winningTicketId;
-      winnerId = grandPick.winnerId;
-      winningTicketNumber = grandPick.ticketNumber ?? 0;
-    } else if (grandPick && (!grandPick.winningTicketId || !grandPick.winnerId)) {
-      // Pick record exists but is incomplete — this should never happen, but guard it
-      throw new BadRequestException('Grand prize pick is incomplete. Ensure all prizes are picked and revealed before finalizing.');
-    } else {
-      const tickets = await this.prisma.ticket.findMany({
-        where: { raffleId: ev.raffleId, status: 'PAID', id: { in: snapshot.ticketIds } },
-      });
-      if (tickets.length === 0) throw new BadRequestException('No paid tickets for this raffle');
-      const winner = tickets[randomInt(0, tickets.length)];
-      winningTicketId = winner.id;
-      winnerId = winner.userId;
-      winningTicketNumber = winner.ticketNumber;
+    const grandPick = ev.liveDrawPicks.find((pick) => pick.prizeIndex === configuredPrizes.length - 1);
+    if (!grandPick?.winningTicketId || !grandPick.winnerId || grandPick.ticketNumber == null) {
+      throw new BadRequestException('Grand prize pick is incomplete');
     }
+    const winningTicketId = grandPick.winningTicketId;
+    const winnerId = grandPick.winnerId;
+    const winningTicketNumber = grandPick.ticketNumber;
 
     // Check if a Draw record already exists (idempotent finalize)
     const existingDraw = await this.prisma.draw.findUnique({ where: { raffleId: ev.raffleId } });
@@ -478,8 +488,7 @@ export class ArenaService {
       },
     });
     if (!ev) throw new NotFoundException('Draw event not found');
-    if (ev.status === 'COMPLETED') throw new BadRequestException('Draw already completed');
-    if (ev.status === 'CANCELLED') throw new BadRequestException('Draw event is cancelled');
+    if (ev.status !== 'SCHEDULED') throw new BadRequestException('Only a scheduled draw can go live');
     if (!ev.mechanic) throw new ForbiddenException('Legal authorization not recorded');
     if (ev.witnesses.length === 0) throw new ForbiddenException('No approved witness');
     if (ev.snapshots.length === 0) throw new ForbiddenException('No snapshot taken');

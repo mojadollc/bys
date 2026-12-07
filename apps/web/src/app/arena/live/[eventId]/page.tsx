@@ -4,6 +4,7 @@ import { useParams } from 'next/navigation';
 import { authApi, type LiveDrawState, type ActivityLogEntry } from '@/lib/auth/api';
 import { useSoundEngine } from '@/hooks/useSoundEngine';
 import { createWheelAudio, type WheelAudio } from '@/hooks/wheelAudio';
+import { planWheelLanding } from '@/lib/roulette-motion';
 import { Trophy, Radio, Loader2, CheckCircle2, ShieldCheck, Camera, UserCheck, Play, Eye, Flag, Clock, Volume2, VolumeX } from 'lucide-react';
 import { isSoundEnabled, setSoundEnabled } from '@/hooks/useSoundEngine';
 
@@ -187,7 +188,6 @@ function RouletteWheel({
   const prevSegRef      = useRef(-1);
   const pointerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const audioRef        = useRef<WheelAudio | null>(null);
-  const snapStartVelRef = useRef(0);
   const wasRunningRef   = useRef(false);
   const startedSessionRef = useRef<string | null>(null);
   const stoppedRef      = useRef(false);
@@ -280,7 +280,7 @@ function RouletteWheel({
         const dt = Math.min((now - lastTRef.current) / 1000, 0.05);
         lastTRef.current = now;
         const sd = slowdownRef.current;
-        const targetVel = TWO_PI * wheelSpeedRef.current * Math.max(0, 1 - sd);
+        const targetVel = Math.max(TWO_PI, TWO_PI * wheelSpeedRef.current * Math.max(0, 1 - sd));
         velRef.current += (targetVel - velRef.current) * Math.min(dt * 2.2, 1);
         angleRef.current += velRef.current * dt;
         setDisplayAngle(angleRef.current % TWO_PI);
@@ -328,27 +328,28 @@ function RouletteWheel({
     const winIdx = Math.max(0, newNums.indexOf(landingTarget));
     setNums(newNums);
     winIdxRef.current = winIdx;
-    const segAngle = TWO_PI / SEGMENTS;
-    const segCenterAngle = winIdx * segAngle + segAngle / 2 - Math.PI / 2;
-    const pointerAngle = -Math.PI / 2;
-    const deltaToWinningSlice = ((pointerAngle - segCenterAngle - angleRef.current) % TWO_PI + TWO_PI) % TWO_PI;
-    const minimumTravel = 6 * TWO_PI;
-    const delta = deltaToWinningSlice + Math.max(0, Math.ceil((minimumTravel - deltaToWinningSlice) / TWO_PI)) * TWO_PI;
-    snapTargetRef.current = angleRef.current + delta;
-    snapStartVelRef.current = Math.max(velRef.current, 0.1);
-    snappingRef.current = true;
+    const wasSpinningThisSession = startedSessionRef.current === (sessionKey ?? 'legacy-session');
+    const plan = planWheelLanding(angleRef.current, winIdx, SEGMENTS, wasSpinningThisSession ? velRef.current : 0);
+    snapTargetRef.current = plan.target;
     setLandingNum(landingTarget);
 
-    // ── Single snap RAF — no external deps, reads only refs ──────────────
     cancelAnimationFrame(rafRef.current);
-    const target   = snapTargetRef.current;
+    const target = plan.target;
+    if (plan.duration === 0) {
+      angleRef.current = target;
+      setDisplayAngle(target % TWO_PI);
+      stoppedRef.current = true;
+      onSnapDone_Ref.current?.();
+      return;
+    }
+    snappingRef.current = true;
     const startAngle = angleRef.current;
     const distance = target - startAngle;
-    const DURATION = Math.min(4000, Math.max(1800, (distance / (snapStartVelRef.current + 0.5)) * 900));
+    const DURATION = plan.duration;
     const sa = TWO_PI / SEGMENTS;
     let snapStart: number | null = null;
 
-    function easeDecel(t: number) { return 1 - Math.pow(1 - t, 3); }
+    function easeDecel(t: number) { return 1 - Math.pow(1 - t, 2); }
 
     function snapFrame(now: number) {
       if (!snappingRef.current) return;
@@ -1344,7 +1345,7 @@ export default function LiveDrawPage() {
         </div>
 
         {/* Draw content */}
-        <div className="flex-1 flex flex-col items-center justify-center px-4 py-4 gap-4 z-10 min-h-0">
+        <div className="flex-1 flex flex-col items-center justify-center px-4 py-4 gap-4 z-10 min-h-fit">
 
           {/* Header */}
           <div className="text-center">
@@ -1438,29 +1439,12 @@ export default function LiveDrawPage() {
             </div>
           )}
 
-          {/* ── LIVE: Scramble done, no pick yet — waiting for host to pick ── */}
-          {isSelectingState && (
-            <div className="w-full max-w-2xl flex flex-col items-center gap-5">
-              {currentPrize && (
-                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-amber-500/40 bg-amber-500/10">
-                  <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-                  <p className="text-white font-black text-sm">Now Drawing: {currentPrize.label}</p>
-                </div>
-              )}
-              <RouletteWheel totalTickets={totalTickets} running={false} slowdown={0} landingTarget={null} idle={true} />
-              <div className="space-y-1 text-center">
-                <p className="text-amber-400 font-black text-lg uppercase tracking-widest animate-pulse">🎯 Selecting Winner…</p>
-                <p className="text-slate-400 text-sm">{selectingTimedOut ? 'Waiting for host to pick…' : 'Host is picking the winning ticket'}</p>
-              </div>
-            </div>
-          )}
-
           {/* ── LIVE: Single persistent wheel — mounted for the ENTIRE live session ──
                NEVER use a key prop here — remounting resets lockedRef and causes double-spin.
                Props (running / landingTarget) drive the state machine inside RouletteWheel. */}
           {state.status === 'LIVE' && (
             <div className={`w-full max-w-2xl space-y-5 transition-all duration-300 ${
-              scrambleActive || isWheelSnapping || isMysteryPhase || wheelMode === 'spinning'
+              scrambleActive || isSelectingState || isWheelSnapping || isMysteryPhase || wheelMode === 'spinning'
                 ? 'opacity-100 pointer-events-auto'
                 : 'opacity-0 pointer-events-none absolute'
             }`}>
@@ -1491,8 +1475,8 @@ export default function LiveDrawPage() {
                 ticketNumbers={state.ticketNumbers}
                 drawingSequence={activePick?.shuffledTicketNumbers}
                 sessionKey={state.scrambleStartedAt}
-                running={scrambleActive}
-                slowdown={scrambleActive ? scrambleSlowdown : 0}
+                running={scrambleActive || isSelectingState}
+                slowdown={isSelectingState ? 1 : scrambleActive ? scrambleSlowdown : 0}
                 onTick={handleTick}
                 landingTarget={!scrambleActive && (isWheelSnapping || isMysteryPhase) && activePick ? activePick.ticketNumber : null}
                 highlightWhenStopped={isMysteryPhase}
@@ -1500,6 +1484,12 @@ export default function LiveDrawPage() {
                 wheelSpeed={wheelSpeed}
                 onSnapDone={handleSnapDone}
               />
+              {isSelectingState && (
+                <div className="space-y-1 text-center" role="status">
+                  <p className="text-amber-400 font-black text-lg uppercase tracking-widest">Selecting winner…</p>
+                  <p className="text-slate-400 text-sm">{selectingTimedOut ? 'Waiting for the host to retry selection…' : 'Waiting for the locked result'}</p>
+                </div>
+              )}
               {isMysteryPhase && (
                 <div className="space-y-2 animate-pop-in text-center">
                   <p className="text-amber-400 font-black text-xl uppercase tracking-widest animate-pulse">✋ Ticket Picked!</p>

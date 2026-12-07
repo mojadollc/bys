@@ -82,6 +82,20 @@ describe('ArenaService', () => {
     });
   });
 
+  describe('draw event protection', () => {
+    it('rejects attempts to change draw state through event updates', async () => {
+      p.drawEvent.findUnique.mockResolvedValue({ id: 'ev1', status: 'SCHEDULED', scrambleStartedAt: null });
+      await expect(service.updateEvent('ev1', { status: 'LIVE' }, CTX)).rejects.toThrow(BadRequestException);
+      expect(p.drawEvent.update).not.toHaveBeenCalled();
+    });
+
+    it('refuses to delete a live draw event', async () => {
+      p.drawEvent.findUnique.mockResolvedValue({ id: 'ev1', status: 'LIVE', scrambleStartedAt: new Date() });
+      await expect(service.deleteEvent('ev1', CTX)).rejects.toThrow(BadRequestException);
+      expect(p.$transaction).not.toHaveBeenCalled();
+    });
+  });
+
   // ── Snapshot ──────────────────────────────────────────────────────────────
 
   describe('takeSnapshot', () => {
@@ -241,12 +255,35 @@ describe('ArenaService', () => {
       expect(p.ticket.findMany).not.toHaveBeenCalled();
     });
 
+    it('does not invent a winner for a scheduled draw', async () => {
+      p.drawEvent.findUnique.mockResolvedValue(baseEvent);
+      p.raffle.findUnique.mockResolvedValue({ id: 'r1', status: 'ACTIVE' });
+      await expect(service.executeDraw('ev1', CTX)).rejects.toThrow(BadRequestException);
+      expect(p.draw.create).not.toHaveBeenCalled();
+      expect(p.ticket.findMany).not.toHaveBeenCalled();
+    });
+
+    it('finalizes the highest prize index even when picks arrive out of order', async () => {
+      p.drawEvent.findUnique.mockResolvedValue({ ...baseEvent, status: 'LIVE', liveDrawPicks: [
+        { prizeIndex: 0, isRevealed: true, winningTicketId: 't1', winnerId: 'u1', ticketNumber: 42 },
+        { prizeIndex: 1, isRevealed: true, winningTicketId: 't2', winnerId: 'u2', ticketNumber: 99 },
+      ] });
+      p.raffle.findUnique.mockResolvedValue({ id: 'r1', status: 'ACTIVE', title: 'Raffle', prizes: [{ label: 'Second' }, { label: 'Grand' }] });
+      p.draw.findUnique.mockResolvedValue(null);
+      p.draw.create.mockResolvedValue({ id: 'd1' });
+      p.$transaction.mockImplementation(async (fn: (tx: AnyMock) => Promise<unknown>) => fn(p));
+      await service.executeDraw('ev1', CTX);
+      expect(p.draw.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ winningTicketId: 't2', winnerId: 'u2' }) }));
+    });
+
     it('executes draw when all gates pass, writes audit + notification', async () => {
       const tickets = [
         { id: 't1', userId: 'u1', ticketNumber: 42 },
         { id: 't2', userId: 'u2', ticketNumber: 99 },
       ];
-      p.drawEvent.findUnique.mockResolvedValue(baseEvent);
+      p.drawEvent.findUnique.mockResolvedValue({ ...baseEvent, status: 'LIVE', liveDrawPicks: [
+        { prizeIndex: 0, isRevealed: true, winningTicketId: 't1', winnerId: 'u1', ticketNumber: 42 },
+      ] });
       p.raffle.findUnique.mockResolvedValue({ id: 'r1', status: 'ACTIVE', title: 'BYS Raffle' });
       p.draw.findUnique.mockResolvedValue(null); // no existing draw — proceed with creation
       p.ticket.findMany.mockResolvedValue(tickets);
@@ -260,6 +297,8 @@ describe('ArenaService', () => {
       const draw = await service.executeDraw('ev1', CTX);
 
       expect(draw.id).toBe('d1');
+      expect(p.draw.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ winningTicketId: 't1', winnerId: 'u1' }) }));
+      expect(p.ticket.findMany).not.toHaveBeenCalled();
       expect(mockAudit.log).toHaveBeenCalledWith(CTX, 'DRAW_EXECUTED', 'Draw', 'd1', null, expect.any(Object));
       expect(mockNotifications.createForUser).toHaveBeenCalled();
     });

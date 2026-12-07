@@ -2,19 +2,38 @@ import { tokenStore, isTokenExpired } from './tokens';
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
-async function adminFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+// ── Refresh lock — prevents concurrent refresh calls consuming the same token ──
+let refreshPromise: Promise<void> | null = null;
+
+async function ensureFreshToken(): Promise<string> {
   let token = tokenStore.getAccess();
-  if (!token || isTokenExpired(token)) {
-    const refresh = tokenStore.getRefresh();
-    if (!refresh) throw new Error('Not authenticated');
-    const data = await fetch(`${BASE}/auth/refresh`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refreshToken: refresh }),
-    }).then((r) => r.json()) as { accessToken: string; refreshToken: string };
-    tokenStore.setTokens(data.accessToken, data.refreshToken);
-    token = data.accessToken;
+  if (token && !isTokenExpired(token)) return token;
+
+  // If a refresh is already in flight, wait for it instead of firing another
+  if (!refreshPromise) {
+    refreshPromise = (async () => {
+      const refresh = tokenStore.getRefresh();
+      if (!refresh) throw new Error('Not authenticated');
+      const data = await fetch(`${BASE}/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken: refresh }),
+      }).then((r) => {
+        if (!r.ok) throw new Error('Session expired — please log in again');
+        return r.json();
+      }) as { accessToken: string; refreshToken: string };
+      tokenStore.setTokens(data.accessToken, data.refreshToken);
+    })().finally(() => { refreshPromise = null; });
   }
+
+  await refreshPromise;
+  token = tokenStore.getAccess();
+  if (!token) throw new Error('Not authenticated');
+  return token;
+}
+
+async function adminFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const token = await ensureFreshToken();
   const res = await fetch(`${BASE}${path}`, {
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...init.headers },
     ...init,
@@ -46,18 +65,7 @@ export const adminApi = {
     adminFetch<{ enabled: boolean }>('/arena/demo-mode', { method: 'POST', body: JSON.stringify({ enabled }) }),
 
   uploadFiles: async (folder: string, files: File[]): Promise<string[]> => {
-    let token = tokenStore.getAccess();
-    if (!token || isTokenExpired(token)) {
-      const refresh = tokenStore.getRefresh();
-      if (!refresh) throw new Error('Not authenticated');
-      const data = await fetch(`${BASE}/auth/refresh`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken: refresh }),
-      }).then((r) => r.json()) as { accessToken: string; refreshToken: string };
-      tokenStore.setTokens(data.accessToken, data.refreshToken);
-      token = data.accessToken;
-    }
+    const token = await ensureFreshToken();
     const form = new FormData();
     files.forEach((f) => form.append('files', f));
     const res = await fetch(`${BASE}/admin/upload?folder=${encodeURIComponent(folder)}`, {
@@ -117,32 +125,32 @@ export const adminApi = {
   markSupportRead:           (id: string) => adminFetch<any>(`/support/admin/conversations/${id}/read`, { method: 'PATCH' }),
   getSupportUnread:          () => adminFetch<{ waiting: number; active: number; total: number }>('/support/admin/conversations/unread'),
 
-  // ── Multi-ticket discounts ────────────────────────────────────────────────────────────────
+  // ── Multi-ticket discounts ─────────────────────────────────────────────────
   listDiscounts:   () => adminFetch<DiscountRule[]>('/orders/discounts'),
   createDiscount:  (data: Omit<DiscountRule, 'id' | 'createdAt' | 'updatedAt' | 'raffle'>) => adminFetch<DiscountRule>('/orders/discounts', { method: 'POST', body: JSON.stringify(data) }),
   updateDiscount:  (id: string, data: Partial<DiscountRule>) => adminFetch<DiscountRule>(`/orders/discounts/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   deleteDiscount:  (id: string) => adminFetch(`/orders/discounts/${id}`, { method: 'DELETE' }),
 
-  // ── Sub-admins ────────────────────────────────────────────────────────────────
+  // ── Sub-admins ─────────────────────────────────────────────────────────────
   listSubAdmins:      () => adminFetch<SubAdminRecord[]>('/admin/sub-admins'),
   getMySubAdminPerms: () => adminFetch<{ permissions: string[] | null }>('/admin/sub-admins/me'),
   setSubAdmin:        (userId: string, permissions: string[]) => adminFetch<SubAdminRecord>('/admin/sub-admins', { method: 'POST', body: JSON.stringify({ userId, permissions }) }),
   removeSubAdmin:     (userId: string) => adminFetch(`/admin/sub-admins/${userId}`, { method: 'DELETE' }),
 
-  // ── Winner Stories ───────────────────────────────────────────────────────────────────────────────
+  // ── Winner Stories ─────────────────────────────────────────────────────────
   listWinnerStories:  () => adminFetch<WinnerStory[]>('/admin/winner-stories'),
   createWinnerStory:  (data: Partial<WinnerStory>) => adminFetch<WinnerStory>('/admin/winner-stories', { method: 'POST', body: JSON.stringify(data) }),
   updateWinnerStory:  (id: string, data: Partial<WinnerStory>) => adminFetch<WinnerStory>(`/admin/winner-stories/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   deleteWinnerStory:  (id: string) => adminFetch(`/admin/winner-stories/${id}`, { method: 'DELETE' }),
   publishWinnerStory: (data: Partial<WinnerStory>) => adminFetch<WinnerStory>('/admin/winner-stories', { method: 'POST', body: JSON.stringify({ ...data, isPublished: true }) }),
 
-  // ── Events ───────────────────────────────────────────────────────────────────────────────
+  // ── Events ─────────────────────────────────────────────────────────────────
   listAdminEvents:  () => adminFetch<SiteEvent[]>('/admin/events'),
   createEvent:      (data: Partial<SiteEvent>) => adminFetch<SiteEvent>('/admin/events', { method: 'POST', body: JSON.stringify(data) }),
   updateEvent:      (id: string, data: Partial<SiteEvent>) => adminFetch<SiteEvent>(`/admin/events/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   deleteEvent:      (id: string) => adminFetch(`/admin/events/${id}`, { method: 'DELETE' }),
 
-  // ── Arena admin ───────────────────────────────────────────────────────────────────
+  // ── Arena admin ────────────────────────────────────────────────────────────
 
   deleteDrawEvent: (id: string) =>
     adminFetch(`/admin/arena/events/${id}`, { method: 'DELETE' }),
@@ -192,14 +200,11 @@ export const adminApi = {
   startScramble: (drawEventId: string, durationSec: number) =>
     adminFetch<{ scrambleStartedAt: string; scrambleDurationSec: number }>(`/admin/arena/events/${drawEventId}/live-draw/scramble`, { method: 'POST', body: JSON.stringify({ durationSec }) }),
 
-  pickPrize: (drawEventId: string, prizeIndex: number, idempotencyKey?: string) => {
-    const headers: Record<string, string> = {};
-    if (idempotencyKey) headers['X-Idempotency-Key'] = idempotencyKey;
-    return adminFetch<{ id: string; prizeIndex: number; prizeLabel: string; isRevealed: boolean }>(
+  pickPrize: (drawEventId: string, prizeIndex: number, idempotencyKey?: string) =>
+    adminFetch<{ id: string; prizeIndex: number; prizeLabel: string; isRevealed: boolean }>(
       `/admin/arena/events/${drawEventId}/live-draw/pick/${prizeIndex}`,
-      { method: 'POST', body: JSON.stringify({ idempotencyKey }), headers },
-    );
-  },
+      { method: 'POST', body: JSON.stringify({ idempotencyKey }) },
+    ),
 
   revealPrize: (drawEventId: string, prizeIndex: number) =>
     adminFetch<LiveDrawPick>(`/admin/arena/events/${drawEventId}/live-draw/reveal/${prizeIndex}`, { method: 'POST' }),
@@ -418,7 +423,7 @@ export interface LiveDrawState {
   raffleTitle: string;
   prizes: Array<{ label: string }>;
   raffle?: { soldTickets: number; maxTickets: number };
-  ticketNumbers?: number[]; // Actual PAID ticket numbers for roulette wheel
+  ticketNumbers?: number[];
   scrambleStartedAt: string | null;
   scrambleDurationSec: number | null;
   scrambleActive: boolean;

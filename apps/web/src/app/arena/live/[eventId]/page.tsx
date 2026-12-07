@@ -1271,7 +1271,7 @@ export default function LiveDrawPage() {
       </div>
 
       {/* ── MAIN: Draw Stage ── */}
-      <div className="flex-1 flex flex-col overflow-y-auto overscroll-contain">
+      <div className="flex-1 flex flex-col min-h-0 overflow-y-auto overscroll-contain">
         {/* Top bar — mobile */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-dark-800 lg:hidden flex-shrink-0"
           style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}>
@@ -1292,7 +1292,7 @@ export default function LiveDrawPage() {
         </div>
 
         {/* Draw content */}
-        <div className="flex-1 flex flex-col items-center justify-center px-4 py-6 gap-6 z-10">
+        <div className="flex-1 flex flex-col items-center justify-center px-4 py-4 gap-4 z-10 min-h-0">
 
           {/* Header */}
           <div className="text-center">

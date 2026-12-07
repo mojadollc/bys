@@ -274,9 +274,19 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
   const lastRevealedAt = picks.filter((p) => p.isRevealed).reduce((max, p) => {
     const t = p.revealedAt; return t ? Math.max(max, new Date(t).getTime()) : max;
   }, 0);
+  // scrambleWasStarted: the current scramble belongs to the active prize —
+  // it must be newer than the last reveal AND newer than when the previous prize was revealed
+  // This prevents the old scramble timestamp from auto-picking the next prize immediately
+  const prevPrizeRevealedAt = activePickIdx > 0
+    ? (() => {
+        const prevPick = picks.find((p) => p.prizeIndex === activePickIdx - 1);
+        return prevPick?.revealedAt ? new Date(prevPick.revealedAt).getTime() : 0;
+      })()
+    : 0;
   const scrambleWasStarted = !!scrambleStartedAt && activePickIdx >= 0
     && !picks.find((p) => p.prizeIndex === activePickIdx)
-    && new Date(scrambleStartedAt).getTime() > lastRevealedAt;
+    && new Date(scrambleStartedAt).getTime() > lastRevealedAt
+    && new Date(scrambleStartedAt).getTime() > prevPrizeRevealedAt;
 
   // Auto-pick when scramble ends
   const autoPickFiredRef = useRef<string>('');

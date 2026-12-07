@@ -192,11 +192,20 @@ export const adminApi = {
   startScramble: (drawEventId: string, durationSec: number) =>
     adminFetch<{ scrambleStartedAt: string; scrambleDurationSec: number }>(`/admin/arena/events/${drawEventId}/live-draw/scramble`, { method: 'POST', body: JSON.stringify({ durationSec }) }),
 
-  pickPrize: (drawEventId: string, prizeIndex: number) =>
-    adminFetch<{ id: string; prizeIndex: number; prizeLabel: string; isRevealed: boolean }>(`/admin/arena/events/${drawEventId}/live-draw/pick/${prizeIndex}`, { method: 'POST' }),
+  pickPrize: (drawEventId: string, prizeIndex: number, idempotencyKey?: string) => {
+    const headers: Record<string, string> = {};
+    if (idempotencyKey) headers['X-Idempotency-Key'] = idempotencyKey;
+    return adminFetch<{ id: string; prizeIndex: number; prizeLabel: string; isRevealed: boolean }>(
+      `/admin/arena/events/${drawEventId}/live-draw/pick/${prizeIndex}`,
+      { method: 'POST', body: JSON.stringify({ idempotencyKey }), headers },
+    );
+  },
 
   revealPrize: (drawEventId: string, prizeIndex: number) =>
     adminFetch<LiveDrawPick>(`/admin/arena/events/${drawEventId}/live-draw/reveal/${prizeIndex}`, { method: 'POST' }),
+
+  getDrawHistory: (drawEventId: string) =>
+    adminFetch<DrawHistory>(`/admin/arena/events/${drawEventId}/history`),
 
   resetDraw: (drawEventId: string) =>
     adminFetch<{ message: string }>(`/admin/arena/events/${drawEventId}/live-draw/reset`, { method: 'POST' }),
@@ -371,12 +380,45 @@ export interface LiveDrawPick {
   revealedAt: string | null;
 }
 
+export interface DrawHistoryPrize {
+  prizeIndex: number;
+  prizeLabel: string;
+  pick: {
+    id: string;
+    ticketNumber: number | null;
+    winnerName: string | null;
+    winnerId: string | null;
+    isRevealed: boolean;
+    pickedAt: string;
+    revealedAt: string | null;
+    eligibleCount: number | null;
+    shuffleHash: string | null;
+    idempotencyKey: string | null;
+  } | null;
+}
+
+export interface DrawHistory {
+  drawEventId: string;
+  raffleId: string;
+  raffleTitle: string;
+  status: string;
+  scheduledAt: string;
+  liveStartedAt: string | null;
+  completedAt: string | null;
+  snapshot: { id: string; ticketCount: number; participantCount: number; ticketPoolHash: string; createdAt: string } | null;
+  mechanic: { legalAuthRef: string; mechanicDesc: string; approvedAt: string } | null;
+  witnesses: Array<{ id: string; witnessName: string; witnessRole: string; status: string; approvedAt: string | null; signatureHash: string; notes: string | null; createdAt: string }>;
+  prizes: DrawHistoryPrize[];
+  raffle?: { id: string; title: string; prizes?: Array<{ label: string }> };
+}
+
 export interface LiveDrawState {
   drawEventId: string;
   status: string;
   raffleTitle: string;
   prizes: Array<{ label: string }>;
   raffle?: { soldTickets: number; maxTickets: number };
+  ticketNumbers?: number[]; // Actual PAID ticket numbers for roulette wheel
   scrambleStartedAt: string | null;
   scrambleDurationSec: number | null;
   scrambleActive: boolean;

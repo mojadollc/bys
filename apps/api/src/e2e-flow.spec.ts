@@ -446,6 +446,7 @@ describe('STEP 5 — Execute Draw', () => {
   it('blocks draw — no paid tickets', async () => {
     p.drawEvent.findUnique.mockResolvedValue(BASE_EVENT);
     p.raffle.findUnique.mockResolvedValue({ id: RAFFLE_ID, status: 'ACTIVE' });
+    p.draw.findUnique.mockResolvedValue(null); // no existing draw — proceed to ticket check
     p.ticket.findMany.mockResolvedValue([]);
     await expect(arena.executeDraw(EVENT_ID, CTX)).rejects.toThrow(BadRequestException);
   });
@@ -462,6 +463,7 @@ describe('STEP 5 — Execute Draw', () => {
     ];
     p.drawEvent.findUnique.mockResolvedValue(BASE_EVENT);
     p.raffle.findUnique.mockResolvedValue({ id: RAFFLE_ID, status: 'ACTIVE', title: 'BYS Grand Draw' });
+    p.draw.findUnique.mockResolvedValue(null); // no existing draw — proceed with creation
     p.ticket.findMany.mockResolvedValue(tickets);
     p.$transaction.mockImplementation(async (fn: (tx: ReturnType<typeof makePrisma>) => Promise<unknown>) => {
       p.draw.create.mockResolvedValue({ id: DRAW_ID, raffleId: RAFFLE_ID, winnerId: USER_ID, winningTicketId: TICKET_ID });

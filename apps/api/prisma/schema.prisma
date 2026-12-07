@@ -344,18 +344,23 @@ model DrawMechanic {
 // ─── Live Draw Session ───────────────────────────────────────────────────────
 
 model LiveDrawPick {
-  id              String    @id @default(uuid())
-  drawEventId     String
-  prizeIndex      Int       // 0 = 3rd, 1 = 2nd, 2 = grand (or 0 = grand if single prize)
-  prizeLabel      String    // e.g. "3rd Prize", "Grand Prize"
-  winningTicketId String?
-  winnerId        String?
-  ticketNumber    Int?
-  winnerName      String?
-  isRevealed      Boolean   @default(false)
-  pickedAt        DateTime  @default(now())
-  revealedAt      DateTime?
-  drawEvent       DrawEvent @relation(fields: [drawEventId], references: [id])
+  id                String    @id @default(uuid())
+  drawEventId       String
+  prizeIndex        Int       // 0 = 3rd, 1 = 2nd, 2 = grand (or 0 = grand if single prize)
+  prizeLabel        String    // e.g. "3rd Prize", "Grand Prize"
+  winningTicketId   String?
+  winnerId          String?
+  ticketNumber      Int?
+  winnerName        String?
+  isRevealed        Boolean   @default(false)
+  pickedAt          DateTime  @default(now())
+  revealedAt        DateTime?
+  // Audit fields
+  idempotencyKey    String?   @unique  // prevents duplicate pick requests
+  shuffledTicketIds String[]  @default([])  // Fisher-Yates shuffled ticket IDs at pick time
+  shuffleHash       String?   // SHA-256 of shuffledTicketIds for independent verification
+  eligibleCount     Int?      // number of eligible tickets at pick time
+  drawEvent         DrawEvent @relation(fields: [drawEventId], references: [id])
 
   @@unique([drawEventId, prizeIndex])
   @@map("live_draw_picks")

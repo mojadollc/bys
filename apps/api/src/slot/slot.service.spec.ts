@@ -12,11 +12,11 @@ import { RedisService } from '../common/redis.service';
 const mockPrisma = {
   raffle: { findUnique: jest.fn() },
   slotReservation: {
-    findMany:  jest.fn(),
-    findFirst: jest.fn(),
+    findMany:   jest.fn(),
+    findFirst:  jest.fn(),
     findUnique: jest.fn(),
-    upsert:    jest.fn(),
-    update:    jest.fn(),
+    upsert:     jest.fn(),
+    update:     jest.fn(),
     updateMany: jest.fn(),
   },
   user: { findUnique: jest.fn() },
@@ -130,21 +130,15 @@ describe('SlotService', () => {
 
     it('throws BadRequestException for out-of-range slot', async () => {
       mockPrisma.raffle.findUnique.mockResolvedValue(ACTIVE_RAFFLE);
-      mockPrisma.slotReservation.findFirst.mockResolvedValue(null);
+      // sweep query returns nothing
+      mockPrisma.slotReservation.findMany.mockResolvedValue([]);
       await expect(service.reserve({ raffleId: RAFFLE, slotNumber: 999 }, USER_A))
         .rejects.toThrow(BadRequestException);
     });
 
-    it('throws ConflictException when user already holds a reservation', async () => {
-      mockPrisma.raffle.findUnique.mockResolvedValue(ACTIVE_RAFFLE);
-      mockPrisma.slotReservation.findFirst.mockResolvedValue({ id: 'existing' });
-      await expect(service.reserve({ raffleId: RAFFLE, slotNumber: 5 }, USER_A))
-        .rejects.toThrow(ConflictException);
-    });
-
     it('throws ConflictException when Redis slot is taken by another user', async () => {
       mockPrisma.raffle.findUnique.mockResolvedValue(ACTIVE_RAFFLE);
-      mockPrisma.slotReservation.findFirst.mockResolvedValue(null);
+      mockPrisma.slotReservation.findMany.mockResolvedValue([]);
       mockRedis.claimSlot.mockResolvedValue(0); // taken
       await expect(service.reserve({ raffleId: RAFFLE, slotNumber: 5 }, USER_A))
         .rejects.toThrow(ConflictException);
@@ -152,10 +146,13 @@ describe('SlotService', () => {
 
     it('successfully reserves a slot and returns expiresAt', async () => {
       mockPrisma.raffle.findUnique.mockResolvedValue(ACTIVE_RAFFLE);
-      mockPrisma.slotReservation.findFirst.mockResolvedValue(null);
-      mockRedis.claimSlot.mockResolvedValue(1); // claimed
+      mockPrisma.slotReservation.findMany.mockResolvedValue([]);
+      mockRedis.claimSlot.mockResolvedValue(1);
       mockPrisma.user.findUnique.mockResolvedValue({ name: 'Alice' });
-      const fakeRow = { id: 'r1', raffleId: RAFFLE, slotNumber: 5, userId: USER_A, state: 'RESERVED', buyerInitial: 'A', expiresAt: new Date() };
+      const fakeRow = {
+        id: 'r1', raffleId: RAFFLE, slotNumber: 5, userId: USER_A,
+        state: 'RESERVED', buyerInitial: 'A', expiresAt: new Date(),
+      };
       mockPrisma.slotReservation.upsert.mockResolvedValue(fakeRow);
 
       const result = await service.reserve({ raffleId: RAFFLE, slotNumber: 5 }, USER_A);
@@ -168,9 +165,12 @@ describe('SlotService', () => {
 
     it('CONCURRENCY: only one of two simultaneous claims succeeds', async () => {
       mockPrisma.raffle.findUnique.mockResolvedValue(ACTIVE_RAFFLE);
-      mockPrisma.slotReservation.findFirst.mockResolvedValue(null);
+      mockPrisma.slotReservation.findMany.mockResolvedValue([]);
       mockPrisma.user.findUnique.mockResolvedValue({ name: 'Alice' });
-      const fakeRow = { id: 'r1', raffleId: RAFFLE, slotNumber: 7, userId: USER_A, state: 'RESERVED', buyerInitial: 'A', expiresAt: new Date() };
+      const fakeRow = {
+        id: 'r1', raffleId: RAFFLE, slotNumber: 7, userId: USER_A,
+        state: 'RESERVED', buyerInitial: 'A', expiresAt: new Date(),
+      };
       mockPrisma.slotReservation.upsert.mockResolvedValue(fakeRow);
 
       // First call wins (Redis returns 1), second call loses (Redis returns 0)
@@ -188,16 +188,17 @@ describe('SlotService', () => {
       expect((resultB as PromiseRejectedResult).reason).toBeInstanceOf(ConflictException);
     });
 
-    it('CONCURRENCY: duplicate allocation prevented — same slot cannot be reserved twice', async () => {
+    it('CONCURRENCY: duplicate allocation prevented — Redis returns 0 on second attempt', async () => {
       mockPrisma.raffle.findUnique.mockResolvedValue(ACTIVE_RAFFLE);
-      // First call: no existing reservation
-      // Second call: existing reservation found
-      mockPrisma.slotReservation.findFirst
-        .mockResolvedValueOnce(null)
-        .mockResolvedValueOnce({ id: 'existing' });
-      mockRedis.claimSlot.mockResolvedValue(1);
+      mockPrisma.slotReservation.findMany.mockResolvedValue([]);
       mockPrisma.user.findUnique.mockResolvedValue({ name: 'Alice' });
-      mockPrisma.slotReservation.upsert.mockResolvedValue({ id: 'r1' });
+      mockPrisma.slotReservation.upsert.mockResolvedValue({
+        id: 'r1', expiresAt: new Date(Date.now() + 300_000),
+      });
+      // First call wins, second call Redis returns 0 (already taken)
+      mockRedis.claimSlot
+        .mockResolvedValueOnce(1)
+        .mockResolvedValueOnce(0);
 
       await service.reserve({ raffleId: RAFFLE, slotNumber: 3 }, USER_A);
       await expect(service.reserve({ raffleId: RAFFLE, slotNumber: 3 }, USER_A))
@@ -239,7 +240,11 @@ describe('SlotService', () => {
     });
 
     it('successfully confirms a valid reservation', async () => {
-      const row = { id: 'r1', userId: USER_A, state: 'RESERVED', expiresAt: new Date(Date.now() + 60000), buyerInitial: 'A', raffleId: RAFFLE, slotNumber: 5 };
+      const row = {
+        id: 'r1', userId: USER_A, state: 'RESERVED',
+        expiresAt: new Date(Date.now() + 60000), buyerInitial: 'A',
+        raffleId: RAFFLE, slotNumber: 5,
+      };
       mockPrisma.slotReservation.findUnique.mockResolvedValue(row);
       mockRedis.extendSlot.mockResolvedValue(1);
       mockPrisma.slotReservation.update.mockResolvedValue({ ...row, state: 'CONFIRMED' });

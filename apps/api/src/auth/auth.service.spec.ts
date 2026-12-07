@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
 import { PrismaService } from '../common/prisma.service';
 import { FirebaseService } from '../common/firebase.service';
+import { EmailService } from '../common/email.service';
 
 jest.mock('../common/firebase.service');
 
@@ -21,6 +22,12 @@ const mockPrisma = {
 const mockJwt = { sign: jest.fn().mockReturnValue('mock-access-token') };
 const mockConfig = { get: jest.fn().mockReturnValue('test-secret') };
 const mockFirebase = { verifyIdToken: jest.fn() };
+const mockEmail = {
+  sendVerificationEmail: jest.fn().mockResolvedValue(undefined),
+  sendPasswordResetEmail: jest.fn().mockResolvedValue(undefined),
+  sendTicketReceipt: jest.fn().mockResolvedValue(undefined),
+  sendGuestWelcome: jest.fn().mockResolvedValue(undefined),
+};
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -29,10 +36,11 @@ describe('AuthService', () => {
     const module = await Test.createTestingModule({
       providers: [
         AuthService,
-        { provide: PrismaService,  useValue: mockPrisma },
-        { provide: JwtService,     useValue: mockJwt },
-        { provide: ConfigService,  useValue: mockConfig },
+        { provide: PrismaService,   useValue: mockPrisma },
+        { provide: JwtService,      useValue: mockJwt },
+        { provide: ConfigService,   useValue: mockConfig },
         { provide: FirebaseService, useValue: mockFirebase },
+        { provide: EmailService,    useValue: mockEmail },
       ],
     }).compile();
     service = module.get(AuthService);
@@ -49,13 +57,19 @@ describe('AuthService', () => {
 
   it('register creates user, welcome reward, notification and returns tokens', async () => {
     mockPrisma.user.findUnique.mockResolvedValue(null);
-    const fakeUser = { id: 'u1', email: 'a@b.com', name: 'A', role: 'USER', isEmailVerified: false, referralCode: 'ref1', rewardPoints: 0, phone: null, avatarUrl: null, isTwoFactorEnabled: false, createdAt: new Date(), updatedAt: new Date() };
+    const fakeUser = {
+      id: 'u1', email: 'a@b.com', name: 'A', role: 'USER',
+      isEmailVerified: false, referralCode: 'ref1', rewardPoints: 0,
+      phone: null, avatarUrl: null, isTwoFactorEnabled: false,
+      createdAt: new Date(), updatedAt: new Date(),
+    };
     mockPrisma.user.create.mockResolvedValue(fakeUser);
     mockPrisma.user.update.mockResolvedValue(fakeUser);
     mockPrisma.reward.create.mockResolvedValue({});
     mockPrisma.notification.create.mockResolvedValue({});
     mockPrisma.emailVerification.create.mockResolvedValue({});
     mockPrisma.refreshToken.create.mockResolvedValue({});
+    mockEmail.sendVerificationEmail.mockResolvedValue(undefined);
 
     const result = await service.register({ email: 'a@b.com', name: 'A', password: 'password1' });
     expect(result.accessToken).toBe('mock-access-token');

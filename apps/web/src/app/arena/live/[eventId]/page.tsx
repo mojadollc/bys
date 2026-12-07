@@ -4,7 +4,7 @@ import { useParams } from 'next/navigation';
 import { authApi, type LiveDrawState, type ActivityLogEntry } from '@/lib/auth/api';
 import { useSoundEngine } from '@/hooks/useSoundEngine';
 import { createWheelAudio, type WheelAudio } from '@/hooks/wheelAudio';
-import { Trophy, Ticket, Radio, Loader2, CheckCircle2, ShieldCheck, Camera, UserCheck, Play, Eye, Flag, Clock, Volume2, VolumeX } from 'lucide-react';
+import { Trophy, Radio, Loader2, CheckCircle2, ShieldCheck, Camera, UserCheck, Play, Eye, Flag, Clock, Volume2, VolumeX } from 'lucide-react';
 import { isSoundEnabled, setSoundEnabled } from '@/hooks/useSoundEngine';
 
 function pad(n: number) { return String(n).padStart(4, '0'); }
@@ -97,7 +97,6 @@ function ActivityLog({ eventId }: { eventId: string }) {
 
 const SEGMENTS = 16;
 const TWO_PI   = Math.PI * 2;
-const FULL_VEL = TWO_PI * 4;  // 4 rev/s at full speed - will be overridden by admin settings
 
 function padTicket(n: number, max: number) {
   const digits = max >= 10000 ? 5 : 4;
@@ -118,7 +117,6 @@ const SEG_TEXT_COLORS = [
 ];
 
 // Build 16 unique random ticket numbers sampled from the full range [1..maxTicket]
-// Works efficiently for any pool size — never allocates the full array
 function buildWheelNums(maxTicket: number): number[] {
   const nums: number[] = [];
   const seen = new Set<number>();
@@ -130,8 +128,21 @@ function buildWheelNums(maxTicket: number): number[] {
   return nums;
 }
 
+// Reservoir-sample SEGMENTS numbers from the real paid ticket pool.
+// Falls back to buildWheelNums when the pool is too small.
+function sampleFromPool(pool: number[] | undefined, maxTicket: number): number[] {
+  if (!pool || pool.length < SEGMENTS) return buildWheelNums(maxTicket);
+  const sample = pool.slice(0, SEGMENTS);
+  for (let i = SEGMENTS; i < pool.length; i++) {
+    const j = Math.floor(Math.random() * (i + 1));
+    if (j < SEGMENTS) sample[j] = pool[i]!;
+  }
+  return sample;
+}
+
 function RouletteWheel({
   totalTickets,
+  ticketNumbers,
   running,
   slowdown,
   onTick,
@@ -143,6 +154,7 @@ function RouletteWheel({
   onSnapDone,
 }: {
   totalTickets: number;
+  ticketNumbers?: number[];
   running: boolean;
   slowdown: number;
   onTick?: (isSlow: boolean) => void;
@@ -154,7 +166,10 @@ function RouletteWheel({
   onSnapDone?: () => void;
 }) {
   const max = totalTickets;
-  const [nums, setNums] = useState<number[]>(() => buildWheelNums(totalTickets));
+  // Use actual ticket numbers from API if provided, otherwise generate random sample
+  const [nums, setNums] = useState<number[]>(() =>
+    sampleFromPool(ticketNumbers, totalTickets)
+  );
 
   const angleRef        = useRef(0);
   const velRef          = useRef(TWO_PI * wheelSpeed);
@@ -174,16 +189,18 @@ function RouletteWheel({
 
   // ── Stable refs for values that change frequently — RAF loops read these
   // directly so the effects never need to re-run when they change ──────────
-  const slowdownRef    = useRef(slowdown);
-  const wheelSpeedRef  = useRef(wheelSpeed);
-  const onTick_Ref     = useRef(onTick);
-  const onSnapDone_Ref = useRef(onSnapDone);
-  const totalTicketsRef = useRef(totalTickets);
-  useEffect(() => { slowdownRef.current    = slowdown;    }, [slowdown]);
-  useEffect(() => { wheelSpeedRef.current  = wheelSpeed;  }, [wheelSpeed]);
-  useEffect(() => { onTick_Ref.current     = onTick;      }, [onTick]);
-  useEffect(() => { onSnapDone_Ref.current = onSnapDone;  }, [onSnapDone]);
-  useEffect(() => { totalTicketsRef.current = totalTickets; }, [totalTickets]);
+  const slowdownRef       = useRef(slowdown);
+  const wheelSpeedRef     = useRef(wheelSpeed);
+  const onTick_Ref        = useRef(onTick);
+  const onSnapDone_Ref    = useRef(onSnapDone);
+  const totalTicketsRef   = useRef(totalTickets);
+  const ticketNumbersRef  = useRef(ticketNumbers);
+  useEffect(() => { slowdownRef.current      = slowdown;       }, [slowdown]);
+  useEffect(() => { wheelSpeedRef.current    = wheelSpeed;     }, [wheelSpeed]);
+  useEffect(() => { onTick_Ref.current       = onTick;         }, [onTick]);
+  useEffect(() => { onSnapDone_Ref.current   = onSnapDone;     }, [onSnapDone]);
+  useEffect(() => { totalTicketsRef.current  = totalTickets;   }, [totalTickets]);
+  useEffect(() => { ticketNumbersRef.current = ticketNumbers;  }, [ticketNumbers]);
 
   const [displayAngle, setDisplayAngle] = useState(0);
   const [landingNum, setLandingNum]     = useState<number | null>(null);
@@ -229,15 +246,14 @@ function RouletteWheel({
       audioRef.current?.dispose();
       audioRef.current = createWheelAudio();
       audioRef.current?.startMotor(1200);
-      setNums(buildWheelNums(totalTicketsRef.current));
+      setNums(sampleFromPool(ticketNumbersRef.current, totalTicketsRef.current));
       velRef.current = TWO_PI * wheelSpeedRef.current;
       setLandingNum(null);
       reshuffleRef.current = 0;
-      // Reset all per-spin guards so a new prize draw starts clean
       lockedRef.current = false;
       snapTargetRef.current = null;
       snappingRef.current = false;
-      stoppedRef.current = false;
+      stoppedRef.current = false;  // reset for new prize draw
       winIdxRef.current = -1;
       prevSegRef.current = -1;
       setPointerDeg(0);
@@ -266,7 +282,7 @@ function RouletteWheel({
           const interval = 0.06 + sd * 0.5;
           if (reshuffleRef.current >= interval) {
             reshuffleRef.current = 0;
-            setNums(buildWheelNums(totalTicketsRef.current));
+            setNums(sampleFromPool(ticketNumbersRef.current, totalTicketsRef.current));
           }
         }
         rafRef.current = requestAnimationFrame(spinFrame);
@@ -284,10 +300,12 @@ function RouletteWheel({
   // ── landingTarget: set up snap once, guarded by lockedRef ────────────────
   useEffect(() => {
     // Guard: running must be false AND spin RAF must be stopped (wasRunningRef is false)
+    // AND lockedRef must be false (no snap already in progress)
     if (!landingTarget || running || wasRunningRef.current || lockedRef.current || stoppedRef.current) return;
+    
     lockedRef.current = true;
     const winIdx = Math.floor(Math.random() * SEGMENTS);
-    const newNums = buildWheelNums(totalTicketsRef.current);
+    const newNums = sampleFromPool(ticketNumbersRef.current, totalTicketsRef.current);
     newNums[winIdx] = landingTarget;
     setNums(newNums);
     winIdxRef.current = winIdx;
@@ -1028,14 +1046,8 @@ export default function LiveDrawPage() {
   const [logOpen, setLogOpen] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
   const [wheelSpeed, setWheelSpeed] = useState(4);
-  const [soundVolume, setSoundVolume] = useState(80);
   const [confettiIntensity, setConfettiIntensity] = useState(3);
   const { playTick, playSlowTick, playTicketReveal, playWinnerBlast, playCrowdCheer, playFireworks, playVictoryMusic, playApplause, playWhistle } = useSoundEngine();
-
-  // Adjust sound volume for all audio effects
-  const adjustVolume = useCallback((baseVolume: number) => {
-    return baseVolume * (soundVolume / 100);
-  }, [soundVolume]);
 
   const handleTick = useCallback((isSlow: boolean) => {
     if (isSlow) playSlowTick(); else playTick();
@@ -1045,10 +1057,8 @@ export default function LiveDrawPage() {
     setSoundOn(isSoundEnabled());
     // Load admin wheel settings
     const savedSpeed = localStorage.getItem('bys-wheel-speed');
-    const savedVolume = localStorage.getItem('bys-sound-volume');
     const savedConfetti = localStorage.getItem('bys-confetti-intensity');
     if (savedSpeed) setWheelSpeed(parseFloat(savedSpeed));
-    if (savedVolume) setSoundVolume(parseInt(savedVolume));
     if (savedConfetti) setConfettiIntensity(parseInt(savedConfetti));
     window.scrollTo(0, 0);
     document.body.style.overflow = 'hidden';
@@ -1059,10 +1069,8 @@ export default function LiveDrawPage() {
   useEffect(() => {
     const id = setInterval(() => {
       const s = localStorage.getItem('bys-wheel-speed');
-      const v = localStorage.getItem('bys-sound-volume');
       const c = localStorage.getItem('bys-confetti-intensity');
       if (s) setWheelSpeed((prev) => { const n = parseFloat(s); return n !== prev ? n : prev; });
-      if (v) setSoundVolume((prev) => { const n = parseInt(v); return n !== prev ? n : prev; });
       if (c) setConfettiIntensity((prev) => { const n = parseInt(c); return n !== prev ? n : prev; });
     }, 2000);
     return () => clearInterval(id);
@@ -1185,7 +1193,7 @@ export default function LiveDrawPage() {
       if (wheelModeRef.current !== 'spinning') {
         wheelModeRef.current = 'spinning';
         setWheelMode('spinning');
-        // Reset snap guard so this new scramble can trigger a snap
+        // Reset snap guard AND stoppedRef so this new scramble can spin and snap
         snapFiredForRef.current = '';
       }
       return;
@@ -1428,6 +1436,7 @@ export default function LiveDrawPage() {
               {/* NO key prop — wheel stays mounted for the entire live session */}
               <RouletteWheel
                 totalTickets={totalTickets}
+                ticketNumbers={state.ticketNumbers}
                 running={scrambleActive}
                 slowdown={scrambleActive ? scrambleSlowdown : 0}
                 onTick={handleTick}

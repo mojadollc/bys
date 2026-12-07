@@ -2,8 +2,8 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import {
   Radio, Camera, UserCheck, ShieldCheck, Play, Globe, CheckCircle2,
-  Trophy, Loader2, AlertTriangle, Plus, X, Trash2,
-  FlaskConical, ExternalLink, Eye, Volume2, VolumeX,
+  Trophy, Loader2, Plus, X, Trash2,
+  FlaskConical, ExternalLink, Volume2, VolumeX,
   ChevronDown, ChevronUp, Beaker, Clock,
   RotateCcw, Megaphone,
 } from 'lucide-react';
@@ -13,8 +13,9 @@ import {
   type AdminDrawEvent, type AdminDrawSnapshot,
   type AdminWitness, type AdminWinnerClaim,
 } from '@/lib/auth/admin-api';
+import { PrizeCard } from '@/components/arena/PrizeCard';
 import { authApi } from '@/lib/auth/api';
-import { isSoundEnabled, setSoundEnabled, useSoundEngine } from '@/hooks/useSoundEngine';
+import { isSoundEnabled, setSoundEnabled } from '@/hooks/useSoundEngine';
 
 // ── Publish Winner Story Button ───────────────────────────────────────────────
 function PublishWinnerStoryButton({
@@ -193,55 +194,15 @@ function ActivityLog({ eventId }: { eventId: string }) {
 
 // ── Live draw controls ────────────────────────────────────────────────────────
 
-// ── Admin Roulette Wheel — spins then snaps to winning ticket, auto-reveals ──────
-// Phases: idle → spinning → snapping → done
-type WheelPhase = 'idle' | 'spinning' | 'snapping' | 'done';
-
-const ADMIN_SEGMENTS = 16;
-const ADMIN_TWO_PI = Math.PI * 2;
-const ADMIN_SEG_COLORS = [
-  '#8338EC','#FFBE0B','#FB5607','#FF006E','#3A86FF','#FFBE0B','#8338EC','#FB5607',
-  '#8338EC','#FFBE0B','#FB5607','#FF006E','#3A86FF','#FFBE0B','#8338EC','#FB5607',
-];
-
-function buildAdminNums(max: number): number[] {
-  const s = new Set<number>();
-  while (s.size < ADMIN_SEGMENTS) s.add(Math.floor(Math.random() * max) + 1);
-  return Array.from(s);
-}
-
-// Admin version: NO roulette wheel — just controls
-
 function ordinal(n: number) {
   const s = ['th', 'st', 'nd', 'rd']; const v = n % 100;
   return n + (s[(v - 20) % 10] ?? s[v] ?? s[0]);
 }
 
 function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefresh: () => void }) {
-  const [busy, setBusy]               = useState('');
-  const [err, setErr]                 = useState('');
-  const [scrambleSec, setScrambleSec] = useState(30);
-  const [wheelSpeed, setWheelSpeed] = useState(4);
-  const [soundVolume, setSoundVolume] = useState(80);
-  const [confettiIntensity, setConfettiIntensity] = useState(3);
-  const [now, setNow]                 = useState(Date.now());
-  const [wheelPhase, setWheelPhase]   = useState<WheelPhase>('idle');
-  const { playTicketReveal, playWinnerBlast } = useSoundEngine();
-
-  // Persist settings to localStorage whenever they change so the public page picks them up live
-  useEffect(() => { localStorage.setItem('bys-wheel-speed', wheelSpeed.toString()); }, [wheelSpeed]);
-  useEffect(() => { localStorage.setItem('bys-sound-volume', soundVolume.toString()); }, [soundVolume]);
-  useEffect(() => { localStorage.setItem('bys-confetti-intensity', confettiIntensity.toString()); }, [confettiIntensity]);
-
-  // Load previously saved settings on mount
-  useEffect(() => {
-    const s = localStorage.getItem('bys-wheel-speed');
-    const v = localStorage.getItem('bys-sound-volume');
-    const c = localStorage.getItem('bys-confetti-intensity');
-    if (s) setWheelSpeed(parseFloat(s));
-    if (v) setSoundVolume(parseInt(v));
-    if (c) setConfettiIntensity(parseInt(c));
-  }, []);
+  const [busy, setBusy] = useState('');
+  const [err, setErr]   = useState('');
+  const [now, setNow]   = useState(Date.now());
 
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(id); }, []);
 
@@ -253,20 +214,14 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
   };
 
   const prizes: Array<{ label: string }> = ev.raffle?.prizes?.length ? ev.raffle.prizes : [{ label: 'Grand Prize' }];
-  const maxTickets = ev.raffle?.maxTickets ?? 100;
   const picks = ev.liveDrawPicks ?? [];
   const allRevealed = prizes.length > 0 && picks.filter((p) => p.isRevealed).length === prizes.length;
   const scrambleStartedAt   = ev.scrambleStartedAt ?? null;
   const scrambleDurationSec = ev.scrambleDurationSec ?? null;
   const scrambleActive = scrambleStartedAt && scrambleDurationSec
     ? (now - new Date(scrambleStartedAt).getTime()) / 1000 < scrambleDurationSec : false;
-  const scrambleRemaining = scrambleStartedAt && scrambleDurationSec
-    ? Math.max(0, scrambleDurationSec - (now - new Date(scrambleStartedAt).getTime()) / 1000) : 0;
 
   const pendingRevealPick = picks.find((p) => !p.isRevealed);
-
-  // activePickIdx: index of the next prize that has no pick yet (all previous revealed)
-  // Computed independently of pendingRevealPick so it stays valid for the spin button
   const activePickIdx = (() => {
     for (let i = 0; i < prizes.length; i++) {
       const pick = picks.find((p) => p.prizeIndex === i);
@@ -277,88 +232,7 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
     }
     return -1;
   })();
-
   const activePrizeIdx = pendingRevealPick ? pendingRevealPick.prizeIndex : activePickIdx;
-  const lastRevealedAt = picks.filter((p) => p.isRevealed).reduce((max, p) => {
-    const t = p.revealedAt; return t ? Math.max(max, new Date(t).getTime()) : max;
-  }, 0);
-  // scrambleWasStarted: the current scramble belongs to the active prize —
-  // it must be newer than the last reveal AND newer than when the previous prize was revealed
-  // This prevents the old scramble timestamp from auto-picking the next prize immediately
-  const prevPrizeRevealedAt = activePickIdx > 0
-    ? (() => {
-        const prevPick = picks.find((p) => p.prizeIndex === activePickIdx - 1);
-        return prevPick?.revealedAt ? new Date(prevPick.revealedAt).getTime() : 0;
-      })()
-    : 0;
-  // scrambleWasStarted: scramble belongs to the current active prize.
-  // For prize 0: scramble must be newer than lastRevealedAt (0) — always true on first spin.
-  // For prize N>0: scramble must be newer than the previous prize's revealedAt.
-  // We do NOT compare against lastRevealedAt globally because that would block prize N
-  // whose scramble was started before the admin clicked reveal on prize N-1.
-  const scrambleWasStarted = !!scrambleStartedAt && activePickIdx >= 0
-    && !pendingRevealPick  // no pick yet for this prize
-    && !picks.find((p) => p.prizeIndex === activePickIdx)  // double-check no pick exists
-    && new Date(scrambleStartedAt).getTime() > prevPrizeRevealedAt;
-
-  // Auto-pick when scramble ends
-  const autoPickFiredRef = useRef<string>('');
-  useEffect(() => {
-    if (scrambleWasStarted && !scrambleActive && activePickIdx >= 0) {
-      const key = `${event.id}-${activePickIdx}-${scrambleStartedAt}`;
-      if (autoPickFiredRef.current !== key) {
-        autoPickFiredRef.current = key;
-        adminApi.pickPrize(event.id, activePickIdx).then(onRefresh).catch(() => {});
-      }
-    }
-  }, [scrambleWasStarted, scrambleActive, activePickIdx, event.id, scrambleStartedAt, onRefresh]);
-
-  // Track which prize index has been spun — REVEAL only shows after that prize's spin
-  const spunForPrizeRef = useRef<number>(-1);
-
-  // Set spun tracker when scramble is active OR when scramble was started for the pending pick's prize
-  useEffect(() => {
-    if (scrambleActive && activePickIdx >= 0) {
-      spunForPrizeRef.current = activePickIdx;
-    }
-  }, [scrambleActive, activePickIdx]);
-
-  // Also set spun tracker when scramble has ended and a pick now exists for that prize
-  // (activePickIdx flips to -1 once the pick is created, so we check pendingRevealPick)
-  useEffect(() => {
-    if (
-      pendingRevealPick &&
-      !pendingRevealPick.isRevealed &&
-      scrambleStartedAt &&
-      spunForPrizeRef.current === -1
-    ) {
-      // The scramble was started and the pick was auto-created — mark this prize as spun
-      spunForPrizeRef.current = pendingRevealPick.prizeIndex;
-    }
-  }, [pendingRevealPick, scrambleStartedAt]);
-
-  // Reset spun tracker when a reveal completes and we move to the next prize
-  const prevActivePickIdxRef = useRef(-1);
-  useEffect(() => {
-    if (activePickIdx !== prevActivePickIdxRef.current) {
-      // Always reset when the active prize changes so the next prize requires a fresh spin
-      spunForPrizeRef.current = -1;
-      prevActivePickIdxRef.current = activePickIdx;
-    }
-    if (!pendingRevealPick && wheelPhase !== 'idle') setWheelPhase('idle');
-  }, [activePickIdx, pendingRevealPick, wheelPhase]);
-
-  // REVEAL is only available when: pick exists AND it was spun for THIS prize index
-  const revealReady = !!pendingRevealPick
-    && !pendingRevealPick.isRevealed
-    && spunForPrizeRef.current === pendingRevealPick.prizeIndex;
-
-  const handleWheelDone = useCallback(() => {
-    if (!pendingRevealPick || pendingRevealPick.isRevealed) return;
-    playTicketReveal();
-    playWinnerBlast();
-    adminApi.revealPrize(event.id, pendingRevealPick.prizeIndex).then(onRefresh).catch(() => {});
-  }, [pendingRevealPick, event.id, playTicketReveal, playWinnerBlast, onRefresh]);
 
   async function act(label: string, fn: () => Promise<unknown>) {
     setBusy(label); setErr('');
@@ -374,138 +248,29 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
 
   return (
     <div className="space-y-4">
-      {/* Prize status list */}
-      <div className="space-y-1.5">
+      {/* Per-prize cards — each card owns its own spin/reveal controls */}
+      <div className="space-y-3">
         {prizes.map((prize, idx) => {
           const pick = picks.find((p) => p.prizeIndex === idx);
-          const isRevealed = pick?.isRevealed ?? false;
-          const isPicked = !!pick && !isRevealed;
-          const isActive = idx === activePrizeIdx;
+          const isActive = idx === activePrizeIdx || (!!pendingRevealPick && pendingRevealPick.prizeIndex === idx);
           return (
-            <div key={idx} className={`flex items-center gap-2.5 px-3 py-2 rounded-xl border text-sm font-semibold transition-all ${
-              isRevealed ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400'
-              : isPicked  ? 'bg-amber-500/10 border-amber-500/25 text-amber-400'
-              : isActive  ? 'bg-indigo-500/10 border-indigo-500/30 text-indigo-300'
-                          : 'bg-gray-800/60 border-gray-700 text-gray-500'
-            }`}>
-              <span className="text-base flex-shrink-0">
-                {isRevealed ? '✅' : isPicked ? '🎯' : isActive ? '🎲' : '🔒'}
-              </span>
-              <span className="flex-1 truncate">{prize.label}</span>
-              {isActive && !isPicked && (
-                <span className="text-[10px] font-black text-indigo-400 bg-indigo-500/15 px-1.5 py-0.5 rounded-full uppercase tracking-wide animate-pulse flex-shrink-0">Active</span>
-              )}
-              {isRevealed && pick && (
-                <span className="text-[10px] font-mono text-emerald-400 flex-shrink-0">#{String(pick.ticketNumber ?? 0).padStart(4, '0')}</span>
-              )}
-            </div>
+            <PrizeCard
+              key={idx}
+              eventId={event.id}
+              prizeIndex={idx}
+              prizeLabel={prize.label}
+              isRevealed={pick?.isRevealed ?? false}
+              ticketNumber={pick?.ticketNumber ?? null}
+              winnerName={pick?.winnerName ?? null}
+              scrambleStartedAt={scrambleStartedAt}
+              scrambleDurationSec={scrambleDurationSec ?? undefined}
+              scrambleActive={!!scrambleActive}
+              isActive={isActive}
+              onRefresh={onRefresh}
+            />
           );
         })}
       </div>
-
-      {/* Active prize controls */}
-      {(activePrizeIdx >= 0 || !!pendingRevealPick) && (
-        <div className="rounded-xl border border-indigo-500/20 bg-indigo-500/5 overflow-hidden">
-          <div className="px-4 py-2.5 bg-indigo-500/10 border-b border-indigo-500/15 flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse flex-shrink-0" />
-            <div className="flex-1 min-w-0">
-              <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest leading-none">Now Drawing</p>
-              <p className="text-white font-black text-sm truncate mt-0.5">
-                {prizes[activePrizeIdx >= 0 ? activePrizeIdx : pendingRevealPick!.prizeIndex]?.label}
-              </p>
-            </div>
-            <span className="text-[10px] text-indigo-400 font-semibold flex-shrink-0">
-              Prize {(activePrizeIdx >= 0 ? activePrizeIdx : pendingRevealPick!.prizeIndex) + 1} of {prizes.length}
-            </span>
-          </div>
-          <div className="p-4 space-y-3">
-            {/* ── SPIN WHEEL button — only when no pending pick and scramble not yet started for this prize ── */}
-            {!pendingRevealPick && activePickIdx >= 0 && !scrambleActive && (
-              <>
-                <div className="space-y-3">
-                  <div>
-                    <p className={sectionLabel}>Spin duration</p>
-                    <div className="grid grid-cols-4 gap-2">
-                      {[10, 20, 30, 60].map((s) => (
-                        <button key={s} onClick={() => setScrambleSec(s)}
-                          className={`py-2.5 rounded-lg text-sm font-bold border transition-all active:scale-95 touch-manipulation ${
-                            scrambleSec === s ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-gray-800 border-gray-700 text-gray-400'
-                          }`}>{s}s</button>
-                      ))}
-                    </div>
-                  </div>
-                  
-                  <div>
-                    <p className={sectionLabel}>Wheel Speed: {wheelSpeed} rev/s</p>
-                    <div className="flex items-center gap-3">
-                      <span className="text-xs text-gray-500">Slow</span>
-                      <input type="range" min="1" max="8" step="0.5" value={wheelSpeed}
-                        onChange={(e) => setWheelSpeed(parseFloat(e.target.value))}
-                        className="flex-1 h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-indigo-500"
-                      />
-                      <span className="text-xs text-gray-500">Fast</span>
-                    </div>
-                  </div>
-                  
-                  <div>
-                    <p className={sectionLabel}>Sound Volume: {soundVolume}%</p>
-                    <div className="flex items-center gap-3">
-                      <span className="text-xs text-gray-500">Low</span>
-                      <input type="range" min="0" max="100" step="5" value={soundVolume}
-                        onChange={(e) => setSoundVolume(parseInt(e.target.value))}
-                        className="flex-1 h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-emerald-500"
-                      />
-                      <span className="text-xs text-gray-500">High</span>
-                    </div>
-                  </div>
-                  
-                  <div>
-                    <p className={sectionLabel}>Confetti Intensity: {confettiIntensity}/5</p>
-                    <div className="flex items-center gap-3">
-                      <span className="text-xs text-gray-500">Low</span>
-                      <input type="range" min="1" max="5" step="1" value={confettiIntensity}
-                        onChange={(e) => setConfettiIntensity(parseInt(e.target.value))}
-                        className="flex-1 h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-amber-500"
-                      />
-                      <span className="text-xs text-gray-500">High</span>
-                    </div>
-                  </div>
-                </div>
-                <button onClick={() => {
-                  act('scramble', () => adminApi.startScramble(event.id, scrambleSec));
-                }}
-                  disabled={!!busy || !!scrambleActive} className={`w-full ${btnPrimary} py-4 text-base`}>
-                  {busy === 'scramble' ? <Loader2 className="w-5 h-5 animate-spin" /> : <Play className="w-5 h-5" />}
-                  {scrambleActive
-                    ? `🎡 Spinning… ${scrambleRemaining.toFixed(1)}s`
-                    : `🎡 Spin Wheel — ${ordinal(activePickIdx + 1)} Prize — ${prizes[activePickIdx]?.label ?? 'Prize'}`}
-                </button>
-                {/* Show simple text indicator during scramble */}
-                {scrambleActive && (
-                  <div className="flex justify-center pt-2">
-                    <div className="flex items-center gap-3 px-6 py-4 rounded-xl bg-indigo-500/10 border border-indigo-500/30">
-                      <Loader2 className="w-5 h-5 text-indigo-400 animate-spin" />
-                      <span className="text-indigo-300 font-bold text-sm">Wheel spinning… {scrambleRemaining.toFixed(1)}s</span>
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
-
-            {/* ── TICKET SELECTED — show reveal button only after THIS prize was spun ── */}
-            {revealReady && (
-              <div className="flex flex-col items-center gap-4 pt-2">
-                <button
-                  onClick={handleWheelDone}
-                  className={`${btnAmber} text-base px-8 py-4`}
-                >
-                  👁️ REVEAL WINNER
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* Finalize */}
       {allRevealed && (
@@ -519,7 +284,7 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
         </div>
       )}
 
-      {/* ── Additional Controls ── */}
+      {/* Reset */}
       <div className="rounded-xl border border-gray-700 overflow-hidden">
         <div className="px-4 py-2.5 bg-gray-800/60 border-b border-gray-700">
           <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Additional Controls</p>
@@ -798,6 +563,10 @@ function EventCard({ event, open, setOpen, onRefresh }: {
                   <Link href={`/arena/winners/${event.raffleId}`} target="_blank"
                     className="flex items-center gap-1.5 text-xs font-bold text-amber-400 bg-amber-500/10 border border-amber-500/25 px-3 py-1.5 rounded-lg hover:bg-amber-500/15 transition-colors touch-manipulation">
                     <Trophy className="w-3 h-3" /> Winners Page
+                  </Link>
+                             <Link href={`/arena/history/${event.id}`} target="_blank"
+                    className="flex items-center gap-1.5 text-xs font-bold text-violet-400 bg-violet-500/10 border border-violet-500/25 px-3 py-1.5 rounded-lg hover:bg-violet-500/15 transition-colors touch-manipulation">
+                    <ExternalLink className="w-3 h-3" /> History
                   </Link>
                   <Link href={`/arena/live/${event.id}`} target="_blank"
                     className="flex items-center gap-1.5 text-xs font-bold text-indigo-400 bg-indigo-500/10 border border-indigo-500/25 px-3 py-1.5 rounded-lg hover:bg-indigo-500/15 transition-colors touch-manipulation">

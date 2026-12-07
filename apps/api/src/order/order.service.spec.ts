@@ -341,12 +341,13 @@ describe('OrderService', () => {
   // ── reconcilePendingOrders ────────────────────────────────────────────────────
 
   describe('reconcilePendingOrders', () => {
-    it('marks stale PENDING orders as FAILED', async () => {
-      mockPrisma.order.findMany.mockResolvedValue([{ id: 'o1' }, { id: 'o2' }]);
+    it('marks stale PENDING orders as CANCELLED', async () => {
+      mockPrisma.order.findMany.mockResolvedValue([{ id: 'o1', raffleId: RAFFLE, slotNumber: 5, userId: USER_A }, { id: 'o2', raffleId: RAFFLE, slotNumber: 6, userId: USER_A }]);
       mockPrisma.order.updateMany.mockResolvedValue({ count: 2 });
+      mockPrisma.slotReservation.updateMany.mockResolvedValue({ count: 2 });
       await service.reconcilePendingOrders();
       expect(mockPrisma.order.updateMany).toHaveBeenCalledWith(
-        expect.objectContaining({ data: expect.objectContaining({ status: 'FAILED' }) }),
+        expect.objectContaining({ data: expect.objectContaining({ status: 'CANCELLED' }) }),
       );
     });
 

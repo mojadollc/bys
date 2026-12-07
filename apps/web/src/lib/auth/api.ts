@@ -75,7 +75,7 @@ export const authApi = {
     authFetchWithToken<MyTicket[]>('/users/me/tickets'),
 
   getNotifications: () =>
-    authFetchWithToken<Notification[]>('/notifications'),
+    authFetchWithToken<AppNotification[]>('/notifications'),
 
   markNotificationRead: (id: string) =>
     authFetchWithToken(`/notifications/${id}/read`, { method: 'PATCH' }),
@@ -186,6 +186,9 @@ export const authApi = {
 
   getActivityLog: (drawEventId: string) =>
     authFetch<ActivityLog>(`/arena/events/${drawEventId}/activity-log`),
+
+  getDrawHistory: (drawEventId: string) =>
+    authFetch<DrawHistory>(`/arena/events/${drawEventId}/history`),
 
   getPublicResult: (raffleId: string) =>
     authFetch<PublicDrawResult>(`/arena/results/${raffleId}`),
@@ -426,6 +429,38 @@ export interface ActivityLog {
   raffleTitle: string;
   status: string;
   entries: ActivityLogEntry[];
+}
+
+export interface DrawHistoryPrize {
+  prizeIndex: number;
+  prizeLabel: string;
+  pick: {
+    id: string;
+    ticketNumber: number | null;
+    winnerName: string | null;
+    winnerId: string | null;
+    isRevealed: boolean;
+    pickedAt: string;
+    revealedAt: string | null;
+    eligibleCount: number | null;
+    shuffleHash: string | null;
+    idempotencyKey: string | null;
+  } | null;
+}
+
+export interface DrawHistory {
+  drawEventId: string;
+  raffleId: string;
+  raffleTitle: string;
+  status: string;
+  scheduledAt: string;
+  liveStartedAt: string | null;
+  completedAt: string | null;
+  snapshot: { id: string; ticketCount: number; participantCount: number; ticketPoolHash: string; createdAt: string } | null;
+  mechanic: { legalAuthRef: string; mechanicDesc: string; approvedAt: string } | null;
+  witnesses: Array<{ id: string; witnessName: string; witnessRole: string; status: string; approvedAt: string | null; signatureHash: string; notes: string | null; createdAt: string }>;
+  prizes: DrawHistoryPrize[];
+  raffle?: { id: string; title: string; prizes?: Array<{ label: string }> };
 }
 
 export interface ReferralLink {

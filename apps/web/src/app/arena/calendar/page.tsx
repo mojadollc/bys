@@ -55,7 +55,7 @@ export default function ArenaCalendarPage() {
                 {evs.map((ev) => (
                   <Link
                     key={ev.id}
-                    href={`/arena`}
+                    href={`/arena/history/${ev.id}`}
                     className={`card p-4 flex items-center gap-4 border-l-4 ${STATUS_COLOR[ev.status]} hover:border-brand-500/40 transition-colors`}
                   >
                     <div className="flex-shrink-0">{STATUS_ICON[ev.status]}</div>

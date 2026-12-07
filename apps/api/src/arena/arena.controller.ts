@@ -1,5 +1,5 @@
 import {
-  Controller, Get, Post, Patch, Delete, Param, Body, Req, UseGuards, Query,
+  Controller, Get, Post, Patch, Delete, Param, Body, Req, UseGuards, Query, BadRequestException,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
@@ -36,6 +36,9 @@ export class ArenaController {
 
   @Get('events/:id/activity-log')
   getActivityLog(@Param('id') id: string) { return this.arena.getActivityLog(id); }
+
+  @Get('events/:id/history')
+  getDrawHistory(@Param('id') id: string) { return this.arena.getDrawHistory(id); }
 
   @Get('results/:raffleId')
   getPublicResult(@Param('raffleId') raffleId: string) {
@@ -189,13 +192,31 @@ export class ArenaAdminController {
   }
 
   @Post('events/:id/live-draw/pick/:prizeIndex')
-  pickPrize(@Req() req: Request, @Param('id') id: string, @Param('prizeIndex') prizeIndex: string) {
-    return this.arena.pickPrize(id, parseInt(prizeIndex, 10), auditCtx(req));
+  pickPrize(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Param('prizeIndex') prizeIndex: string,
+    @Body() body: { idempotencyKey?: string },
+  ) {
+    const idempotencyKey = body?.idempotencyKey ?? `${id}-${prizeIndex}-${Date.now()}`;
+    // Validate idempotency key format
+    if (idempotencyKey.length > 128) {
+      throw new BadRequestException('Idempotency key too long (max 128 chars)');
+    }
+    if (!/^[a-zA-Z0-9\-_:.]+$/.test(idempotencyKey)) {
+      throw new BadRequestException('Idempotency key contains invalid characters');
+    }
+    return this.arena.pickPrize(id, parseInt(prizeIndex, 10), auditCtx(req), idempotencyKey);
   }
 
   @Post('events/:id/live-draw/reveal/:prizeIndex')
   revealPrize(@Req() req: Request, @Param('id') id: string, @Param('prizeIndex') prizeIndex: string) {
     return this.arena.revealPrize(id, parseInt(prizeIndex, 10), auditCtx(req));
+  }
+
+  @Get('events/:id/history')
+  getDrawHistory(@Param('id') id: string) {
+    return this.arena.getDrawHistory(id);
   }
 
   @Post('events/:id/live-draw/reset')

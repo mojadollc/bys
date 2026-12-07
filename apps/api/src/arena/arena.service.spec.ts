@@ -37,6 +37,7 @@ describe('ArenaService', () => {
       raffle:          { findUnique: jest.fn(), update: jest.fn() },
       ticket:          { findMany: jest.fn() },
       draw:            { create: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
+      liveDrawPick:    { findMany: jest.fn().mockResolvedValue([]), findUnique: jest.fn(), create: jest.fn(), update: jest.fn(), deleteMany: jest.fn() },
       winnerClaim:     { findUnique: jest.fn(), findFirst: jest.fn(), create: jest.fn(), update: jest.fn(), findMany: jest.fn() },
       $transaction:    jest.fn(),
     };
@@ -222,6 +223,7 @@ describe('ArenaService', () => {
     it('blocks execution when no paid tickets exist', async () => {
       p.drawEvent.findUnique.mockResolvedValue(baseEvent);
       p.raffle.findUnique.mockResolvedValue({ id: 'r1', status: 'ACTIVE' });
+      p.draw.findUnique.mockResolvedValue(null);
       p.ticket.findMany.mockResolvedValue([]);
       await expect(service.executeDraw('ev1', CTX)).rejects.toThrow(BadRequestException);
     });
@@ -238,6 +240,7 @@ describe('ArenaService', () => {
       ];
       p.drawEvent.findUnique.mockResolvedValue(baseEvent);
       p.raffle.findUnique.mockResolvedValue({ id: 'r1', status: 'ACTIVE', title: 'BYS Raffle' });
+      p.draw.findUnique.mockResolvedValue(null); // no existing draw — proceed with creation
       p.ticket.findMany.mockResolvedValue(tickets);
       p.$transaction.mockImplementation(async (fn: (tx: AnyMock) => Promise<unknown>) => {
         p.draw.create.mockResolvedValue({ id: 'd1', raffleId: 'r1', winnerId: 'u1', winningTicketId: 't1' });

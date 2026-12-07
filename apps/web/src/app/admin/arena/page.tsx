@@ -259,8 +259,10 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
     ? Math.max(0, scrambleDurationSec - (now - new Date(scrambleStartedAt).getTime()) / 1000) : 0;
 
   const pendingRevealPick = picks.find((p) => !p.isRevealed);
+
+  // activePickIdx: index of the next prize that has no pick yet (all previous revealed)
+  // Computed independently of pendingRevealPick so it stays valid for the spin button
   const activePickIdx = (() => {
-    if (pendingRevealPick) return -1;
     for (let i = 0; i < prizes.length; i++) {
       const pick = picks.find((p) => p.prizeIndex === i);
       if (!pick) {
@@ -270,6 +272,7 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
     }
     return -1;
   })();
+
   const activePrizeIdx = pendingRevealPick ? pendingRevealPick.prizeIndex : activePickIdx;
   const lastRevealedAt = picks.filter((p) => p.isRevealed).reduce((max, p) => {
     const t = p.revealedAt; return t ? Math.max(max, new Date(t).getTime()) : max;
@@ -283,8 +286,11 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
         return prevPick?.revealedAt ? new Date(prevPick.revealedAt).getTime() : 0;
       })()
     : 0;
+  // scrambleWasStarted: scramble belongs to the current active prize —
+  // must be newer than the last reveal AND newer than when the previous prize was revealed
   const scrambleWasStarted = !!scrambleStartedAt && activePickIdx >= 0
-    && !picks.find((p) => p.prizeIndex === activePickIdx)
+    && !pendingRevealPick  // no pick yet for this prize
+    && !picks.find((p) => p.prizeIndex === activePickIdx)  // double-check no pick exists
     && new Date(scrambleStartedAt).getTime() > lastRevealedAt
     && new Date(scrambleStartedAt).getTime() > prevPrizeRevealedAt;
 
@@ -384,8 +390,8 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
             </span>
           </div>
           <div className="p-4 space-y-3">
-            {/* ── SPIN WHEEL button for current prize ── */}
-            {!pendingRevealPick && activePickIdx >= 0 && (
+            {/* ── SPIN WHEEL button — only when no pending pick and scramble not yet started for this prize ── */}
+            {!pendingRevealPick && activePickIdx >= 0 && !scrambleActive && (
               <>
                 <div className="space-y-3">
                   <div>

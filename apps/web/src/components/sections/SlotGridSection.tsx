@@ -1,11 +1,15 @@
 'use client';
 
-import { RefreshCw, AlertCircle, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { RefreshCw, AlertCircle, CheckCircle2, AlertTriangle, ShoppingCart, Clock } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useSlotGrid } from '@/hooks/useSlotGrid';
 import { SlotGrid } from './SlotGrid';
 import { ReservationPanel } from './ReservationPanel';
+import { CheckoutConfirmModal } from '@/components/checkout/CheckoutConfirmModal';
+import { useState } from 'react';
+import { authApi } from '@/lib/auth/api';
 import type { RaffleMechanic } from '@bys/types';
+import { cn } from '@/lib/utils';
 
 const STANDARD_MECHANICS: RaffleMechanic[] = [
   { step: '1', title: 'Pick your slot(s)', description: 'Choose one or more available slot numbers from the grid. Each slot is unique — no two buyers share the same number.' },
@@ -22,13 +26,17 @@ const POLICY_MECHANICS: RaffleMechanic[] = [
 
 interface SlotGridSectionProps {
   raffleId: string;
+  raffleTitle?: string;
   ticketPrice: number;
   mechanics?: RaffleMechanic[];
 }
 
-export function SlotGridSection({ raffleId, ticketPrice, mechanics }: SlotGridSectionProps) {
-  const { user } = useAuth();
+export function SlotGridSection({ raffleId, raffleTitle, ticketPrice, mechanics }: SlotGridSectionProps) {
+  const { user, guestLogin } = useAuth();
   const isAuthenticated = !!user;
+  const [showMobileCheckout, setShowMobileCheckout] = useState(false);
+  const [mobilePaying, setMobilePaying]             = useState(false);
+  const [mobileError, setMobileError]               = useState('');
 
   const {
     cells, loading, error,
@@ -37,6 +45,56 @@ export function SlotGridSection({ raffleId, ticketPrice, mechanics }: SlotGridSe
     calcDiscount,
     toggleSlot, removeFromCart, clearCart, confirmAll, refresh,
   } = useSlotGrid(raffleId, isAuthenticated);
+
+  const activeReservations = myReservations.filter((r) => r.state === 'RESERVED');
+  const isExpiring = secondsLeft > 0 && secondsLeft <= 60;
+
+  // Pending (not yet paid) slots
+  const reservedSlotSet = new Set(myReservations.map((r) => r.slotNumber));
+  const pendingInCart = isAuthenticated ? cart.filter((s) => reservedSlotSet.has(s)) : cart;
+
+  const pendingSubtotal = ticketPrice * 100 * pendingInCart.length;
+  const { discountCents } = calcDiscount(pendingInCart.length, pendingSubtotal);
+  const discountedSub = pendingSubtotal - discountCents;
+  const pendingFee = pendingInCart.length > 0
+    ? Math.round(discountedSub * (feePercent / 100)) + feeFixedCents
+    : 0;
+  const pendingTotal = discountedSub + pendingFee;
+
+  function fmt(cents: number) {
+    return `₱${(cents / 100).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
+  }
+  function formatSeconds(s: number) {
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  }
+
+  async function handleMobilePay(name?: string, email?: string, phone?: string) {
+    if (!pendingInCart.length) return;
+    setMobileError('');
+    setMobilePaying(true);
+    setShowMobileCheckout(false);
+    try {
+      if (!isAuthenticated && name && email) {
+        await guestLogin(name.trim(), email.trim(), phone?.trim());
+        const { failed } = await authApi.reserveMany(raffleId, pendingInCart);
+        const failedSet = new Set(failed);
+        const availableSlots = pendingInCart.filter((s) => !failedSet.has(s));
+        const idempotencyKey = `${raffleId}-${availableSlots.slice().sort((a, b) => a - b).join('-')}`;
+        const result = await authApi.createOrder(raffleId, availableSlots, idempotencyKey);
+        if (result.paymentUrl) { window.location.href = result.paymentUrl; return; }
+        await confirmAll();
+        return;
+      }
+      const idempotencyKey = `${raffleId}-${pendingInCart.slice().sort((a, b) => a - b).join('-')}`;
+      const result = await authApi.createOrder(raffleId, pendingInCart, idempotencyKey);
+      if (result.paymentUrl) { window.location.href = result.paymentUrl; return; }
+      await confirmAll();
+    } catch (e: unknown) {
+      setMobileError(e instanceof Error ? e.message : 'Payment failed');
+    } finally {
+      setMobilePaying(false);
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -62,8 +120,16 @@ export function SlotGridSection({ raffleId, ticketPrice, mechanics }: SlotGridSe
         </div>
       )}
 
+      {/* ── Mobile error ── */}
+      {mobileError && (
+        <div className="flex items-center gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm lg:hidden">
+          <AlertCircle className="w-4 h-4 flex-shrink-0" /> {mobileError}
+        </div>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 slot-grid-area">
+        {/* Add bottom padding on mobile so sticky bar doesn't cover last slots */}
+        <div className="lg:col-span-2 slot-grid-area pb-28 lg:pb-0">
           <SlotGrid
             cells={cells}
             loading={loading}
@@ -78,6 +144,7 @@ export function SlotGridSection({ raffleId, ticketPrice, mechanics }: SlotGridSe
         <div className="space-y-4 lg:sticky lg:top-[calc(var(--nav-height)+1rem)] lg:self-start lg:max-h-[calc(100vh-var(--nav-height)-2rem)] lg:overflow-y-auto">
           <ReservationPanel
             raffleId={raffleId}
+            raffleTitle={raffleTitle}
             cart={cart}
             reservations={myReservations}
             secondsLeft={secondsLeft}
@@ -144,6 +211,84 @@ export function SlotGridSection({ raffleId, ticketPrice, mechanics }: SlotGridSe
           })()}
         </div>
       </div>
+
+      {/* ── Mobile sticky bottom bar (hidden on lg+) ── */}
+      {cart.length > 0 && (
+        <div className="fixed bottom-0 left-0 right-0 z-[100] lg:hidden" style={{ background: 'rgba(15,15,26,0.97)', borderTop: '1px solid rgba(255,255,255,0.1)', backdropFilter: 'blur(12px)' }}>
+          {/* Timer bar — only when slots are reserved */}
+          {activeReservations.length > 0 && (
+            <div
+              className={cn(
+                'flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold',
+                isExpiring
+                  ? 'bg-red-500/20 text-red-400'
+                  : 'bg-white/5 text-white/50',
+              )}
+            >
+              <Clock className="w-3 h-3" />
+              {isExpiring ? '⚠️ Expiring soon — ' : 'Slots held for '}
+              <span className={cn(
+                'font-black tabular-nums',
+                isExpiring ? 'text-red-400' : secondsLeft > 60 ? 'text-emerald-400' : 'text-amber-400',
+              )}>
+                {formatSeconds(secondsLeft)}
+              </span>
+              {isExpiring && <span className="text-red-400"> — checkout now!</span>}
+            </div>
+          )}
+
+          {/* Cart summary + checkout button */}
+          <div className="flex items-center gap-3 px-4 py-3 safe-area-bottom">
+            {/* Cart badge */}
+            <button
+              onClick={() => setShowMobileCheckout(true)}
+              className="relative flex-shrink-0"
+              aria-label="View cart"
+            >
+              <div className="w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'rgba(249,115,22,0.15)', border: '1px solid rgba(249,115,22,0.3)' }}>
+                <ShoppingCart className="w-5 h-5" style={{ color: '#f97316' }} />
+              </div>
+              <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full text-[10px] font-black text-white flex items-center justify-center" style={{ background: '#f97316' }}>
+                {cart.length}
+              </span>
+            </button>
+
+            {/* Price summary */}
+            <div className="flex-1 min-w-0">
+              <p className="text-white/50 text-xs">{pendingInCart.length} slot{pendingInCart.length !== 1 ? 's' : ''} selected</p>
+              <p className="text-white font-black text-base leading-tight">{fmt(pendingTotal)}</p>
+            </div>
+
+            {/* Checkout button */}
+            <button
+              onClick={() => setShowMobileCheckout(true)}
+              disabled={mobilePaying || !pendingInCart.length}
+              className="flex items-center gap-2 px-5 py-3 rounded-2xl font-black text-sm text-white disabled:opacity-50 active:scale-[0.97] transition-all touch-manipulation"
+              style={{ background: 'linear-gradient(135deg,#f97316,#ea580c)' }}
+            >
+              {mobilePaying
+                ? <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                : <>→ Checkout</>}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile checkout modal */}
+      {showMobileCheckout && (
+        <CheckoutConfirmModal
+          slots={pendingInCart}
+          totalCents={pendingTotal}
+          defaultName={user?.name ?? ''}
+          defaultEmail={user?.email ?? ''}
+          defaultPhone={user?.phone ?? ''}
+          raffleTitle={raffleTitle}
+          isGuest={!isAuthenticated || !!user?.isGuest}
+          onConfirm={handleMobilePay}
+          onClose={() => setShowMobileCheckout(false)}
+          loading={mobilePaying}
+        />
+      )}
     </div>
   );
 }

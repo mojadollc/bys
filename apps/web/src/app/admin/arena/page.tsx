@@ -221,6 +221,11 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
   const scrambleActive = scrambleStartedAt && scrambleDurationSec
     ? (now - new Date(scrambleStartedAt).getTime()) / 1000 < scrambleDurationSec : false;
 
+  const latestRevealedAt = picks
+    .filter((pick) => pick.isRevealed && pick.revealedAt)
+    .map((pick) => new Date(pick.revealedAt!).getTime())
+    .reduce((latest, timestamp) => Math.max(latest, timestamp), 0);
+  const sessionPending = Boolean(scrambleStartedAt && (!latestRevealedAt || new Date(scrambleStartedAt).getTime() > latestRevealedAt));
   const pendingRevealPick = picks.find((p) => !p.isRevealed);
   const activePickIdx = (() => {
     for (let i = 0; i < prizes.length; i++) {
@@ -242,7 +247,7 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
   }
 
   function handleReset() {
-    if (!confirm('Reset the draw? This clears all picks and scramble data. Only allowed before any winner is revealed.')) return;
+    if (!confirm('Reset the draw before a session starts? Once a shuffle session starts or a ticket is locked, the audit record cannot be cleared.')) return;
     act('reset', () => adminApi.resetDraw(event.id));
   }
 
@@ -265,6 +270,7 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
               scrambleStartedAt={scrambleStartedAt}
               scrambleDurationSec={scrambleDurationSec ?? undefined}
               scrambleActive={!!scrambleActive}
+              sessionPending={sessionPending}
               isActive={isActive}
               onRefresh={onRefresh}
             />
@@ -292,8 +298,8 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
         <div className="p-3">
           <button
             onClick={handleReset}
-            disabled={!!busy || picks.some((p) => p.isRevealed)}
-            title={picks.some((p) => p.isRevealed) ? 'Cannot reset after reveal' : 'Reset draw (clears picks, before any reveal)'}
+            disabled={!!busy || Boolean(scrambleStartedAt) || picks.length > 0}
+            title={scrambleStartedAt || picks.length > 0 ? 'A started session or committed pick makes the draw immutable' : 'Reset is only available before the first session starts'}
             className="w-full flex items-center justify-center gap-1.5 text-xs font-semibold text-red-400 bg-red-500/10 border border-red-500/20 py-2.5 rounded-xl hover:bg-red-500/15 transition-colors disabled:opacity-30 touch-manipulation">
             {busy === 'reset' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
             Reset Draw

@@ -358,7 +358,7 @@ model LiveDrawPick {
   // Audit fields
   idempotencyKey    String?   @unique  // prevents duplicate pick requests
   shuffledTicketIds String[]  @default([])  // Fisher-Yates shuffled ticket IDs at pick time
-  shuffleHash       String?   // SHA-256 of shuffledTicketIds for independent verification
+  shuffleHash       String?   // SHA-256 commitment to the event, prize index, and ordered ticket-number sequence
   eligibleCount     Int?      // number of eligible tickets at pick time
   drawEvent         DrawEvent @relation(fields: [drawEventId], references: [id])
 

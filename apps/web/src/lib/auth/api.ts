@@ -400,6 +400,12 @@ export interface LiveDrawState {
   raffleTitle: string;
   prizes: Array<{ label: string }>;
   raffle?: { soldTickets: number; maxTickets?: number };
+  snapshot?: {
+    ticketCount: number;
+    participantCount: number;
+    ticketPoolHash: string;
+    createdAt: string;
+  } | null;
   ticketNumbers?: number[]; // Actual PAID ticket numbers for roulette wheel
   scrambleStartedAt: string | null;
   scrambleDurationSec: number | null;
@@ -409,8 +415,13 @@ export interface LiveDrawState {
     prizeLabel: string;
     isRevealed: boolean;
     ticketNumber: number | null;
-    winnerName: string | null;    // still null until admin reveals
+    winnerName: string | null;
     revealedAt: string | null;
+    pickedAt?: string;
+    eligibleCount?: number;
+    shuffleHash?: string;
+    shuffleHashFormat?: 'unavailable' | 'legacy-ticket-id-sequence' | 'ordered-ticket-number-sequence-v1';
+    shuffledTicketNumbers?: number[];
     wheelPhase: 'spinning' | 'stopped' | 'revealed';
   }>;
 }

@@ -128,10 +128,10 @@ function buildWheelNums(maxTicket: number): number[] {
   return nums;
 }
 
-// Reservoir-sample SEGMENTS numbers from the real paid ticket pool.
-// Falls back to buildWheelNums when the pool is too small.
+// Sample only eligible tickets; repeat valid entries when the pool is smaller than the wheel.
 function sampleFromPool(pool: number[] | undefined, maxTicket: number): number[] {
-  if (!pool || pool.length < SEGMENTS) return buildWheelNums(maxTicket);
+  if (!pool?.length) return buildWheelNums(maxTicket);
+  if (pool.length < SEGMENTS) return Array.from({ length: SEGMENTS }, (_, index) => pool[index % pool.length]!);
   const sample = pool.slice(0, SEGMENTS);
   for (let i = SEGMENTS; i < pool.length; i++) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -147,6 +147,8 @@ function RouletteWheel({
   slowdown,
   onTick,
   landingTarget,
+  drawingSequence,
+  sessionKey,
   highlightWhenStopped,
   hideNumbers,
   idle,
@@ -155,6 +157,8 @@ function RouletteWheel({
 }: {
   totalTickets: number;
   ticketNumbers?: number[];
+  drawingSequence?: number[];
+  sessionKey?: string | null;
   running: boolean;
   slowdown: number;
   onTick?: (isSlow: boolean) => void;
@@ -182,6 +186,7 @@ function RouletteWheel({
   const audioRef        = useRef<WheelAudio | null>(null);
   const snapStartVelRef = useRef(0);
   const wasRunningRef   = useRef(false);
+  const startedSessionRef = useRef<string | null>(null);
   const stoppedRef      = useRef(false);
   const snappingRef     = useRef(false);
   const snapTargetRef   = useRef<number | null>(null);
@@ -195,6 +200,8 @@ function RouletteWheel({
   const onSnapDone_Ref    = useRef(onSnapDone);
   const totalTicketsRef   = useRef(totalTickets);
   const ticketNumbersRef  = useRef(ticketNumbers);
+  const drawingSequenceRef = useRef(drawingSequence);
+  useEffect(() => { drawingSequenceRef.current = drawingSequence; }, [drawingSequence]);
   useEffect(() => { slowdownRef.current      = slowdown;       }, [slowdown]);
   useEffect(() => { wheelSpeedRef.current    = wheelSpeed;     }, [wheelSpeed]);
   useEffect(() => { onTick_Ref.current       = onTick;         }, [onTick]);
@@ -241,6 +248,9 @@ function RouletteWheel({
   // ── running transition: only react to true→false / false→true edges ──────
   useEffect(() => {
     if (running && !wasRunningRef.current) {
+      const sessionIdentity = sessionKey ?? 'legacy-session';
+      if (startedSessionRef.current === sessionIdentity) return;
+      startedSessionRef.current = sessionIdentity;
       wasRunningRef.current = true;
       cancelAnimationFrame(rafRef.current);
       audioRef.current?.dispose();
@@ -304,16 +314,23 @@ function RouletteWheel({
     if (!landingTarget || running || wasRunningRef.current || lockedRef.current || stoppedRef.current) return;
     
     lockedRef.current = true;
-    const winIdx = Math.floor(Math.random() * SEGMENTS);
-    const newNums = sampleFromPool(ticketNumbersRef.current, totalTicketsRef.current);
-    newNums[winIdx] = landingTarget;
+    const committedSequence = drawingSequenceRef.current ?? [];
+    const newNums = committedSequence.length
+      ? committedSequence.slice(0, SEGMENTS)
+      : sampleFromPool(ticketNumbersRef.current, totalTicketsRef.current);
+    while (newNums.length < SEGMENTS && committedSequence.length > 0) {
+      newNums.push(committedSequence[newNums.length % committedSequence.length]!);
+    }
+    if (!newNums.includes(landingTarget)) newNums[0] = landingTarget;
+    const winIdx = Math.max(0, newNums.indexOf(landingTarget));
     setNums(newNums);
     winIdxRef.current = winIdx;
     const segAngle = TWO_PI / SEGMENTS;
     const segCenterAngle = winIdx * segAngle + segAngle / 2 - Math.PI / 2;
-    const pointerAngle = (TWO_PI * 3) / 4;
-    let delta = ((pointerAngle - segCenterAngle) - angleRef.current % TWO_PI + TWO_PI * 4) % TWO_PI;
-    if (delta < TWO_PI) delta += TWO_PI;
+    const pointerAngle = -Math.PI / 2;
+    const deltaToWinningSlice = ((pointerAngle - segCenterAngle - angleRef.current) % TWO_PI + TWO_PI) % TWO_PI;
+    const minimumTravel = 6 * TWO_PI;
+    const delta = deltaToWinningSlice + Math.max(0, Math.ceil((minimumTravel - deltaToWinningSlice) / TWO_PI)) * TWO_PI;
     snapTargetRef.current = angleRef.current + delta;
     snapStartVelRef.current = Math.max(velRef.current, 0.1);
     snappingRef.current = true;
@@ -368,7 +385,7 @@ function RouletteWheel({
   const idleLightTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    if (!idle) return;
+    if (!idle || running) return;
     // Slow constant spin
     let last = performance.now();
     function frame(now: number) {
@@ -404,7 +421,7 @@ function RouletteWheel({
       cancelAnimationFrame(idleRafRef.current);
       if (idleLightTimer.current) clearInterval(idleLightTimer.current);
     };
-  }, [idle]);
+  }, [idle, running]);
 
   const SIZE = 540; const CANVAS = SIZE + 80; const OFFSET = 40;
   const CCX = SIZE / 2 + OFFSET; const CCY = SIZE / 2 + OFFSET;
@@ -1043,6 +1060,7 @@ function WaitingNextPrizeCard({ nextPrizeLabel, nextPrizeNumber }: { nextPrizeLa
 export default function LiveDrawPage() {
   const { eventId } = useParams<{ eventId: string }>();
   const [state, setState] = useState<LiveDrawState | null>(null);
+  const [auditVerification, setAuditVerification] = useState<Record<number, 'verified' | 'mismatch' | 'unavailable'>>({});
   const [logOpen, setLogOpen] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
   const [wheelSpeed, setWheelSpeed] = useState(4);
@@ -1087,10 +1105,41 @@ export default function LiveDrawPage() {
   const confettiTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const celebrationFiredRef = useRef<Set<number>>(new Set());
 
+  const pollInFlightRef = useRef(false);
   const poll = useCallback(async () => {
-    try { const s = await authApi.getLiveDrawState(eventId); setState(s); }
-    catch { /* silent */ }
+    if (pollInFlightRef.current) return;
+    pollInFlightRef.current = true;
+    try {
+      const latestState = await authApi.getLiveDrawState(eventId);
+      setState(latestState);
+    } catch {
+      // A temporary connection failure leaves the last confirmed draw state visible.
+    } finally {
+      pollInFlightRef.current = false;
+    }
   }, [eventId]);
+
+  const verifyShuffleCommitment = useCallback(async (pick: LiveDrawState['picks'][number]) => {
+    if (!state?.drawEventId || !pick.shuffleHash || !pick.shuffledTicketNumbers || !globalThis.crypto?.subtle) {
+      setAuditVerification((previous) => ({ ...previous, [pick.prizeIndex]: 'unavailable' }));
+      return;
+    }
+    try {
+      const canonicalPayload = JSON.stringify({
+        drawEventId: state.drawEventId,
+        prizeIndex: pick.prizeIndex,
+        shuffledTicketNumbers: pick.shuffledTicketNumbers,
+      });
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonicalPayload));
+      const actualHash = Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, '0')).join('');
+      setAuditVerification((previous) => ({
+        ...previous,
+        [pick.prizeIndex]: actualHash === pick.shuffleHash ? 'verified' : 'mismatch',
+      }));
+    } catch {
+      setAuditVerification((previous) => ({ ...previous, [pick.prizeIndex]: 'unavailable' }));
+    }
+  }, [state?.drawEventId]);
 
   useEffect(() => { poll(); const id = setInterval(poll, 2000); return () => clearInterval(id); }, [poll]);
 
@@ -1437,6 +1486,8 @@ export default function LiveDrawPage() {
               <RouletteWheel
                 totalTickets={totalTickets}
                 ticketNumbers={state.ticketNumbers}
+                drawingSequence={activePick?.shuffledTicketNumbers}
+                sessionKey={state.scrambleStartedAt}
                 running={scrambleActive}
                 slowdown={scrambleActive ? scrambleSlowdown : 0}
                 onTick={handleTick}
@@ -1493,6 +1544,60 @@ export default function LiveDrawPage() {
             </div>
           )}
         </div>
+        {state.picks.length > 0 && (
+          <section aria-labelledby="draw-audit-title" className="mx-auto mb-6 w-full max-w-3xl rounded-2xl border border-dark-700 bg-dark-900 p-4 sm:p-5">
+            <h2 id="draw-audit-title" className="text-white text-lg font-black">Public draw audit</h2>
+            <p className="mt-1 text-sm text-dark-300">Each ticket is selected and locked on the server before the wheel lands. The same persisted shuffle sequence drives the wheel and the public result.</p>
+            {state.snapshot && (
+              <div className="mt-3 rounded-xl border border-dark-700 bg-dark-800/60 p-3 text-xs text-dark-300">
+                <p className="font-semibold text-dark-100">Frozen entry snapshot · {state.snapshot.ticketCount.toLocaleString()} tickets · {state.snapshot.participantCount.toLocaleString()} participants</p>
+                <p className="mt-1">Recorded {new Date(state.snapshot.createdAt).toLocaleString()}</p>
+                <p className="mt-1 break-all font-mono">Pool SHA-256: {state.snapshot.ticketPoolHash}</p>
+              </div>
+            )}
+            <div className="mt-4 flex flex-col gap-3">
+              {state.picks.map((pick) => {
+                const resultVisible = pick.isRevealed || (activePick?.prizeIndex === pick.prizeIndex && isMysteryPhase);
+                return (
+                  <details key={pick.prizeIndex} className="rounded-xl border border-dark-700 bg-dark-800/60 p-3">
+                    <summary className="cursor-pointer text-sm font-semibold text-white">
+                      {pick.prizeLabel} · {resultVisible ? `Ticket #${pick.ticketNumber ?? '—'}` : 'Winner locked'} · {pick.eligibleCount?.toLocaleString() ?? '—'} eligible
+                    </summary>
+                    <dl className="mt-3 flex flex-col gap-2 text-xs text-dark-300">
+                      <div>
+                        <dt className="font-semibold text-dark-200">Locked at</dt>
+                        <dd>{pick.pickedAt ? new Date(pick.pickedAt).toLocaleString() : '—'}</dd>
+                      </div>
+                      <div>
+                        <dt className="font-semibold text-dark-200">SHA-256 commitment</dt>
+                        <dd className="break-all font-mono">{pick.shuffleHash ?? 'Unavailable'}</dd>
+                      </div>
+                      <div>
+                        <dt className="font-semibold text-dark-200">Persisted shuffle sequence</dt>
+                        <dd className="mt-1 max-h-40 overflow-auto break-all rounded-lg bg-dark-950 p-2 font-mono text-[11px]" tabIndex={0}>
+                          {resultVisible ? pick.shuffledTicketNumbers?.join(', ') ?? 'Sequence unavailable' : 'Sequence shown after the wheel lands'}
+                        </dd>
+                        {resultVisible && pick.shuffleHashFormat === 'legacy-ticket-id-sequence' && (
+                          <p className="mt-2 text-xs text-dark-400">This older draw committed to internal ticket IDs, so its hash cannot be checked against the public ticket-number sequence.</p>
+                        )}
+                        {resultVisible && pick.shuffleHashFormat === 'ordered-ticket-number-sequence-v1' && pick.shuffledTicketNumbers?.length && pick.shuffleHash && (
+                          <div className="mt-2 flex flex-wrap items-center gap-2">
+                            <button type="button" onClick={() => void verifyShuffleCommitment(pick)} className="rounded-lg border border-dark-600 px-3 py-1.5 font-semibold text-dark-100 hover:bg-dark-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400">
+                              Verify commitment
+                            </button>
+                            <span aria-live="polite" className="text-xs">
+                              {auditVerification[pick.prizeIndex] === 'verified' ? 'Hash matches this sequence' : auditVerification[pick.prizeIndex] === 'mismatch' ? 'Hash does not match' : auditVerification[pick.prizeIndex] === 'unavailable' ? 'Browser verification unavailable' : ''}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </dl>
+                  </details>
+                );
+              })}
+            </div>
+          </section>
+        )}
       </div>
 
       {/* ── DESKTOP: Activity Log sidebar ── */}

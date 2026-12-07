@@ -332,7 +332,7 @@ describe('STEP 4 — Draw Setup (Snapshot + Witness + Legal Auth)', () => {
       { id: 'ticket-002', userId: 'user-b' },
       { id: TICKET_ID,    userId: USER_ID },
     ];
-    p.drawEvent.findUnique.mockResolvedValue({ id: EVENT_ID, raffleId: RAFFLE_ID });
+    p.drawEvent.findUnique.mockResolvedValue({ id: EVENT_ID, raffleId: RAFFLE_ID, status: 'SCHEDULED' });
     p.ticket.findMany.mockResolvedValue(tickets);
     p.drawSnapshot.create.mockImplementation((args: { data: Record<string, unknown> }) =>
       Promise.resolve({ id: SNAP_ID, ...args.data })
@@ -403,7 +403,7 @@ describe('STEP 5 — Execute Draw', () => {
     id: EVENT_ID, raffleId: RAFFLE_ID, status: 'SCHEDULED',
     mechanic:      { legalAuthRef: 'PCSO-2025-001', mechanicDesc: 'Random draw' },
     witnesses:     [{ id: WITNESS_ID, status: 'APPROVED' }],
-    snapshots:     [{ id: SNAP_ID, createdAt: new Date() }],
+    snapshots:     [{ id: SNAP_ID, createdAt: new Date(), ticketIds: [TICKET_ID, 'ticket-099'] }],
     liveDrawPicks: [],
   };
 

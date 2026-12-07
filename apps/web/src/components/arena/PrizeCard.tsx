@@ -24,6 +24,7 @@ interface PrizeCardProps {
   scrambleStartedAt?: string | null;
   scrambleDurationSec?: number | null;
   scrambleActive: boolean;
+  sessionPending: boolean;
   isActive: boolean;
   onRefresh: () => void;
 }
@@ -38,6 +39,7 @@ export function PrizeCard({
   scrambleStartedAt,
   scrambleDurationSec,
   scrambleActive,
+  sessionPending,
   isActive,
   onRefresh,
 }: PrizeCardProps) {
@@ -83,29 +85,47 @@ export function PrizeCard({
   }
 
   const handlePick = useCallback(async () => {
-    const idempotencyKey = `${eventId}-${prizeIndex}-${scrambleStartedAt ?? Date.now()}`;
+    const idempotencyKey = `${eventId}-${prizeIndex}-${scrambleStartedAt ?? 'no-session'}`;
     setBusy('pick'); setErr('');
-    try { await adminApi.pickPrize(eventId, prizeIndex, idempotencyKey); onRefresh(); }
-    catch (e: unknown) { setErr(e instanceof Error ? e.message : 'Error'); }
-    finally { setBusy(''); }
+    try {
+      await adminApi.pickPrize(eventId, prizeIndex, idempotencyKey);
+      onRefresh();
+      return true;
+    } catch (e: unknown) {
+      setErr(e instanceof Error ? e.message : 'Error');
+      return false;
+    } finally {
+      setBusy('');
+    }
   }, [eventId, prizeIndex, scrambleStartedAt, onRefresh]);
 
-  // Keep a stable ref to handlePick so the auto-pick timer never captures a stale closure
+  // Keep a stable ref to handlePick so the auto-pick timer never captures a stale closure.
   const handlePickRef = useRef(handlePick);
   useEffect(() => { handlePickRef.current = handlePick; }, [handlePick]);
 
   const autoPickFiredRef = useRef<string>('');
   useEffect(() => {
-    if (!scrambleActive || !isActive || !scrambleStartedAt) return;
+    if (!sessionPending || !isActive || !scrambleStartedAt) return;
     const key = `${eventId}-${prizeIndex}-${scrambleStartedAt}`;
     if (autoPickFiredRef.current === key) return;
-    autoPickFiredRef.current = key;
-    const msRemaining = Math.max(0, scrambleRemaining * 1000);
-    const timeout = setTimeout(() => { handlePickRef.current(); }, msRemaining);
-    return () => clearTimeout(timeout);
-  // scrambleRemaining intentionally excluded — schedule once per scramble key
+    let attempts = 0;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    const firePick = async () => {
+      const succeeded = await handlePickRef.current();
+      if (succeeded) {
+        autoPickFiredRef.current = key;
+      } else if (++attempts < 3) {
+        retryTimer = setTimeout(firePick, 3000);
+      }
+    };
+    const timeout = setTimeout(firePick, Math.max(0, scrambleRemaining * 1000));
+    return () => {
+      clearTimeout(timeout);
+      if (retryTimer) clearTimeout(retryTimer);
+    };
+  // scrambleRemaining intentionally excluded — schedule once per scramble key.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scrambleActive, isActive, scrambleStartedAt, eventId, prizeIndex]);
+  }, [sessionPending, isActive, scrambleStartedAt, eventId, prizeIndex]);
 
   async function handleReveal() {
     playTicketReveal();
@@ -114,7 +134,8 @@ export function PrizeCard({
   }
 
   const isPicked = !isRevealed && ticketNumber !== null && ticketNumber !== undefined;
-  const canSpin = isActive && !isPicked && !isRevealed && !scrambleActive;
+  const canSpin = isActive && !isPicked && !isRevealed && !scrambleActive && !sessionPending;
+  const canRetryPick = isActive && !isPicked && !isRevealed && !scrambleActive && sessionPending;
   const canReveal = isPicked && !isRevealed;
 
   return (
@@ -215,6 +236,22 @@ export function PrizeCard({
           </div>
         )}
 
+        {scrambleActive && isActive && (
+          <p className="rounded-xl border border-indigo-500/20 bg-indigo-500/10 px-3 py-2 text-center text-xs text-indigo-200">
+            Session locked · winner selection starts when the countdown ends.
+          </p>
+        )}
+
+        {canRetryPick && (
+          <div className="space-y-2">
+            <p className="text-center text-xs text-amber-200">This session is already locked. Retrying cannot reshuffle the result.</p>
+            <button onClick={() => void handlePick()} disabled={!!busy} className={`w-full ${btnAmber} py-3`}>
+              {busy === 'pick' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
+              Retry locked winner selection
+            </button>
+          </div>
+        )}
+
         {canReveal && (
           <button onClick={handleReveal} disabled={!!busy}
             className={`w-full ${btnAmber} py-3`}>
@@ -223,7 +260,7 @@ export function PrizeCard({
           </button>
         )}
 
-        {err && <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-2">{err}</p>}
+        {err && <p role="alert" className="text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-2">{err}</p>}
       </div>
     </div>
   );

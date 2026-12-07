@@ -30,14 +30,14 @@ describe('ArenaService', () => {
     mockNotifications = { createForUser: jest.fn().mockResolvedValue({}) };
 
     p = {
-      drawEvent:       { findMany: jest.fn(), findUnique: jest.fn(), create: jest.fn(), update: jest.fn() },
+      drawEvent:       { findMany: jest.fn(), findUnique: jest.fn(), create: jest.fn(), update: jest.fn(), updateMany: jest.fn(), findUniqueOrThrow: jest.fn() },
       drawSnapshot:    { create: jest.fn(), findUnique: jest.fn() },
       witnessApproval: { create: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
       drawMechanic:    { findUnique: jest.fn(), create: jest.fn() },
       raffle:          { findUnique: jest.fn(), update: jest.fn() },
       ticket:          { findMany: jest.fn() },
       draw:            { create: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
-      liveDrawPick:    { findMany: jest.fn().mockResolvedValue([]), findUnique: jest.fn(), create: jest.fn(), update: jest.fn(), deleteMany: jest.fn() },
+      liveDrawPick:    { findMany: jest.fn().mockResolvedValue([]), findUnique: jest.fn(), create: jest.fn(), update: jest.fn(), updateMany: jest.fn(), deleteMany: jest.fn() },
       winnerClaim:     { findUnique: jest.fn(), findFirst: jest.fn(), create: jest.fn(), update: jest.fn(), findMany: jest.fn() },
       $transaction:    jest.fn(),
     };
@@ -91,7 +91,7 @@ describe('ArenaService', () => {
         { id: 'ticket-a', userId: 'u2' },
         { id: 'ticket-c', userId: 'u1' },
       ];
-      p.drawEvent.findUnique.mockResolvedValue({ id: 'ev1', raffleId: 'r1' });
+      p.drawEvent.findUnique.mockResolvedValue({ id: 'ev1', raffleId: 'r1', status: 'SCHEDULED' });
       p.ticket.findMany.mockResolvedValue(tickets);
       p.drawSnapshot.create.mockImplementation((args: AnyMock) =>
         Promise.resolve({ id: 'snap1', ...args.data }),
@@ -195,7 +195,7 @@ describe('ArenaService', () => {
       id: 'ev1', raffleId: 'r1', status: 'SCHEDULED',
       mechanic: { legalAuthRef: 'AUTH-001', mechanicDesc: 'Random draw' },
       witnesses: [{ id: 'w1', status: 'APPROVED' }],
-      snapshots: [{ id: 'snap1', createdAt: new Date() }],
+      snapshots: [{ id: 'snap1', createdAt: new Date(), ticketIds: ['t1', 't2'] }],
       liveDrawPicks: [],
     };
 
@@ -231,6 +231,14 @@ describe('ArenaService', () => {
     it('blocks if draw already executed (COMPLETED)', async () => {
       p.drawEvent.findUnique.mockResolvedValue({ ...baseEvent, status: 'COMPLETED' });
       await expect(service.executeDraw('ev1', CTX)).rejects.toThrow(BadRequestException);
+    });
+
+    it('does not let a live event finalize until every prize is revealed', async () => {
+      p.drawEvent.findUnique.mockResolvedValue({ ...baseEvent, status: 'LIVE', liveDrawPicks: [] });
+      p.raffle.findUnique.mockResolvedValue({ id: 'r1', status: 'ACTIVE', prizes: [{ label: 'First' }, { label: 'Grand' }] });
+
+      await expect(service.executeDraw('ev1', CTX)).rejects.toThrow(BadRequestException);
+      expect(p.ticket.findMany).not.toHaveBeenCalled();
     });
 
     it('executes draw when all gates pass, writes audit + notification', async () => {
@@ -390,6 +398,113 @@ describe('ArenaService', () => {
     it('throws NotFoundException if claim not found', async () => {
       p.winnerClaim.findUnique.mockResolvedValue(null);
       await expect(service.reviewClaim('bad', 'APPROVED', '', CTX)).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('live draw session locking', () => {
+    it('draws only from the frozen snapshot and commits the exact ordered ticket-number sequence', async () => {
+      const startedAt = new Date(Date.now() - 15_000);
+      const snapshotIds = ['ticket-a', 'ticket-b'];
+      const ticketNumbers = new Map([['ticket-a', 14], ['ticket-b', 29]]);
+      p.drawEvent.findUnique.mockResolvedValue({
+        id: 'event-1',
+        raffleId: 'raffle-1',
+        status: 'LIVE',
+        raffle: { id: 'raffle-1', prizes: [{ label: 'First prize' }] },
+        liveDrawPicks: [],
+        snapshots: [{ ticketIds: snapshotIds }],
+        scrambleStartedAt: startedAt,
+        scrambleDurationSec: 10,
+      });
+      p.ticket.findMany.mockResolvedValue([
+        { id: 'ticket-a', ticketNumber: 14, userId: 'user-a', user: { name: 'A' } },
+        { id: 'ticket-b', ticketNumber: 29, userId: 'user-b', user: { name: 'B' } },
+      ]);
+      p.liveDrawPick.create.mockImplementation(({ data }: AnyMock) => Promise.resolve({ id: 'pick-1', ...data }));
+
+      const result = await service.pickPrize('event-1', 0, CTX);
+      const createData = p.liveDrawPick.create.mock.calls[0][0].data as AnyMock;
+      const expectedNumbers = createData.shuffledTicketIds.map((id: string) => ticketNumbers.get(id));
+      const expectedHash = createHash('sha256')
+        .update(JSON.stringify({ drawEventId: 'event-1', prizeIndex: 0, shuffledTicketNumbers: expectedNumbers }))
+        .digest('hex');
+
+      expect(p.ticket.findMany).toHaveBeenCalledWith(expect.objectContaining({
+        where: expect.objectContaining({ id: { in: snapshotIds, notIn: [] } }),
+      }));
+      expect(createData.winningTicketId).toBe(createData.shuffledTicketIds[0]);
+      expect(createData.eligibleCount).toBe(2);
+      expect(createData.shuffleHash).toBe(expectedHash);
+      expect(result.shuffleHash).toBe(expectedHash);
+      expect(result.shuffledTicketNumbers).toEqual(expectedNumbers);
+    });
+
+    it('requires a fresh session for every subsequent prize', async () => {
+      const revealedAt = new Date(Date.now() - 60_000);
+      p.drawEvent.findUnique.mockResolvedValue({
+        id: 'event-1',
+        raffleId: 'raffle-1',
+        status: 'LIVE',
+        raffle: { id: 'raffle-1', prizes: [{ label: 'First' }, { label: 'Second' }] },
+        liveDrawPicks: [{ prizeIndex: 0, isRevealed: true, revealedAt, winningTicketId: 'ticket-a' }],
+        snapshots: [{ ticketIds: ['ticket-a', 'ticket-b'] }],
+        scrambleStartedAt: new Date(revealedAt.getTime() - 30_000),
+        scrambleDurationSec: 10,
+      });
+
+      await expect(service.pickPrize('event-1', 1, CTX)).rejects.toThrow(BadRequestException);
+      expect(p.ticket.findMany).not.toHaveBeenCalled();
+    });
+
+    it('refuses to reset after a shuffle session has started', async () => {
+      p.drawEvent.findUnique.mockResolvedValue({
+        id: 'event-1',
+        status: 'LIVE',
+        scrambleStartedAt: new Date(),
+        liveDrawPicks: [],
+      });
+
+      await expect(service.resetDraw('event-1', CTX)).rejects.toThrow(BadRequestException);
+      expect(p.$transaction).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('public live draw state', () => {
+    it('does not expose a changing ticket pool before a snapshot is locked', async () => {
+      p.drawEvent.findUnique.mockResolvedValue({
+        id: 'event-1', raffleId: 'raffle-1', raffle: { id: 'raffle-1', title: 'Raffle', prizes: [], soldTickets: 4, maxTickets: 20 },
+        snapshots: [], liveDrawPicks: [],
+      });
+
+      const state = await service.getLiveDrawState('event-1');
+
+      expect(state.snapshot).toBeNull();
+      expect(state.ticketNumbers).toEqual([]);
+      expect(p.ticket.findMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('revealPrize', () => {
+    it('requires a live event and writes an audit record for the locked result', async () => {
+      const pick = { id: 'pick-1', drawEventId: 'event-1', prizeIndex: 0, isRevealed: false, ticketNumber: 29 };
+      const updated = { ...pick, isRevealed: true, revealedAt: new Date() };
+      p.drawEvent.findUnique.mockResolvedValue({ status: 'LIVE' });
+      p.liveDrawPick.findUnique.mockResolvedValueOnce(pick).mockResolvedValueOnce(updated);
+      p.liveDrawPick.updateMany.mockResolvedValue({ count: 1 });
+
+      const result = await service.revealPrize('event-1', 0, CTX);
+
+      expect(result).toEqual(updated);
+      expect(p.liveDrawPick.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: { id: pick.id, isRevealed: false } }));
+      expect(mockAudit.log).toHaveBeenCalledWith(CTX, 'DRAW_EVENT_UPDATED', 'LiveDrawPick', pick.id,
+        { isRevealed: false }, expect.objectContaining({ isRevealed: true, prizeIndex: 0, ticketNumber: 29 }));
+    });
+
+    it('refuses to reveal results for an event that is not live', async () => {
+      p.drawEvent.findUnique.mockResolvedValue({ status: 'SCHEDULED' });
+
+      await expect(service.revealPrize('event-1', 0, CTX)).rejects.toThrow(BadRequestException);
+      expect(p.liveDrawPick.findUnique).not.toHaveBeenCalled();
     });
   });
 

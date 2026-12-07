@@ -216,12 +216,27 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
   const [busy, setBusy]               = useState('');
   const [err, setErr]                 = useState('');
   const [scrambleSec, setScrambleSec] = useState(30);
-  const [wheelSpeed, setWheelSpeed] = useState(4); // rev/s
-  const [soundVolume, setSoundVolume] = useState(80); // %
-  const [confettiIntensity, setConfettiIntensity] = useState(3); // 1-5
+  const [wheelSpeed, setWheelSpeed] = useState(4);
+  const [soundVolume, setSoundVolume] = useState(80);
+  const [confettiIntensity, setConfettiIntensity] = useState(3);
   const [now, setNow]                 = useState(Date.now());
   const [wheelPhase, setWheelPhase]   = useState<WheelPhase>('idle');
   const { playTicketReveal, playWinnerBlast } = useSoundEngine();
+
+  // Persist settings to localStorage whenever they change so the public page picks them up live
+  useEffect(() => { localStorage.setItem('bys-wheel-speed', wheelSpeed.toString()); }, [wheelSpeed]);
+  useEffect(() => { localStorage.setItem('bys-sound-volume', soundVolume.toString()); }, [soundVolume]);
+  useEffect(() => { localStorage.setItem('bys-confetti-intensity', confettiIntensity.toString()); }, [confettiIntensity]);
+
+  // Load previously saved settings on mount
+  useEffect(() => {
+    const s = localStorage.getItem('bys-wheel-speed');
+    const v = localStorage.getItem('bys-sound-volume');
+    const c = localStorage.getItem('bys-confetti-intensity');
+    if (s) setWheelSpeed(parseFloat(s));
+    if (v) setSoundVolume(parseInt(v));
+    if (c) setConfettiIntensity(parseInt(c));
+  }, []);
 
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(id); }, []);
 
@@ -314,22 +329,31 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
 
   return (
     <div className="space-y-4">
-      {/* Prize status pills */}
-      <div className="flex flex-wrap gap-1.5">
+      {/* Prize status list */}
+      <div className="space-y-1.5">
         {prizes.map((prize, idx) => {
           const pick = picks.find((p) => p.prizeIndex === idx);
           const isRevealed = pick?.isRevealed ?? false;
           const isPicked = !!pick && !isRevealed;
           const isActive = idx === activePrizeIdx;
           return (
-            <span key={idx} className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition-all ${
-              isRevealed ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
-              : isPicked  ? 'bg-amber-500/15 border-amber-500/30 text-amber-400'
-              : isActive  ? 'bg-indigo-500/15 border-indigo-500/40 text-indigo-300 animate-pulse'
-                          : 'bg-gray-800 border-gray-700 text-gray-500'
+            <div key={idx} className={`flex items-center gap-2.5 px-3 py-2 rounded-xl border text-sm font-semibold transition-all ${
+              isRevealed ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400'
+              : isPicked  ? 'bg-amber-500/10 border-amber-500/25 text-amber-400'
+              : isActive  ? 'bg-indigo-500/10 border-indigo-500/30 text-indigo-300'
+                          : 'bg-gray-800/60 border-gray-700 text-gray-500'
             }`}>
-              {isRevealed ? '✅' : isPicked ? '🎯' : isActive ? '🎲' : '🔒'} {prize.label}
-            </span>
+              <span className="text-base flex-shrink-0">
+                {isRevealed ? '✅' : isPicked ? '🎯' : isActive ? '🎲' : '🔒'}
+              </span>
+              <span className="flex-1 truncate">{prize.label}</span>
+              {isActive && !isPicked && (
+                <span className="text-[10px] font-black text-indigo-400 bg-indigo-500/15 px-1.5 py-0.5 rounded-full uppercase tracking-wide animate-pulse flex-shrink-0">Active</span>
+              )}
+              {isRevealed && pick && (
+                <span className="text-[10px] font-mono text-emerald-400 flex-shrink-0">#{String(pick.ticketNumber ?? 0).padStart(4, '0')}</span>
+              )}
+            </div>
           );
         })}
       </div>
@@ -338,11 +362,14 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
       {(activePrizeIdx >= 0 || !!pendingRevealPick) && (
         <div className="rounded-xl border border-indigo-500/20 bg-indigo-500/5 overflow-hidden">
           <div className="px-4 py-2.5 bg-indigo-500/10 border-b border-indigo-500/15 flex items-center gap-2">
-            <span className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">Now Drawing</span>
-            <span className="text-white font-black text-sm">
-              {prizes[activePrizeIdx >= 0 ? activePrizeIdx : pendingRevealPick!.prizeIndex]?.label}
-            </span>
-            <span className="ml-auto text-[10px] text-indigo-400 font-semibold">
+            <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse flex-shrink-0" />
+            <div className="flex-1 min-w-0">
+              <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest leading-none">Now Drawing</p>
+              <p className="text-white font-black text-sm truncate mt-0.5">
+                {prizes[activePrizeIdx >= 0 ? activePrizeIdx : pendingRevealPick!.prizeIndex]?.label}
+              </p>
+            </div>
+            <span className="text-[10px] text-indigo-400 font-semibold flex-shrink-0">
               Prize {(activePrizeIdx >= 0 ? activePrizeIdx : pendingRevealPick!.prizeIndex) + 1} of {prizes.length}
             </span>
           </div>
@@ -400,15 +427,13 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
                   </div>
                 </div>
                 <button onClick={() => {
-                  // Store wheel settings in localStorage for the public page to use
-                  localStorage.setItem('bys-wheel-speed', wheelSpeed.toString());
-                  localStorage.setItem('bys-sound-volume', soundVolume.toString());
-                  localStorage.setItem('bys-confetti-intensity', confettiIntensity.toString());
                   act('scramble', () => adminApi.startScramble(event.id, scrambleSec));
                 }}
-                  disabled={!!busy || !!scrambleActive} className={`w-full ${btnPrimary}`}>
-                  {busy === 'scramble' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
-                  {scrambleActive ? `🎡 Wheel Spinning… ${scrambleRemaining.toFixed(1)}s` : `🎡 Spin Wheel — ${prizes[activePickIdx]?.label ?? 'Prize'}`}
+                  disabled={!!busy || !!scrambleActive} className={`w-full ${btnPrimary} py-4 text-base`}>
+                  {busy === 'scramble' ? <Loader2 className="w-5 h-5 animate-spin" /> : <Play className="w-5 h-5" />}
+                  {scrambleActive
+                    ? `🎡 Spinning… ${scrambleRemaining.toFixed(1)}s`
+                    : `🎡 Spin Wheel — ${prizes[activePickIdx]?.label ?? 'Prize'}`}
                 </button>
                 {/* Show simple text indicator during scramble */}
                 {scrambleActive && (

@@ -117,14 +117,21 @@ const SEG_TEXT_COLORS = [
   '#ffffff', '#064E3B', '#ffffff', '#ffffff',
 ];
 
-function buildWheelNums(ticketNumbers: number[]): number[] {
-  // Shuffle and take SEGMENTS unique numbers from actual tickets
-  const shuffled = [...ticketNumbers].sort(() => Math.random() - 0.5);
-  return shuffled.slice(0, SEGMENTS);
+// Build 16 unique random ticket numbers sampled from the full range [1..maxTicket]
+// Works efficiently for any pool size — never allocates the full array
+function buildWheelNums(maxTicket: number): number[] {
+  const nums: number[] = [];
+  const seen = new Set<number>();
+  const count = Math.min(SEGMENTS, maxTicket);
+  while (nums.length < count) {
+    const n = Math.floor(Math.random() * maxTicket) + 1;
+    if (!seen.has(n)) { seen.add(n); nums.push(n); }
+  }
+  return nums;
 }
 
 function RouletteWheel({
-  ticketNumbers,
+  totalTickets,
   running,
   slowdown,
   onTick,
@@ -134,7 +141,7 @@ function RouletteWheel({
   idle,
   wheelSpeed = 4,
 }: {
-  ticketNumbers: number[];
+  totalTickets: number;
   running: boolean;
   slowdown: number;
   onTick?: (isSlow: boolean) => void;
@@ -144,8 +151,8 @@ function RouletteWheel({
   idle?: boolean;
   wheelSpeed?: number;
 }) {
-  const max = ticketNumbers.length > 0 ? Math.max(...ticketNumbers) : SEGMENTS + 1;
-  const [nums, setNums] = useState<number[]>(() => buildWheelNums(ticketNumbers));
+  const max = totalTickets;
+  const [nums, setNums] = useState<number[]>(() => buildWheelNums(totalTickets));
 
   const angleRef        = useRef(0);
   const velRef          = useRef(TWO_PI * wheelSpeed); // Use dynamic wheel speed
@@ -156,6 +163,8 @@ function RouletteWheel({
   const prevSegRef      = useRef(-1);
   const pointerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const audioRef        = useRef<WheelAudio | null>(null);
+  // Velocity at the moment the snap starts — so snap inherits real wheel momentum
+  const snapStartVelRef = useRef(0);
 
   const [displayAngle, setDisplayAngle]   = useState(0);
   const [landingNum, setLandingNum]       = useState<number | null>(null);
@@ -202,8 +211,8 @@ function RouletteWheel({
       audioRef.current?.dispose();
       audioRef.current = createWheelAudio();
       audioRef.current?.startMotor(1200);
-      setNums(buildWheelNums(ticketNumbers));
-      velRef.current = TWO_PI * wheelSpeed; // Use dynamic wheel speed
+      setNums(buildWheelNums(totalTickets));
+      velRef.current = TWO_PI * wheelSpeed;
       setLandingNum(null);
       reshuffleRef.current = 0;
       lockedRef.current = false;
@@ -214,46 +223,74 @@ function RouletteWheel({
     } else {
       audioRef.current?.stopMotor();
     }
-  }, [running, ticketNumbers, wheelSpeed]);
+  }, [running, totalTickets, wheelSpeed]);
 
   useEffect(() => {
     if (!landingTarget || running || lockedRef.current) return;
     lockedRef.current = true;
     const winIdx = Math.floor(Math.random() * SEGMENTS);
-    const newNums = buildWheelNums(ticketNumbers);
+    const newNums = buildWheelNums(totalTickets);
     newNums[winIdx] = landingTarget;
     setNums(newNums);
+    winIdxRef.current = winIdx;
     const segAngle = TWO_PI / SEGMENTS;
     const segCenterAngle = winIdx * segAngle + segAngle / 2 - Math.PI / 2;
     const pointerAngle = (TWO_PI * 3) / 4;
-    let targetAngle = ((pointerAngle - segCenterAngle) % TWO_PI + TWO_PI) % TWO_PI;
-    targetAngle += TWO_PI * 3;
-    snapTargetRef.current = targetAngle;
+    // How far we need to travel from current angle to land exactly on the target segment
+    let delta = ((pointerAngle - segCenterAngle) - angleRef.current % TWO_PI + TWO_PI * 4) % TWO_PI;
+    // Ensure at least 1 full extra rotation so the wheel visibly coasts in
+    if (delta < TWO_PI) delta += TWO_PI;
+    snapTargetRef.current = angleRef.current + delta;
+    // Capture current velocity so snap animation starts at the same speed
+    snapStartVelRef.current = Math.max(velRef.current, 0.1);
     setSnapping(true);
     setLandingNum(landingTarget);
-  }, [landingTarget, running, ticketNumbers]);
+  }, [landingTarget, running, totalTickets]);
 
   useEffect(() => {
     if (!snapping || snapTargetRef.current === null) return;
+    // Cancel any running spin loop immediately so there's no overlap
+    cancelAnimationFrame(rafRef.current);
     const target = snapTargetRef.current;
-    let start: number | null = null;
     const startAngle = angleRef.current;
-    const DURATION = 2200;
+    const distance = target - startAngle;
+    const startVel = snapStartVelRef.current;
+    // Duration scales with how far we need to travel and starting speed
+    // Minimum 1.8s, maximum 4s — feels natural at any speed
+    const DURATION = Math.min(4000, Math.max(1800, (distance / (startVel + 0.5)) * 900));
     const segAngle = TWO_PI / SEGMENTS;
-    function easeOut(t: number) { return 1 - Math.pow(1 - t, 4); }
+    let start: number | null = null;
+
+    // Smooth deceleration: starts at current velocity, eases to zero exactly at target
+    // Uses a custom curve: fast start that matches startVel, then decelerates to a clean stop
+    function easeDecel(t: number) {
+      // Cubic ease-out that starts steep (matching momentum) and flattens to zero
+      return t * (2 - t) * (1 - Math.pow(1 - t, 2)) + Math.pow(t, 3) * (3 - 2 * t) * Math.pow(1 - t, 2);
+    }
+
     function frame(now: number) {
       if (start === null) start = now;
       const t = Math.min((now - start) / DURATION, 1);
-      const angle = startAngle + (target - startAngle) * easeOut(t);
-      angleRef.current = angle % TWO_PI;
-      setDisplayAngle(angleRef.current);
-      const totalDeg = (angle * 180) / Math.PI;
-      const seg = Math.floor(totalDeg / (360 / SEGMENTS));
-      if (seg !== prevSegRef.current) { prevSegRef.current = seg; kickPointer(t > 0.6); }
-      if (t < 1) { rafRef.current = requestAnimationFrame(frame); }
-      else {
+      const angle = startAngle + distance * easeDecel(t);
+      angleRef.current = angle;
+      setDisplayAngle(angle % TWO_PI);
+      // Tick pointer as segments pass — slow ticks throughout deceleration
+      const seg = Math.floor(((angle % TWO_PI) + TWO_PI) % TWO_PI / segAngle);
+      if (seg !== prevSegRef.current) { prevSegRef.current = seg; kickPointer(t > 0.4); }
+      // Pitch motor down as we decelerate
+      const speedFrac = 1 - easeDecel(t);
+      if (audioRef.current && t < 0.98) {
+        const pitch = 28 + (220 - 28) * Math.pow(speedFrac, 1.4);
+        audioRef.current.setMotorPitch(Math.max(pitch, 28), 120);
+      }
+      if (t < 1) {
+        rafRef.current = requestAnimationFrame(frame);
+      } else {
+        angleRef.current = target;
+        setDisplayAngle(target % TWO_PI);
         setSnapping(false);
         kickPointer(true);
+        audioRef.current?.stopMotor();
         audioRef.current?.playCelebration();
         setTimeout(() => { audioRef.current?.dispose(); audioRef.current = null; }, 3600);
       }
@@ -269,19 +306,16 @@ function RouletteWheel({
     function frame(now: number) {
       const dt = Math.min((now - lastTRef.current) / 1000, 0.05);
       lastTRef.current = now;
-      // Natural deceleration: exponential ease-out — wheel loses speed proportionally
-      // slowdown=0 → full speed, slowdown=1 → stopped
-      const targetVel = (TWO_PI * wheelSpeed) * Math.max(0, 1 - slowdown); // Use dynamic wheel speed
-      // Smooth lerp with tighter constant for gradual glide (not snap)
-      const lerpK = slowdown > 0.6 ? 1.8 : slowdown > 0.3 ? 2.4 : 3.5;
-      velRef.current += (targetVel - velRef.current) * Math.min(dt * lerpK, 1);
-      angleRef.current = (angleRef.current + velRef.current * dt) % TWO_PI;
-      setDisplayAngle(angleRef.current);
-      // Motor pitch: 220Hz at full speed → 28Hz near stop (exponential feel)
+      // Smooth deceleration: velocity tracks target with a consistent lerp
+      // Use a fixed lerp rate so deceleration feels linear/predictable, not jerky
+      const targetVel = (TWO_PI * wheelSpeed) * Math.max(0, 1 - slowdown);
+      const lerpRate = 2.2; // consistent rate — no sudden speed changes
+      velRef.current += (targetVel - velRef.current) * Math.min(dt * lerpRate, 1);
+      // Don't wrap angle during spin — keep accumulating so snap can compute delta correctly
+      angleRef.current = angleRef.current + velRef.current * dt;
+      setDisplayAngle(angleRef.current % TWO_PI);
       if (slowdown > 0.05) {
-        const pitchFull = 220;
-        const pitchStop = 28;
-        // Exponential mapping: pitch drops faster at the end
+        const pitchFull = 220; const pitchStop = 28;
         const pitchTarget = pitchStop + (pitchFull - pitchStop) * Math.pow(Math.max(0, 1 - slowdown), 1.6);
         audioRef.current?.setMotorPitch(Math.max(pitchTarget, pitchStop), 180);
       }
@@ -290,13 +324,13 @@ function RouletteWheel({
       if (slowdown < 0.25) {
         reshuffleRef.current += dt;
         const interval = 0.06 + slowdown * 0.5;
-        if (reshuffleRef.current >= interval) { reshuffleRef.current = 0; setNums(buildWheelNums(ticketNumbers)); }
+        if (reshuffleRef.current >= interval) { reshuffleRef.current = 0; setNums(buildWheelNums(totalTickets)); }
       }
       rafRef.current = requestAnimationFrame(frame);
     }
     rafRef.current = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(rafRef.current);
-  }, [running, slowdown, kickPointer, ticketNumbers, wheelSpeed]);
+  }, [running, slowdown, kickPointer, totalTickets, wheelSpeed]);
 
   // ── Idle mode: slow auto-spin with no audio ──────────────────────────────
   const idleRafRef = useRef<number>(0);
@@ -371,14 +405,18 @@ function RouletteWheel({
   const glowSpread = idle ? 5 : (running ? Math.round(12 + slowdown * 28) : 8) + (glowPulse ? 10 : 0);
   const glowOpacity = idle ? 0.20 : (running ? 0.3 + slowdown * 0.5 : 0.18) + (glowPulse ? 0.25 : 0);
 
-  const totalPool = ticketNumbers.length;
-
   return (
     <div className="flex flex-col items-center gap-4 w-full">
-      <p className="text-dark-400 text-xs font-mono">
-        Pool: <span className="text-amber-400 font-black">{totalPool.toLocaleString()}</span> tickets
-        {totalPool > SEGMENTS && <span className="text-dark-500 ml-1">(16 shown)</span>}
-      </p>
+      <div className="flex items-center gap-2 text-xs font-mono">
+        <span className="text-dark-400">Pool:</span>
+        <span className="text-amber-400 font-black">{totalTickets.toLocaleString()}</span>
+        <span className="text-dark-400">tickets</span>
+        {totalTickets > SEGMENTS && (
+          <span className="text-dark-600 bg-dark-800 border border-dark-700 px-1.5 py-0.5 rounded text-[10px]">
+            {SEGMENTS} sampled live
+          </span>
+        )}
+      </div>
       <div className="relative mx-auto" style={{ width: 'clamp(280px, 82vw, 520px)', height: 'clamp(280px, 82vw, 520px)' }}>
         <div className="absolute inset-0 rounded-full pointer-events-none"
           style={{
@@ -545,9 +583,8 @@ function ScrambleCountdown({ startedAt, durationSec, onSlowdown }: {
 
 const CONFETTI_COLORS = [BRAND.gold, BRAND.orange, BRAND.pink, BRAND.blue, BRAND.purple, BRAND.yellow, '#ffffff'];
 
-function ConfettiBurst({ seed }: { seed: number }) {
-  // seed changes each wave so React remounts with fresh random values
-  const pieces = Array.from({ length: 90 }, (_, i) => ({
+function ConfettiBurst({ seed, pieces: pieceCount = 90 }: { seed: number; pieces?: number }) {
+  const pieces = Array.from({ length: pieceCount }, (_, i) => ({
     id: i,
     left: `${Math.random() * 100}%`,
     delay: `${Math.random() * 0.5}s`,
@@ -618,7 +655,7 @@ function ConfettiBurst({ seed }: { seed: number }) {
   );
 }
 
-function GrandConfetti({ blastCount }: { blastCount: number }) {
+function GrandConfetti({ blastCount, pieces }: { blastCount: number; pieces: number }) {
   const [waves, setWaves] = useState<number[]>([]);
   const prevBlast = useRef(0);
   useEffect(() => {
@@ -629,7 +666,7 @@ function GrandConfetti({ blastCount }: { blastCount: number }) {
     }
   }, [blastCount]);
   if (waves.length === 0) return null;
-  return <>{waves.map((seed) => <ConfettiBurst key={seed} seed={seed} />)}</>;
+  return <>{waves.map((seed) => <ConfettiBurst key={seed} seed={seed} pieces={pieces} />)}</>;
 }
 
 // ── Mystery Ticket (public waits for admin reveal) ────────────────────────────
@@ -921,7 +958,7 @@ function WaitingForPickCard({ status, ticketCount = 20 }: { status: 'scrambled' 
         {isStarting && (
           <div className="w-full mt-2">
             <RouletteWheel
-              ticketNumbers={Array.from({ length: ticketCount }, (_, i) => i + 1)}
+              totalTickets={ticketCount}
               running={false}
               slowdown={0}
               landingTarget={null}
@@ -1007,6 +1044,18 @@ export default function LiveDrawPage() {
     return () => { document.body.style.overflow = ''; };
   }, []);
 
+  // Poll localStorage every 2s so admin slider changes propagate to the public screen live
+  useEffect(() => {
+    const id = setInterval(() => {
+      const s = localStorage.getItem('bys-wheel-speed');
+      const v = localStorage.getItem('bys-sound-volume');
+      const c = localStorage.getItem('bys-confetti-intensity');
+      if (s) setWheelSpeed((prev) => { const n = parseFloat(s); return n !== prev ? n : prev; });
+      if (v) setSoundVolume((prev) => { const n = parseInt(v); return n !== prev ? n : prev; });
+      if (c) setConfettiIntensity((prev) => { const n = parseInt(c); return n !== prev ? n : prev; });
+    }, 2000);
+    return () => clearInterval(id);
+  }, []);
   function toggleSound() { const next = !soundOn; setSoundOn(next); setSoundEnabled(next); }
 
   // ── Celebration state ──────────────────────────────────────────────────────
@@ -1171,7 +1220,7 @@ export default function LiveDrawPage() {
       )}
 
       {/* Confetti layer — 3 sequential blasts */}
-      <GrandConfetti blastCount={confettiBlasts} />
+      <GrandConfetti blastCount={confettiBlasts} pieces={confettiPieces} />
 
       {/* Ambient glow */}
       <div className="pointer-events-none fixed inset-0">
@@ -1279,7 +1328,7 @@ export default function LiveDrawPage() {
                 <p className="text-dark-400 text-sm">The host will begin shortly. Stay tuned!</p>
               </div>
               <RouletteWheel
-                ticketNumbers={Array.from({ length: totalTickets }, (_, i) => i + 1)}
+                totalTickets={totalTickets}
                 running={false}
                 slowdown={0}
                 landingTarget={null}
@@ -1303,7 +1352,7 @@ export default function LiveDrawPage() {
                 )}
               </div>
               <ScrambleCountdown startedAt={state.scrambleStartedAt!} durationSec={state.scrambleDurationSec!} onSlowdown={setScrambleSlowdown} />
-              <RouletteWheel ticketNumbers={Array.from({ length: totalTickets }, (_, i) => i + 1)} running={true} slowdown={scrambleSlowdown} onTick={handleTick} landingTarget={null} />
+              <RouletteWheel totalTickets={totalTickets} running={true} slowdown={scrambleSlowdown} onTick={handleTick} landingTarget={null} wheelSpeed={wheelSpeed} />
             </div>
           )}
 
@@ -1311,7 +1360,7 @@ export default function LiveDrawPage() {
           {isBetweenPrizes && (
             <div className="w-full max-w-2xl flex flex-col items-center gap-5">
               <WaitingNextPrizeCard nextPrizeLabel={state.prizes[activePrizeIdx]?.label ?? `Prize ${activePrizeIdx + 1}`} nextPrizeNumber={activePrizeIdx + 1} />
-              <RouletteWheel ticketNumbers={Array.from({ length: totalTickets }, (_, i) => i + 1)} running={false} slowdown={0} landingTarget={null} idle={true} />
+              <RouletteWheel totalTickets={totalTickets} running={false} slowdown={0} landingTarget={null} idle={true} />
             </div>
           )}
 
@@ -1324,7 +1373,7 @@ export default function LiveDrawPage() {
                   <p className="text-white font-black text-sm">Now Drawing: {currentPrize.label}</p>
                 </div>
               )}
-              <RouletteWheel ticketNumbers={Array.from({ length: totalTickets }, (_, i) => i + 1)} running={false} slowdown={0} landingTarget={null} idle={true} />
+              <RouletteWheel totalTickets={totalTickets} running={false} slowdown={0} landingTarget={null} idle={true} />
               <div className="space-y-1 text-center">
                 <p className="text-amber-400 font-black text-lg uppercase tracking-widest animate-pulse">🎯 Selecting Winner…</p>
                 <p className="text-slate-400 text-sm">{selectingTimedOut ? 'Waiting for host to pick…' : 'Host is picking the winning ticket'}</p>
@@ -1342,7 +1391,7 @@ export default function LiveDrawPage() {
                 </div>
               )}
               <RouletteWheel
-                ticketNumbers={Array.from({ length: totalTickets }, (_, i) => i + 1)}
+                totalTickets={totalTickets}
                 running={false}
                 slowdown={0}
                 landingTarget={activePick!.ticketNumber}
@@ -1362,7 +1411,7 @@ export default function LiveDrawPage() {
                 </div>
               )}
               <RouletteWheel
-                ticketNumbers={Array.from({ length: totalTickets }, (_, i) => i + 1)}
+                totalTickets={totalTickets}
                 running={false}
                 slowdown={0}
                 landingTarget={activePick.ticketNumber}
@@ -1406,7 +1455,7 @@ export default function LiveDrawPage() {
                   <p className="text-white font-black text-sm">Now Drawing: {state.prizes[0].label}</p>
                 </div>
               )}
-              <RouletteWheel ticketNumbers={Array.from({ length: totalTickets }, (_, i) => i + 1)} running={false} slowdown={0} landingTarget={null} idle={true} />
+              <RouletteWheel totalTickets={totalTickets} running={false} slowdown={0} landingTarget={null} idle={true} />
               <div className="space-y-1 text-center">
                 <p className="text-indigo-300 font-black text-xl uppercase tracking-widest animate-pulse">Get Ready!</p>
                 <p className="text-slate-400 text-sm">Waiting for host to Roll the Roulette Wheel</p>

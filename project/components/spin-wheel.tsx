@@ -78,42 +78,48 @@ export function SpinWheel({
   spinDurationMs = 6400,
   onPrize,
 }: SpinWheelProps) {
-  const [isSpinning, setIsSpinning] = useState(false)
-  const [spinPhase, setSpinPhase] = useState<'idle' | 'fast' | 'medium' | 'slow' | 'winner'>('idle')
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
-  const [activeSliceIndex, setActiveSliceIndex] = useState<number | null>(null)
-  const [confetti, setConfetti] = useState<ConfettiPiece[]>([])
-  const [result, setResult] = useState('Your next favorite prize is one spin away.')
-  const rotation = useRef(0)
-  const finishTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const phaseTimers = useRef<ReturnType<typeof setTimeout>[]>([])
-  const confettiTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const winnerTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const tickTimer = useRef<ReturnType<typeof setInterval> | null>(null)
+  const [isSpinning, setIsSpinning]       = useState(false)
+  const [spinPhase, setSpinPhase]         = useState<'idle' | 'fast' | 'medium' | 'slow' | 'winner'>('idle')
+  const [winnerIndex, setWinnerIndex]     = useState<number | null>(null)
+  const [confetti, setConfetti]           = useState<ConfettiPiece[]>([])
+  const [result, setResult]               = useState('Your next favorite prize is one spin away.')
+  const [pointerDeg, setPointerDeg]       = useState(0)
+
+  // Single source of truth: the cumulative rotation in degrees at the END of the last animation.
+  // The Web Animations API fills forward from this value, so we never reset the transform.
+  const finalRotationRef  = useRef(0)
+  // Guard: only one spin can run at a time
+  const spinningRef       = useRef(false)
+  // Current WAAPI animation — kept so we can cancel it if needed
+  const animationRef      = useRef<Animation | null>(null)
+
+  const phaseTimers       = useRef<ReturnType<typeof setTimeout>[]>([])
+  const confettiTimer     = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const winnerTimer       = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const tickTimer         = useRef<ReturnType<typeof setInterval> | null>(null)
   const audioDisposeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const pointerFrame = useRef<number | null>(null)
-  const audioRef = useRef<ReturnType<typeof createWheelAudio>>(null)
-  const wheelRef = useRef<SVGSVGElement>(null)
+  const pointerTimer      = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const audioRef          = useRef<ReturnType<typeof createWheelAudio>>(null)
+  const wheelRef          = useRef<SVGSVGElement>(null)
 
-  const safePrizes = prizes.filter((prize) => prize.trim().length > 0)
+  const safePrizes   = prizes.filter((p) => p.trim().length > 0)
   const segmentAngle = safePrizes.length ? 360 / safePrizes.length : 0
-  const pointerPhaseClass = spinPhase === 'fast'
-    ? styles.pointerFast
-    : spinPhase === 'medium'
-      ? styles.pointerMedium
-      : spinPhase === 'slow'
-        ? styles.pointerSlow
-        : ''
 
+  const pointerPhaseClass =
+    spinPhase === 'fast'   ? styles.pointerFast   :
+    spinPhase === 'medium' ? styles.pointerMedium :
+    spinPhase === 'slow'   ? styles.pointerSlow   : ''
+
+  // Cleanup on unmount
   useEffect(() => {
     return () => {
-      if (finishTimer.current) clearTimeout(finishTimer.current)
+      animationRef.current?.cancel()
       phaseTimers.current.forEach(clearTimeout)
-      if (confettiTimer.current) clearTimeout(confettiTimer.current)
-      if (winnerTimer.current) clearTimeout(winnerTimer.current)
-      if (tickTimer.current) clearInterval(tickTimer.current)
+      if (confettiTimer.current)     clearTimeout(confettiTimer.current)
+      if (winnerTimer.current)       clearTimeout(winnerTimer.current)
+      if (tickTimer.current)         clearInterval(tickTimer.current)
       if (audioDisposeTimer.current) clearTimeout(audioDisposeTimer.current)
-      if (pointerFrame.current !== null) cancelAnimationFrame(pointerFrame.current)
+      if (pointerTimer.current)      clearTimeout(pointerTimer.current)
       audioRef.current?.dispose()
     }
   }, [])
@@ -129,89 +135,142 @@ export function SpinWheel({
     tickTimer.current = setInterval(() => audioRef.current?.playTick(), intervalMs)
   }
 
-  function spin() {
-    if (isSpinning || safePrizes.length < 2 || !wheelRef.current) return
+  function kickPointer(deflect: number, snapBack: number) {
+    if (pointerTimer.current) clearTimeout(pointerTimer.current)
+    setPointerDeg(deflect)
+    pointerTimer.current = setTimeout(() => {
+      setPointerDeg(6)
+      setTimeout(() => setPointerDeg(0), 60)
+    }, snapBack)
+  }
 
+  function spin() {
+    // Hard guard — one spin at a time, no double-trigger
+    if (spinningRef.current || safePrizes.length < 2 || !wheelRef.current) return
+    spinningRef.current = true
+
+    // Cancel any leftover animation (should not exist, but be safe)
+    animationRef.current?.cancel()
+    animationRef.current = null
+
+    // Clear previous timers
     phaseTimers.current.forEach(clearTimeout)
-    if (winnerTimer.current) clearTimeout(winnerTimer.current)
-    if (confettiTimer.current) clearTimeout(confettiTimer.current)
+    if (winnerTimer.current)       clearTimeout(winnerTimer.current)
+    if (confettiTimer.current)     clearTimeout(confettiTimer.current)
     if (audioDisposeTimer.current) clearTimeout(audioDisposeTimer.current)
     audioRef.current?.dispose()
     audioRef.current = createWheelAudio()
     setConfetti([])
-    setSpinPhase('fast')
 
+    // ── Step 1: Determine winner BEFORE animation starts ──────────────────
     const winningIndex = Math.floor(Math.random() * safePrizes.length)
+
+    // ── Step 2: Calculate the exact final rotation angle ─────────────────
+    // The pointer is at the top (0°). Each segment's center is at:
+    //   middleAngle = winningIndex * segmentAngle + segmentAngle / 2
+    // To land that center under the top pointer, the wheel must rotate so that
+    // (middleAngle + finalRotation) ≡ 0 (mod 360), i.e.:
+    //   targetOffset = (360 - middleAngle) % 360
+    // We add extra full rotations for a convincing spin.
+    const middleAngle  = winningIndex * segmentAngle + segmentAngle / 2
+    const targetOffset = (360 - middleAngle) % 360
+    const currentMod   = ((finalRotationRef.current % 360) + 360) % 360
+    const adjustment   = (targetOffset - currentMod + 360) % 360
+    const extraTurns   = 5 + Math.floor(Math.random() * 3)   // 5–7 full rotations
+    const fromDeg      = finalRotationRef.current
+    const toDeg        = fromDeg + extraTurns * 360 + adjustment
+
+    // ── Step 3: Build ONE WAAPI animation — cubic ease-out, fill forwards ─
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const duration      = reducedMotion ? 60 : spinDurationMs
+
+    // Custom easing: fast start, smooth deceleration — no second hump
+    // cubic-bezier(0.12, 0.78, 0.12, 1) matches the original --ease variable
+    const easing = 'cubic-bezier(0.12, 0.78, 0.12, 1)'
+
+    const anim = wheelRef.current.animate(
+      [
+        { transform: `rotate(${fromDeg}deg)` },
+        { transform: `rotate(${toDeg}deg)` },
+      ],
+      {
+        duration,
+        easing,
+        fill: 'forwards',   // freeze at final frame — wheel never moves again
+      }
+    )
+    animationRef.current = anim
+
+    // ── Step 4: Update state for UI phases ───────────────────────────────
+    setIsSpinning(true)
+    setWinnerIndex(null)   // clear previous winner highlight
+    setSpinPhase('fast')
+    setResult('Fast spinning · high speed')
+
     const phaseTimes = {
-      medium: spinDurationMs * 0.22,
-      slow: spinDurationMs * 0.5,
+      medium: duration * 0.22,
+      slow:   duration * 0.5,
     }
-    setSelectedIndex(winningIndex)
+
     audioRef.current?.startMotor(phaseTimes.medium)
     startPointerTicks(95)
-    const middleAngle = winningIndex * segmentAngle + segmentAngle / 2
-    const targetOffset = (360 - middleAngle) % 360
-    const currentOffset = ((rotation.current % 360) + 360) % 360
-    const adjustment = (targetOffset - currentOffset + 360) % 360
-    const extraTurns = 5 + Math.floor(Math.random() * 3)
-    rotation.current += extraTurns * 360 + adjustment
+    kickPointer(-14, 90)
 
-    setIsSpinning(true)
-    setResult('Fast spinning · high speed')
-    wheelRef.current.style.transitionDuration = `${spinDurationMs}ms`
-    wheelRef.current.style.transform = `rotate(${rotation.current}deg)`
-
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (!reducedMotion) {
-      const updatePointerSlice = () => {
-        const wheel = wheelRef.current
-        if (!wheel) return
-        const matrix = new DOMMatrixReadOnly(window.getComputedStyle(wheel).transform)
-        const rotationDegrees = Math.atan2(matrix.b, matrix.a) * 180 / Math.PI
-        const pointerAngle = ((-rotationDegrees % 360) + 360) % 360
-        const index = Math.floor(pointerAngle / segmentAngle) % safePrizes.length
-        setActiveSliceIndex((current) => current === index ? current : index)
-        pointerFrame.current = requestAnimationFrame(updatePointerSlice)
-      }
-      pointerFrame.current = requestAnimationFrame(updatePointerSlice)
       phaseTimers.current = [
         setTimeout(() => {
           setSpinPhase('medium')
           setResult('Medium spinning · lights begin to slow')
           audioRef.current?.setMotorPitch(185, phaseTimes.slow - phaseTimes.medium)
           startPointerTicks(190)
+          kickPointer(-14, 190)
         }, phaseTimes.medium),
         setTimeout(() => {
           setSpinPhase('slow')
           setResult('Slow spinning · where will it land?')
-          audioRef.current?.setMotorPitch(82, spinDurationMs - phaseTimes.slow)
+          audioRef.current?.setMotorPitch(82, duration - phaseTimes.slow)
           startPointerTicks(380)
+          kickPointer(-28, 380)
         }, phaseTimes.slow),
       ]
     }
-    finishTimer.current = setTimeout(() => {
-      if (pointerFrame.current !== null) cancelAnimationFrame(pointerFrame.current)
-      pointerFrame.current = null
+
+    // ── Step 5: Use animation.finished — the ONLY completion callback ─────
+    // This fires exactly once when the WAAPI animation ends naturally.
+    // We never use setTimeout to trigger a second rotation.
+    anim.finished.then(() => {
+      // Persist the final rotation so the next spin starts from here
+      finalRotationRef.current = toDeg
+
       stopPointerTicks()
-      setActiveSliceIndex(winningIndex)
+      kickPointer(-28, 240)
       audioRef.current?.stopMotor()
       audioRef.current?.playCelebration()
+
       setSpinPhase('winner')
+      setWinnerIndex(winningIndex)
       setResult(`Winner! You landed on ${safePrizes[winningIndex]}!`)
       setIsSpinning(false)
+      spinningRef.current = false   // allow next spin
+
       if (!reducedMotion) {
         setConfetti(createConfetti())
         confettiTimer.current = setTimeout(() => setConfetti([]), 3400)
-        winnerTimer.current = setTimeout(() => setSpinPhase('idle'), 3400)
+        winnerTimer.current   = setTimeout(() => setSpinPhase('idle'), 3400)
       } else {
         setSpinPhase('idle')
       }
+
       audioDisposeTimer.current = setTimeout(() => {
         audioRef.current?.dispose()
         audioRef.current = null
       }, 3600)
+
       onPrize?.(safePrizes[winningIndex], winningIndex)
-    }, reducedMotion ? 60 : spinDurationMs + 100)
+    }).catch(() => {
+      // Animation was cancelled (e.g. component unmounted) — clean up silently
+      spinningRef.current = false
+    })
   }
 
   return (
@@ -250,21 +309,21 @@ export function SpinWheel({
             aria-label={`Prize wheel with ${safePrizes.join(', ')}`}
           >
             {safePrizes.map((prize, index) => {
-              const startAngle = index * segmentAngle
-              const endAngle = (index + 1) * segmentAngle
+              const startAngle  = index * segmentAngle
+              const endAngle    = (index + 1) * segmentAngle
               const [startX, startY] = pointAt(startAngle, radius)
-              const [endX, endY] = pointAt(endAngle, radius)
+              const [endX, endY]     = pointAt(endAngle, radius)
               const middleAngle = startAngle + segmentAngle / 2
-              const labelRotation = middleAngle > 90 && middleAngle < 270
-                ? middleAngle + 180
-                : middleAngle
+              const labelRotation =
+                middleAngle > 90 && middleAngle < 270
+                  ? middleAngle + 180
+                  : middleAngle
               const brightSegment = [3, 4, 7].includes(index)
               const [labelX, labelY] = pointAt(middleAngle, 128)
-              const sliceClassName = spinPhase === 'winner' && selectedIndex === index
-                ? styles.winnerSlice
-                : (spinPhase === 'medium' || spinPhase === 'slow') && activeSliceIndex === index
-                  ? styles.currentSlice
-                  : undefined
+
+              // Winner highlight: only applied after wheel is fully stopped
+              const isWinner = spinPhase === 'winner' && winnerIndex === index
+              const sliceClassName = isWinner ? styles.winnerSlice : undefined
 
               return (
                 <g key={`${index}-${prize}`} className={sliceClassName}>
@@ -291,7 +350,6 @@ export function SpinWheel({
           <svg className={styles.rimLights} viewBox="0 0 400 400" aria-hidden="true">
             {Array.from({ length: 20 }, (_, index) => {
               const [cx, cy] = pointAt(index * 18, 188)
-
               return (
                 <circle
                   key={index}
@@ -305,7 +363,15 @@ export function SpinWheel({
           </svg>
         </div>
 
-        <div className={`${styles.pointer} ${pointerPhaseClass}`} aria-hidden="true">
+        {/* Pointer — always stationary, never rotated by wheel animation */}
+        <div
+          className={`${styles.pointer} ${pointerPhaseClass}`}
+          style={{
+            transform: `translateX(-50%) rotate(${pointerDeg}deg)`,
+            transition: pointerDeg === 0 ? 'transform 60ms ease-out' : 'none',
+          }}
+          aria-hidden="true"
+        >
           <svg viewBox="0 0 68 82">
             <path
               d="M34 78 5 13Q0 2 13 2h42q13 0 8 11L34 78Z"

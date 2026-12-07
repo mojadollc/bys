@@ -105,9 +105,8 @@
   height: 100%;
   border-radius: 50%;
   overflow: visible;
-  transform: rotate(0deg);
-  transition: transform 5.2s var(--ease);
   will-change: transform;
+  /* NO CSS transition here — rotation is driven exclusively by the Web Animations API */
 }
 
 .wheelLabel {
@@ -128,7 +127,7 @@
   left: 50%;
   width: clamp(40px, 9vw, 68px);
   height: clamp(52px, 11vw, 80px);
-  transform: translateX(-50%);
+  /* transform is driven entirely by inline style in the component */
   transform-origin: 50% 80%;
   filter: drop-shadow(0 7px 0 rgb(131 56 236 / 18%));
 }
@@ -139,40 +138,20 @@
   overflow: visible;
 }
 
-.pointerFast {
-  animation: pointerTick 90ms ease-in-out infinite alternate;
-}
+/* Phase classes are kept for rim-light speed changes only.
+   Pointer rotation is handled via inline style — no CSS animation on the pointer. */
+.pointerFast {}
+.pointerMedium {}
+.pointerSlow {}
 
-.pointerMedium {
-  animation: pointerTick 190ms ease-in-out infinite alternate;
-}
-
-.pointerSlow {
-  animation: pointerTick 380ms ease-in-out infinite alternate;
-}
-
-@keyframes pointerTick {
-  from { transform: translateX(-50%) rotate(0deg); }
-  to { transform: translateX(-50%) rotate(12deg); }
-}
-
-.currentSlice path {
-  stroke: var(--wheel-yellow);
-  stroke-width: 5;
-  filter: drop-shadow(0 0 7px var(--wheel-yellow));
-  animation: sliceBlink 300ms ease-in-out 1;
-}
+/* currentSlice removed — mid-spin slice tracking was removed to prevent
+   React state updates on every animation frame (performance + correctness) */
 
 .winnerSlice path {
   stroke: var(--wheel-yellow);
   stroke-width: 6;
   filter: drop-shadow(0 0 12px var(--wheel-yellow));
   animation: goldSliceGlow 650ms ease-in-out infinite alternate;
-}
-
-@keyframes sliceBlink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.34; }
 }
 
 @keyframes goldSliceGlow {

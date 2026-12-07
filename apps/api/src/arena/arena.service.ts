@@ -1,7 +1,7 @@
 import {
   Injectable, NotFoundException, BadRequestException, ForbiddenException,
 } from '@nestjs/common';
-import { createHash } from 'crypto';
+import { createHash, randomInt } from 'crypto';
 import { PrismaService } from '../common/prisma.service';
 import { AuditService, AuditContext } from '../admin/audit.service';
 import { NotificationService } from '../notification/notification.service';
@@ -269,7 +269,7 @@ export class ArenaService {
         where: { raffleId: ev.raffleId, status: 'PAID' },
       });
       if (tickets.length === 0) throw new BadRequestException('No paid tickets for this raffle');
-      const winner = tickets[Math.floor(Math.random() * tickets.length)];
+      const winner = tickets[randomInt(0, tickets.length)];
       winningTicketId = winner.id;
       winnerId = winner.userId;
       winningTicketNumber = winner.ticketNumber;
@@ -521,7 +521,7 @@ export class ArenaService {
     });
     if (tickets.length === 0) throw new BadRequestException('No eligible tickets remaining');
 
-    const winner = tickets[Math.floor(Math.random() * tickets.length)];
+    const winner = tickets[randomInt(0, tickets.length)];
 
     const pick = await this.prisma.liveDrawPick.create({
       data: {

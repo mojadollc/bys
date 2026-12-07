@@ -233,10 +233,12 @@ function RouletteWheel({
       velRef.current = TWO_PI * wheelSpeedRef.current;
       setLandingNum(null);
       reshuffleRef.current = 0;
+      // Reset all per-spin guards so a new prize draw starts clean
       lockedRef.current = false;
       snapTargetRef.current = null;
       snappingRef.current = false;
       stoppedRef.current = false;
+      winIdxRef.current = -1;
       prevSegRef.current = -1;
       setPointerDeg(0);
 
@@ -1145,11 +1147,17 @@ export default function LiveDrawPage() {
   const isAllDone = state?.status === 'COMPLETED' ||
     ((state?.prizes.length ?? 0) > 0 && allRevealed.length === (state?.prizes.length ?? 0));
 
-  const lastRevealedAt = allRevealed.length > 0
-    ? Math.max(...(state?.picks.filter((p) => p.isRevealed && p.revealedAt).map((p) => new Date(p.revealedAt!).getTime()) ?? [0]))
+  // scrambleBelongsToCurrentPrize: the scramble timestamp must be newer than
+  // the PREVIOUS prize's revealedAt (not lastRevealedAt globally), so prize N's
+  // scramble is never blocked by prize N-1's reveal timestamp.
+  const prevPrizeRevealedAt = activePrizeIdx > 0
+    ? (() => {
+        const prevPick = state?.picks.find((p) => p.prizeIndex === activePrizeIdx - 1);
+        return prevPick?.revealedAt ? new Date(prevPick.revealedAt).getTime() : 0;
+      })()
     : 0;
   const scrambleBelongsToCurrentPrize = state?.scrambleStartedAt
-    ? new Date(state.scrambleStartedAt).getTime() > lastRevealedAt : false;
+    ? new Date(state.scrambleStartedAt).getTime() > prevPrizeRevealedAt : false;
 
   const isBetweenPrizes = state?.status === 'LIVE'
     && !activePick && activePrizeIdx > 0
@@ -1171,14 +1179,13 @@ export default function LiveDrawPage() {
   useEffect(() => {
     if (!state) return;
     const sat = state.scrambleStartedAt ?? null;
-    const dur = state.scrambleDurationSec ?? 0;
     const pick = state.picks.find((p) => !p.isRevealed) ?? null;
 
     if (scrambleActive) {
-      // Wheel should be spinning
       if (wheelModeRef.current !== 'spinning') {
         wheelModeRef.current = 'spinning';
         setWheelMode('spinning');
+        // Reset snap guard so this new scramble can trigger a snap
         snapFiredForRef.current = '';
       }
       return;
@@ -1194,8 +1201,9 @@ export default function LiveDrawPage() {
       return;
     }
 
-    // No active pick or scramble — idle
-    if (wheelModeRef.current !== 'idle') {
+    // No active pick or scramble — idle (between prizes or before first spin)
+    // Only reset to idle if we were NOT in snapping/stopped — those persist until next spin
+    if (wheelModeRef.current === 'spinning') {
       wheelModeRef.current = 'idle';
       setWheelMode('idle');
       snapFiredForRef.current = '';
@@ -1387,10 +1395,15 @@ export default function LiveDrawPage() {
             </div>
           )}
 
-          {/* ── LIVE: Single persistent wheel — mounted for entire live session ── */}
-          {/* Stays mounted from first spin through stopped — never unmounts mid-session */}
-          {state.status === 'LIVE' && (scrambleActive || isWheelSnapping || isMysteryPhase || wheelMode === 'spinning') && (
-            <div className="w-full max-w-2xl space-y-5">
+          {/* ── LIVE: Single persistent wheel — mounted for the ENTIRE live session ──
+               NEVER use a key prop here — remounting resets lockedRef and causes double-spin.
+               Props (running / landingTarget) drive the state machine inside RouletteWheel. */}
+          {state.status === 'LIVE' && (
+            <div className={`w-full max-w-2xl space-y-5 transition-all duration-300 ${
+              scrambleActive || isWheelSnapping || isMysteryPhase || wheelMode === 'spinning'
+                ? 'opacity-100 pointer-events-auto'
+                : 'opacity-0 pointer-events-none absolute'
+            }`}>
               {currentPrize && (
                 <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-full border ${
                   isMysteryPhase
@@ -1412,9 +1425,8 @@ export default function LiveDrawPage() {
                   onSlowdown={setScrambleSlowdown}
                 />
               )}
-              {/* key=scrambleStartedAt ensures wheel resets cleanly for each new prize spin */}
+              {/* NO key prop — wheel stays mounted for the entire live session */}
               <RouletteWheel
-                key={state.scrambleStartedAt ?? 'idle'}
                 totalTickets={totalTickets}
                 running={scrambleActive}
                 slowdown={scrambleActive ? scrambleSlowdown : 0}

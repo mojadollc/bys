@@ -16,28 +16,18 @@ export default function VerifyEmailPage() {
 
   useEffect(() => {
     async function tryComplete() {
-      let isLink = false;
-      try {
-        const { isSignInWithEmailLink } = await import('firebase/auth');
-        const { auth } = await import('@/lib/firebase');
-        if (!auth) return;
-        isLink = isSignInWithEmailLink(auth, window.location.href);
-      } catch { return; }
-
-      if (!isLink) return;
+      const params = new URLSearchParams(window.location.search);
+      if (!params.get('verified') && !params.get('oobCode')) return;
 
       setStep('verifying');
       setLoading(true);
       try {
-        const { signInWithEmailLink } = await import('firebase/auth');
         const { auth } = await import('@/lib/firebase');
-        const email = user?.email ?? window.localStorage.getItem('bys_verify_email') ?? '';
-        if (!email) { setError('Could not determine email address. Please try again.'); setStep('error'); return; }
-        const result = await signInWithEmailLink(auth, email, window.location.href);
-        const idToken = await result.user.getIdToken();
-        await authApi.verifyFirebaseEmail(idToken);
+        if (!auth) throw new Error('Firebase not configured');
+        await auth.currentUser?.reload();
+        const idToken = await auth.currentUser?.getIdToken(true);
+        if (idToken) await authApi.verifyFirebaseEmail(idToken);
         await refreshUser();
-        window.localStorage.removeItem('bys_verify_email');
         setStep('done');
       } catch (err: unknown) {
         setError(err instanceof Error ? err.message : 'Verification failed');
@@ -49,18 +39,16 @@ export default function VerifyEmailPage() {
   }, []);
 
   async function handleSendLink() {
-    if (!user?.email) return;
     setLoading(true);
     setError('');
     try {
-      const { sendSignInLinkToEmail } = await import('firebase/auth');
+      const { sendEmailVerification } = await import('firebase/auth');
       const { auth } = await import('@/lib/firebase');
       if (!auth) throw new Error('Firebase is not configured. Contact the administrator.');
-      await sendSignInLinkToEmail(auth, user.email, {
+      if (!auth.currentUser) throw new Error('No Firebase session. Please log in again.');
+      await sendEmailVerification(auth.currentUser, {
         url: `${window.location.origin}/auth/verify-email`,
-        handleCodeInApp: true,
       });
-      window.localStorage.setItem('bys_verify_email', user.email);
       setStep('sent');
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to send link');

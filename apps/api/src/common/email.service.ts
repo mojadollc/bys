@@ -3,6 +3,12 @@ import { ConfigService } from '@nestjs/config';
 import * as nodemailer from 'nodemailer';
 import type { Transporter } from 'nodemailer';
 
+export interface VerificationEmailData {
+  toEmail: string;
+  toName:  string;
+  verifyUrl: string;
+}
+
 export interface GuestWelcomeData {
   toEmail:      string;
   toName:       string;
@@ -149,6 +155,56 @@ export class EmailService {
       this.logger.log(`Receipt email sent to ${data.toEmail} for ${data.tickets.length} ticket(s)`);
     } catch (e) {
       this.logger.error(`Failed to send receipt email to ${data.toEmail}: ${e}`);
+    }
+  }
+
+  // ── Email verification ────────────────────────────────────────────────────
+
+  async sendVerificationEmail(data: VerificationEmailData): Promise<void> {
+    if (!this.enabled || !this.transporter) return;
+
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#0f0f1a;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#0f0f1a;padding:32px 16px;">
+    <tr><td align="center">
+      <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#1a1a2e;border-radius:16px;overflow:hidden;border:1px solid #2a2a3a;">
+        <tr><td style="background:linear-gradient(135deg,#7c3aed,#4f46e5);padding:28px 32px;text-align:center;">
+          <h1 style="margin:0;color:#fff;font-size:24px;font-weight:900;">Verify Your Email Address</h1>
+          <p style="margin:8px 0 0;color:#ddd6fe;font-size:14px;">One quick step to activate your account</p>
+        </td></tr>
+        <tr><td style="padding:32px;">
+          <p style="margin:0 0 16px;color:#94a3b8;font-size:15px;">Hi <strong style="color:#e2e8f0;">${data.toName}</strong>,</p>
+          <p style="margin:0 0 24px;color:#94a3b8;font-size:15px;">Thank you for registering! Please verify your email address by clicking the button below:</p>
+          <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:24px;">
+            <tr><td align="center">
+              <a href="${data.verifyUrl}" style="display:inline-block;background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:16px 36px;border-radius:10px;">Verify My Email</a>
+            </td></tr>
+          </table>
+          <p style="margin:0 0 16px;color:#64748b;font-size:13px;text-align:center;">This link will expire in 24 hours. If you did not create an account, you can safely ignore this email.</p>
+          <div style="background:#0f0f1a;border-radius:10px;border:1px solid #2a2a3a;padding:12px 16px;margin-bottom:24px;">
+            <p style="margin:0;color:#64748b;font-size:11px;word-break:break-all;">${data.verifyUrl}</p>
+          </div>
+          <p style="margin:0;color:#475569;font-size:13px;text-align:center;">Questions? <a href="mailto:support@bys.beegoo.app" style="color:#7c3aed;">support@bys.beegoo.app</a></p>
+        </td></tr>
+        <tr><td style="background:#0f0f1a;padding:16px 32px;text-align:center;border-top:1px solid #2a2a3a;">
+          <p style="margin:0;color:#334155;font-size:12px;">© ${new Date().getFullYear()} BYS — Build Your Success. All rights reserved.</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body></html>`;
+
+    try {
+      await this.transporter.sendMail({
+        from: this.from,
+        to: `${data.toName} <${data.toEmail}>`,
+        subject: 'Verify Your Email Address — BYS Raffle',
+        html,
+        text: `Hi ${data.toName},\n\nThank you for registering! Please verify your email address:\n${data.verifyUrl}\n\nThis link will expire in 24 hours.\n\nBYS — Build Your Success Team`,
+      });
+      this.logger.log(`Verification email sent to ${data.toEmail}`);
+    } catch (e) {
+      this.logger.error(`Failed to send verification email to ${data.toEmail}: ${e}`);
     }
   }
 

@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Body, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
+import { EmailService } from '../common/email.service';
 import {
   RegisterDto, LoginDto, RefreshTokenDto,
   VerifyEmailDto, ForgotPasswordDto, ResetPasswordDto, ChangePasswordDto,
@@ -11,7 +12,10 @@ import { JwtAuthGuard, CurrentUser } from './jwt-auth.guard';
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly emailService: EmailService,
+  ) {}
 
   @Post('guest')
   @HttpCode(HttpStatus.OK)
@@ -90,6 +94,17 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   verifyFirebasePhone(@CurrentUser() user: { id: string }, @Body() dto: FirebaseVerifyPhoneDto) {
     return this.authService.verifyFirebasePhone(user.id, dto);
+  }
+
+  @Post('test-email/verification')
+  @HttpCode(HttpStatus.OK)
+  async testVerificationEmail(@Body() body: { email: string; name: string }) {
+    await this.emailService.sendVerificationEmail({
+      toEmail: body.email,
+      toName: body.name,
+      verifyUrl: 'https://bys.beegoo.app/auth/verify-email?token=test-preview-token',
+    });
+    return { message: `Verification email sent to ${body.email}` };
   }
 
   @Get('firebase/status')

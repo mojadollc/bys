@@ -141,6 +141,13 @@ export class AuthService {
       data: { email: user.email, token: verifyToken, expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) },
     });
 
+    const webUrl = this.config.get<string>('WEB_URL', 'https://bys.beegoo.app');
+    this.email.sendVerificationEmail({
+      toEmail: user.email,
+      toName: user.name,
+      verifyUrl: `${webUrl}/auth/verify-email?token=${verifyToken}`,
+    }).catch(() => {});
+
     await this.createNotification(user.id, 'ACCOUNT_VERIFIED', 'Welcome to BYS!', 'Your account has been created. Please verify your email.');
 
     const tokens = await this.generateTokens(user.id, user.email, user.role);

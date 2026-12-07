@@ -212,6 +212,11 @@ function buildAdminNums(max: number): number[] {
 
 // Admin version: NO roulette wheel — just controls
 
+function ordinal(n: number) {
+  const s = ['th', 'st', 'nd', 'rd']; const v = n % 100;
+  return n + (s[(v - 20) % 10] ?? s[v] ?? s[0]);
+}
+
 function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefresh: () => void }) {
   const [busy, setBusy]               = useState('');
   const [err, setErr]                 = useState('');
@@ -316,14 +321,19 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
     }
   }, [scrambleActive, activePickIdx]);
 
-  // Reset spun tracker when moving to next prize (after reveal)
+  // Reset spun tracker when activePickIdx advances to the next prize
+  // This happens after reveal completes and the next prize becomes active
+  const prevActivePickIdxRef = useRef(-1);
   useEffect(() => {
-    if (!pendingRevealPick) {
-      // Only reset if the pick was revealed (not just missing)
-      spunForPrizeRef.current = -1;
-      if (wheelPhase !== 'idle') setWheelPhase('idle');
+    if (activePickIdx !== prevActivePickIdxRef.current && activePickIdx >= 0) {
+      // Only reset if we moved forward (new prize, not same prize)
+      if (activePickIdx !== spunForPrizeRef.current) {
+        spunForPrizeRef.current = -1;
+      }
+      prevActivePickIdxRef.current = activePickIdx;
     }
-  }, [pendingRevealPick, wheelPhase]);
+    if (!pendingRevealPick && wheelPhase !== 'idle') setWheelPhase('idle');
+  }, [activePickIdx, pendingRevealPick, wheelPhase]);
 
   // REVEAL is only available when: pick exists AND it was spun for THIS prize index
   const revealReady = !!pendingRevealPick
@@ -455,7 +465,7 @@ function LiveDrawControls({ event, onRefresh }: { event: AdminDrawEvent; onRefre
                   {busy === 'scramble' ? <Loader2 className="w-5 h-5 animate-spin" /> : <Play className="w-5 h-5" />}
                   {scrambleActive
                     ? `🎡 Spinning… ${scrambleRemaining.toFixed(1)}s`
-                    : `🎡 Spin Wheel — ${prizes[activePickIdx]?.label ?? 'Prize'}`}
+                    : `🎡 Spin Wheel — ${ordinal(activePickIdx + 1)} Prize — ${prizes[activePickIdx]?.label ?? 'Prize'}`}
                 </button>
                 {/* Show simple text indicator during scramble */}
                 {scrambleActive && (

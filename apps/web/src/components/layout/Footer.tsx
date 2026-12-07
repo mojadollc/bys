@@ -175,7 +175,7 @@ export function Footer() {
             </div>
 
             {/* Socials */}
-            <div className="flex gap-2">
+            <div className="flex gap-2 mb-6">
               {SOCIALS.map(({ href, Icon, label, color }) => (
                 <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label}
                   className="w-9 h-9 rounded-xl flex items-center justify-center transition-all hover:scale-110"
@@ -183,6 +183,28 @@ export function Footer() {
                   <Icon />
                 </a>
               ))}
+            </div>
+
+            {/* Payment partners */}
+            <div>
+              <p className="text-white/30 text-xs font-semibold uppercase tracking-widest mb-3">Payment Partners</p>
+              <div className="flex flex-col gap-3">
+                {[
+                  { src: 'https://framerusercontent.com/images/Uz7njVfuJVCuD7DBTwVsNqHBMaE.png?width=212&height=84',                          alt: 'HitPay',   w: 106, h: 42 },
+                  { src: 'https://framerusercontent.com/images/ci2q2Tf3aNP9Ob5oWeqmhSZfc.png?scale-down-to=512&width=600&height=97',         alt: 'QRPh / InstaPay / PESONet', w: 180, h: 29 },
+                  { src: 'https://framerusercontent.com/images/GM9K4b0LutAZLcmm6ylDwTwfUE.png?width=380&height=80',                          alt: 'Visa / Mastercard / GCash', w: 143, h: 30 },
+                ].map(({ src, alt, w, h }) => (
+                  <div key={alt}
+                    className="flex items-center px-3 py-2 rounded-xl"
+                    style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)' }}>
+                    <Image src={src} alt={alt} width={w} height={h}
+                      className="w-auto object-contain opacity-80 hover:opacity-100 transition-opacity"
+                      style={{ maxHeight: '32px' }}
+                      unoptimized
+                    />
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
 

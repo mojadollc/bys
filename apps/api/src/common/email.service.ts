@@ -47,7 +47,7 @@ export class EmailService {
     const port = this.config.get<number>('SMTP_PORT', 587);
     const user = this.config.get<string>('SMTP_USER', '');
     const pass = this.config.get<string>('SMTP_PASS', '');
-    this.from  = this.config.get<string>('SMTP_FROM', 'BYS Raffle <no-reply@bys.beegoo.app>');
+    this.from  = this.config.get<string>('SMTP_FROM', 'MyLuckyWheels <no-reply@myluckywheels.com>');
     this.enabled = !!(host && user && pass);
 
     if (this.enabled) {
@@ -109,7 +109,7 @@ export class EmailService {
     <tr><td align="center">
       <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e5e7eb;">
         <tr><td style="background:linear-gradient(135deg,#FFBE0B 0%,#FB5607 50%,#FF006E 100%);padding:36px 32px 28px;text-align:center;">
-          <p style="margin:0 0 8px;color:rgba(255,255,255,0.85);font-size:12px;font-weight:700;letter-spacing:3px;text-transform:uppercase;">BYS Raffle</p>
+          <p style="margin:0 0 8px;color:rgba(255,255,255,0.85);font-size:12px;font-weight:700;letter-spacing:3px;text-transform:uppercase;">MyLuckyWheels</p>
           <h1 style="margin:0;color:#ffffff;font-size:28px;font-weight:900;text-shadow:0 1px 3px rgba(0,0,0,0.2);">🎟️ Payment Confirmed!</h1>
           <p style="margin:10px 0 0;color:rgba(255,255,255,0.9);font-size:14px;">Your ticket purchase was successful</p>
         </td></tr>
@@ -151,19 +151,19 @@ export class EmailService {
 
           <p style="margin:0;color:#6b7280;font-size:13px;text-align:center;line-height:1.7;">
             Good luck in the draw! 🎉<br>Keep this email as your official receipt.<br>
-            Questions? <a href="mailto:support@bys.beegoo.app" style="color:#FB5607;">support@bys.beegoo.app</a>
+            Questions? <a href="mailto:support@myluckywheels.com" style="color:#FB5607;">support@myluckywheels.com</a>
           </p>
 
           <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:28px;">
             <tr><td style="border-top:2px solid #f3f4f6;padding-top:20px;text-align:center;">
               <p style="margin:0 0 4px;color:#9ca3af;font-size:11px;text-transform:uppercase;letter-spacing:1px;">Payment processed securely by</p>
               <p style="margin:0 0 6px;color:#FB5607;font-size:15px;font-weight:700;">HitPay Payment Solutions Pte. Ltd.</p>
-              <p style="margin:0;color:#9ca3af;font-size:11px;line-height:1.6;">This transaction was processed via HitPay, a licensed payment service provider.<br>Your payment details are encrypted and never stored by BYS.</p>
+              <p style="margin:0;color:#9ca3af;font-size:11px;line-height:1.6;">This transaction was processed via HitPay, a licensed payment service provider.<br>Your payment details are encrypted and never stored by MyLuckyWheels.</p>
             </td></tr>
           </table>
         </td></tr>
         <tr><td style="background:#f9fafb;padding:20px 32px;text-align:center;border-top:1px solid #e5e7eb;">
-          <p style="margin:0;color:#9ca3af;font-size:12px;">© ${new Date().getFullYear()} BYS — Build Your Success. All rights reserved.</p>
+          <p style="margin:0;color:#9ca3af;font-size:12px;">© ${new Date().getFullYear()} MyLuckyWheels. All rights reserved.</p>
         </td></tr>
       </table>
     </td></tr>
@@ -193,7 +193,7 @@ export class EmailService {
       await this.transporter.sendMail({
         from: this.from,
         to: `${data.toName} <${data.toEmail}>`,
-        subject: `🎟️ Your BYS Ticket Receipt — ${data.tickets.length} ticket${data.tickets.length > 1 ? 's' : ''} for ${data.raffleTitle}`,
+        subject: `🎟️ Your MyLuckyWheels Ticket Receipt — ${data.tickets.length} ticket${data.tickets.length > 1 ? 's' : ''} for ${data.raffleTitle}`,
         html,
         text,
       });
@@ -232,7 +232,7 @@ export class EmailService {
           <p style="margin:0;color:#475569;font-size:13px;text-align:center;">Questions? <a href="mailto:support@bys.beegoo.app" style="color:#7c3aed;">support@bys.beegoo.app</a></p>
         </td></tr>
         <tr><td style="background:#0f0f1a;padding:16px 32px;text-align:center;border-top:1px solid #2a2a3a;">
-          <p style="margin:0;color:#334155;font-size:12px;">© ${new Date().getFullYear()} BYS — Build Your Success. All rights reserved.</p>
+          <p style="margin:0;color:#334155;font-size:12px;">© ${new Date().getFullYear()} MyLuckyWheels. All rights reserved.</p>
         </td></tr>
       </table>
     </td></tr>
@@ -243,9 +243,9 @@ export class EmailService {
       await this.transporter.sendMail({
         from: this.from,
         to: `${data.toName} <${data.toEmail}>`,
-        subject: 'Reset Your Password — BYS Raffle',
+        subject: 'Reset Your Password — MyLuckyWheels',
         html,
-        text: `Hi ${data.toName},\n\nClick the link below to reset your password (expires in 1 hour):\n${data.resetUrl}\n\nIf you did not request this, ignore this email.\n\nBYS — Build Your Success Team`,
+        text: `Hi ${data.toName},\n\nClick the link below to reset your password (expires in 1 hour):\n${data.resetUrl}\n\nIf you did not request this, ignore this email.\n\nMyLuckyWheels Team`,
       });
       this.logger.log(`Password reset email sent to ${data.toEmail}`);
     } catch (e) {
@@ -279,10 +279,10 @@ export class EmailService {
           <div style="background:#0f0f1a;border-radius:10px;border:1px solid #2a2a3a;padding:12px 16px;margin-bottom:24px;">
             <p style="margin:0;color:#64748b;font-size:11px;word-break:break-all;">${data.verifyUrl}</p>
           </div>
-          <p style="margin:0;color:#475569;font-size:13px;text-align:center;">Questions? <a href="mailto:support@bys.beegoo.app" style="color:#7c3aed;">support@bys.beegoo.app</a></p>
+          <p style="margin:0;color:#475569;font-size:13px;text-align:center;">Questions? <a href="mailto:support@myluckywheels.com" style="color:#7c3aed;">support@myluckywheels.com</a></p>
         </td></tr>
         <tr><td style="background:#0f0f1a;padding:16px 32px;text-align:center;border-top:1px solid #2a2a3a;">
-          <p style="margin:0;color:#334155;font-size:12px;">© ${new Date().getFullYear()} BYS — Build Your Success. All rights reserved.</p>
+          <p style="margin:0;color:#334155;font-size:12px;">© ${new Date().getFullYear()} MyLuckyWheels. All rights reserved.</p>
         </td></tr>
       </table>
     </td></tr>
@@ -293,9 +293,9 @@ export class EmailService {
       await this.transporter.sendMail({
         from: this.from,
         to: `${data.toName} <${data.toEmail}>`,
-        subject: 'Verify Your Email Address — BYS Raffle',
+        subject: 'Verify Your Email Address — MyLuckyWheels',
         html,
-        text: `Hi ${data.toName},\n\nThank you for registering! Please verify your email address:\n${data.verifyUrl}\n\nThis link will expire in 24 hours.\n\nBYS — Build Your Success Team`,
+        text: `Hi ${data.toName},\n\nThank you for registering! Please verify your email address:\n${data.verifyUrl}\n\nThis link will expire in 24 hours.\n\nMyLuckyWheels Team`,
       });
       this.logger.log(`Verification email sent to ${data.toEmail}`);
     } catch (e) {
@@ -314,7 +314,7 @@ export class EmailService {
     <tr><td align="center">
       <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#1a1a2e;border-radius:16px;overflow:hidden;border:1px solid #2a2a3a;">
         <tr><td style="background:linear-gradient(135deg,#f97316,#ea580c);padding:28px 32px;text-align:center;">
-          <h1 style="margin:0;color:#fff;font-size:24px;font-weight:900;">🎉 Welcome to BYS!</h1>
+          <h1 style="margin:0;color:#fff;font-size:24px;font-weight:900;">🎉 Welcome to MyLuckyWheels!</h1>
           <p style="margin:8px 0 0;color:#fed7aa;font-size:14px;">Your account has been created</p>
         </td></tr>
         <tr><td style="padding:32px;">
@@ -329,10 +329,10 @@ export class EmailService {
           <div style="background:#0f0f1a;border-radius:10px;border:1px solid #2a2a3a;padding:12px 16px;margin-bottom:24px;">
             <p style="margin:0;color:#64748b;font-size:11px;word-break:break-all;">${data.setupUrl}</p>
           </div>
-          <p style="margin:0;color:#475569;font-size:13px;text-align:center;">Questions? <a href="mailto:support@bys.beegoo.app" style="color:#f97316;">support@bys.beegoo.app</a></p>
+          <p style="margin:0;color:#475569;font-size:13px;text-align:center;">Questions? <a href="mailto:support@myluckywheels.com" style="color:#f97316;">support@myluckywheels.com</a></p>
         </td></tr>
         <tr><td style="background:#0f0f1a;padding:16px 32px;text-align:center;border-top:1px solid #2a2a3a;">
-          <p style="margin:0;color:#334155;font-size:12px;">© ${new Date().getFullYear()} BYS — Build Your Success.</p>
+          <p style="margin:0;color:#334155;font-size:12px;">© ${new Date().getFullYear()} MyLuckyWheels.</p>
         </td></tr>
       </table>
     </td></tr>
@@ -343,9 +343,9 @@ export class EmailService {
       await this.transporter.sendMail({
         from: this.from,
         to: `${data.toName} <${data.toEmail}>`,
-        subject: '🎉 Welcome to BYS — Set your password',
+        subject: '🎉 Welcome to MyLuckyWheels — Set your password',
         html,
-        text: `Welcome to BYS!\n\nA BYS account was created for you. Set your password here:\n${data.setupUrl}\n\nThis link expires in 48 hours.`,
+        text: `Welcome to MyLuckyWheels!\n\nAn account was created for you. Set your password here:\n${data.setupUrl}\n\nThis link expires in 48 hours.`,
       });
       this.logger.log(`Guest welcome email sent to ${data.toEmail}`);
     } catch (e) {

@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { X, ShoppingCart, Mail, User, Phone, ChevronRight, Ticket, Lock } from 'lucide-react';
+import { X, ShoppingCart, Mail, User, Phone, ChevronRight, Ticket, Lock, Clock } from 'lucide-react';
 
 interface Props {
   slots: number[];
@@ -11,6 +11,7 @@ interface Props {
   defaultPhone?: string;
   raffleTitle?: string;
   isGuest?: boolean;
+  secondsLeft?: number;
   onConfirm: (name: string, email: string, phone: string) => void;
   onClose: () => void;
   loading: boolean;
@@ -20,14 +21,30 @@ function fmt(cents: number) {
   return `₱${(cents / 100).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
 }
 
+function formatSeconds(s: number) {
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
 export function CheckoutConfirmModal({
   slots, totalCents, defaultName, defaultEmail, defaultPhone = '',
-  raffleTitle, isGuest, onConfirm, onClose, loading,
+  raffleTitle, isGuest, secondsLeft, onConfirm, onClose, loading,
 }: Props) {
   const [name,  setName]  = useState(defaultName);
   const [email, setEmail] = useState(defaultEmail);
   const [phone, setPhone] = useState(defaultPhone);
   const [mounted, setMounted] = useState(false);
+
+  // Live countdown inside the modal
+  const [localSeconds, setLocalSeconds] = useState(secondsLeft ?? 0);
+  useEffect(() => {
+    if (!secondsLeft) return;
+    setLocalSeconds(secondsLeft);
+    const t = setInterval(() => setLocalSeconds((s) => Math.max(0, s - 1)), 1000);
+    return () => clearInterval(t);
+  }, [secondsLeft]);
+
+  const isExpiring = localSeconds > 0 && localSeconds <= 30;
+  const hasTimer   = localSeconds > 0;
 
   useEffect(() => {
     setMounted(true);
@@ -79,10 +96,45 @@ export function CheckoutConfirmModal({
               {raffleTitle && <p className="text-slate-400 text-xs truncate max-w-[200px]">{raffleTitle}</p>}
             </div>
           </div>
-          <button onClick={onClose} className="p-2 rounded-xl text-slate-400 hover:bg-slate-100 transition-colors">
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            {/* Timer badge in modal header */}
+            {hasTimer && (
+              <div
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl"
+                style={isExpiring
+                  ? { background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)' }
+                  : localSeconds > 60
+                  ? { background: 'rgba(52,211,153,0.08)', border: '1px solid rgba(52,211,153,0.25)' }
+                  : { background: 'rgba(251,191,36,0.1)', border: '1px solid rgba(251,191,36,0.3)' }
+                }
+              >
+                <Clock
+                  className={`w-3.5 h-3.5 ${isExpiring ? 'animate-pulse text-red-500' : localSeconds > 60 ? 'text-emerald-500' : 'text-amber-500'}`}
+                />
+                <span
+                  className={`text-xs font-black tabular-nums ${
+                    isExpiring ? 'text-red-500' : localSeconds > 60 ? 'text-emerald-600' : 'text-amber-600'
+                  }`}
+                >
+                  {formatSeconds(localSeconds)}
+                </span>
+              </div>
+            )}
+            <button onClick={onClose} className="p-2 rounded-xl text-slate-400 hover:bg-slate-100 transition-colors">
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
+
+        {/* Expiry warning banner — shown when ≤30s left */}
+        {isExpiring && (
+          <div className="flex items-center gap-2 px-5 py-2.5 bg-red-50 border-b border-red-100">
+            <Clock className="w-3.5 h-3.5 text-red-500 animate-pulse flex-shrink-0" />
+            <p className="text-red-600 text-xs font-semibold">
+              ⚠️ Your slots expire in {formatSeconds(localSeconds)} — complete payment now!
+            </p>
+          </div>
+        )}
 
         {/* Scrollable body */}
         <form onSubmit={handleSubmit} className="px-5 pb-8 pt-5 space-y-5 overflow-y-auto flex-1 overscroll-contain">

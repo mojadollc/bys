@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils';
 
 const STANDARD_MECHANICS: RaffleMechanic[] = [
   { step: '1', title: 'Pick your slot(s)', description: 'Choose one or more available slot numbers from the grid. Each slot is unique — no two buyers share the same number.' },
-  { step: '2', title: 'Complete payment', description: 'Pay securely via GCash, Maya, Visa/Mastercard, or bank transfer. Your slot is held for 3 minutes while you check out.' },
+  { step: '2', title: 'Complete payment', description: 'Pay securely via GCash, Maya, Visa/Mastercard, or bank transfer. Your slot is held for 2 minutes while you check out.' },
   { step: '3', title: 'Watch the live draw', description: 'The draw is streamed live on Facebook & YouTube on the announced draw date. Every paid slot is entered into the pool.' },
   { step: '4', title: 'Winner announced', description: 'One slot is drawn at random. The winner is notified immediately by SMS, email, and phone call. Prize is delivered nationwide.' },
 ];
@@ -284,6 +284,7 @@ export function SlotGridSection({ raffleId, raffleTitle, ticketPrice, mechanics 
           defaultPhone={user?.phone ?? ''}
           raffleTitle={raffleTitle}
           isGuest={!isAuthenticated || !!user?.isGuest}
+          secondsLeft={secondsLeft}
           onConfirm={handleMobilePay}
           onClose={() => setShowMobileCheckout(false)}
           loading={mobilePaying}

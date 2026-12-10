@@ -179,22 +179,43 @@ export function ReservationPanel({
         </button>
       </div>
 
-      {/* Timer */}
-      {activeReservations.length > 0 && (
+      {/* Timer — always visible when cart has items */}
+      {cart.length > 0 && (
         <div
-          className="flex items-center gap-2 text-xs px-3 py-2 rounded-lg"
+          className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl"
           style={isExpiring
-            ? { background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)', color: '#f87171' }
-            : { background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.55)' }
+            ? { background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.35)' }
+            : secondsLeft > 60
+            ? { background: 'rgba(52,211,153,0.08)', border: '1px solid rgba(52,211,153,0.2)' }
+            : secondsLeft > 0
+            ? { background: 'rgba(251,191,36,0.1)', border: '1px solid rgba(251,191,36,0.3)' }
+            : { background: 'rgba(249,115,22,0.08)', border: '1px solid rgba(249,115,22,0.2)' }
           }
         >
-          <Clock className="w-3.5 h-3.5 flex-shrink-0" />
-          <span>
-            {isExpiring ? '⚠️ Expiring soon! ' : 'Slots held for '}
-            <span className={cn('font-black tabular-nums', isExpiring ? 'text-red-400' : secondsLeft > 60 ? 'text-emerald-400' : 'text-amber-400')}>
-              {formatSeconds(secondsLeft)}
-            </span>
-          </span>
+          <Clock
+            className={cn('w-4 h-4 flex-shrink-0', isExpiring ? 'animate-pulse' : '')}
+            style={{ color: isExpiring ? '#f87171' : secondsLeft > 60 ? '#34d399' : secondsLeft > 0 ? '#fbbf24' : '#f97316' }}
+          />
+          <div className="flex-1 min-w-0">
+            {activeReservations.length > 0 ? (
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs" style={{ color: isExpiring ? '#fca5a5' : 'rgba(255,255,255,0.6)' }}>
+                  {isExpiring ? '⚠️ Expiring soon — checkout now!' : 'Slots held for'}
+                </span>
+                <span
+                  className={cn('text-sm font-black tabular-nums tracking-tight',
+                    isExpiring ? 'text-red-400' : secondsLeft > 60 ? 'text-emerald-400' : 'text-amber-400'
+                  )}
+                >
+                  {formatSeconds(secondsLeft)}
+                </span>
+              </div>
+            ) : (
+              <span className="text-xs" style={{ color: 'rgba(249,115,22,0.8)' }}>
+                Slots auto-release after <strong className="text-orange-400">2 minutes</strong> if not paid
+              </span>
+            )}
+          </div>
         </div>
       )}
 
@@ -295,7 +316,7 @@ export function ReservationPanel({
       </Button>
 
       <p className="text-white/25 text-[10px] text-center">
-        Slots auto-release after 3 minutes if not paid
+        Slots auto-release after <strong className="text-orange-400/60">2 minutes</strong> if not paid
       </p>
 
       {showConfirm && (
@@ -307,6 +328,7 @@ export function ReservationPanel({
           defaultPhone={user?.phone ?? ''}
           raffleTitle={raffleTitle}
           isGuest={!isAuthenticated || !!user?.isGuest}
+          secondsLeft={secondsLeft}
           onConfirm={handlePayAll}
           onClose={() => setShowConfirm(false)}
           loading={paying}

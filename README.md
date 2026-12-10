@@ -26,11 +26,17 @@ A full-stack raffle ticketing platform built as a Turborepo monorepo.
 | Docker Compose file | `docker-compose.prod.yml` |
 | Git remote | `https://github.com/mojadollc/bys.git` |
 | Branch | `main` |
+| Domain | `myluckywheels.com` (migrated from `bys.beegoo.app`) |
 | API container port | `3001` (internal) |
 | Web container port | **`3011`** — set via `PORT=3011` in `.env` on the server. Do NOT change to 3000. Port 3000 is already in use on the host. |
-| Nginx proxy target | `http://172.20.0.21:3011` (web container IP + port) |
+| Nginx proxy target (web) | `http://172.20.0.21:3011` |
+| Nginx proxy target (api) | `http://172.20.0.20:3001` |
+| Nginx config | `/etc/nginx/sites-available/myluckywheels.com` |
+| SSL cert | `/etc/letsencrypt/live/myluckywheels.com/` — expires 2027-03-10, auto-renews |
 | `.env` location | `/opt/bys/.env` — mounted into API container as volume |
 | `PORT` in `.env` | `3011` — this is the web port. The API port is hardcoded to `3001` in `docker-compose.prod.yml` and is NOT affected by `PORT` in `.env`. |
+| Admin login | `admin@bys.com` / `admin1234` |
+| Email provider | Resend (`smtp.resend.com`) — sender domain must be verified in Resend dashboard |
 
 ### Port Rules — NEVER change these without updating nginx
 - **Web** listens on `3011` (from `PORT=3011` in `.env`)
@@ -104,8 +110,103 @@ docker compose -f docker-compose.prod.yml logs --tail=10 web
 docker compose -f docker-compose.prod.yml exec web wget -qO- http://localhost:3011 | head -5
 
 # 4. Check nginx config points to correct port
-cat /etc/nginx/sites-enabled/bys
+cat /etc/nginx/sites-enabled/myluckywheels.com
 ```
+
+---
+
+## Production Health Checks
+
+Run these to verify the full production stack is healthy:
+
+```bash
+# API health (database + redis)
+curl -s https://myluckywheels.com/api/health
+
+# Web responding
+curl -I https://myluckywheels.com
+
+# www redirects to non-www
+curl -I https://www.myluckywheels.com
+
+# HTTP redirects to HTTPS
+curl -I http://myluckywheels.com
+
+# SSL cert info
+echo | openssl s_client -connect myluckywheels.com:443 2>/dev/null | openssl x509 -noout -subject -dates
+
+# Check env vars loaded inside API container
+docker compose -f docker-compose.prod.yml exec api printenv NODE_ENV
+docker compose -f docker-compose.prod.yml exec api printenv PAYMENT_PROVIDER
+docker compose -f docker-compose.prod.yml exec api printenv ARENA_SANDBOX_SEED_ENABLED
+docker compose -f docker-compose.prod.yml exec api printenv JWT_SECRET
+docker compose -f docker-compose.prod.yml exec web printenv PORT
+
+# Check all containers running
+docker compose -f docker-compose.prod.yml ps
+```
+
+**Expected results:**
+
+| Check | Expected |
+|-------|----------|
+| `/api/health` | `{"status":"ok","info":{"database":{"status":"up"},"redis":{"status":"up"}}}` |
+| `curl -I https://myluckywheels.com` | `HTTP/2 200` |
+| `curl -I https://www.myluckywheels.com` | `301` → `https://myluckywheels.com` |
+| `curl -I http://myluckywheels.com` | `301` → `https://myluckywheels.com` |
+| SSL cert subject | `CN=myluckywheels.com` |
+| `NODE_ENV` | `production` |
+| `PAYMENT_PROVIDER` | `hitpay` |
+| `ARENA_SANDBOX_SEED_ENABLED` | `false` |
+| `JWT_SECRET` | Long hex string (not the default weak value) |
+| `PORT` (web) | `3011` |
+| All containers | `Up` / `healthy` |
+
+---
+
+## Seeding the Admin User
+
+```bash
+# Run the seed (creates admin@bys.com + a sample raffle)
+docker compose -f docker-compose.prod.yml exec api node prisma/seed.js
+```
+
+Admin credentials after seed:
+- Email: `admin@bys.com`
+- Password: `admin1234`
+
+If login still fails with `Invalid credentials` after seeding (existing user with old hash):
+```bash
+docker compose -f docker-compose.prod.yml exec api node -e "
+const {PrismaClient} = require('@prisma/client');
+const bcrypt = require('bcryptjs');
+const p = new PrismaClient();
+bcrypt.hash('admin1234', 10).then(h =>
+  p.user.update({where:{email:'admin@bys.com'}, data:{passwordHash:h}})
+).then(u => { console.log('Password reset for:', u.email); p.\$disconnect(); });
+"
+```
+
+---
+
+## JWT Secret Rotation
+
+Generate and apply a new strong JWT secret (invalidates all active sessions):
+```bash
+# Generate
+openssl rand -hex 64
+
+# Apply directly
+sed -i "s/JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 64)/" /opt/bys/.env
+
+# Restart API to pick it up
+docker compose -f docker-compose.prod.yml up -d --no-deps api
+
+# Verify
+docker compose -f docker-compose.prod.yml exec api printenv JWT_SECRET
+```
+
+> ⚠️ All logged-in users will be signed out after this. Expected behavior.
 
 ---
 
@@ -124,7 +225,8 @@ bys-raffle/
 │   │   │   └── draw/         # /api/draws
 │   │   └── prisma/
 │   │       ├── schema.prisma
-│   │       └── seed.ts
+│   │       ├── seed.ts       # local dev only
+│   │       └── seed.js       # production seed (use this in Docker)
 │   └── web/          # Next.js frontend (port 3011 in prod)
 │       └── src/
 │           ├── app/          # App Router pages
@@ -195,13 +297,22 @@ Full interactive docs at `/api/docs` (Swagger UI).
 
 See `.env.example` for all required variables.
 
-| Variable              | Description                    | Default                          |
-|-----------------------|--------------------------------|----------------------------------|
-| DATABASE_URL          | PostgreSQL connection string   | postgresql://bys:...@localhost   |
-| REDIS_HOST            | Redis hostname                 | localhost                        |
-| REDIS_PORT            | Redis port                     | 6379                             |
-| PORT                  | **Web** server port in prod    | **3011** (3000 is taken on host) |
-| NEXT_PUBLIC_API_URL   | API base URL for frontend      | http://localhost:3001/api        |
+| Variable | Description | Production value |
+|----------|-------------|-----------------|
+| `DATABASE_URL` | PostgreSQL connection string | `postgresql://bys:...@postgres:5432/bys_raffle` |
+| `REDIS_HOST` | Redis hostname | `redis` |
+| `REDIS_PORT` | Redis port | `6379` |
+| `PORT` | **Web** server port | `3011` |
+| `NEXT_PUBLIC_API_URL` | API base URL baked into frontend bundle | `https://myluckywheels.com/api` |
+| `NODE_ENV` | Environment | `production` |
+| `JWT_SECRET` | JWT signing secret | Strong random hex — run `openssl rand -hex 64` |
+| `PAYMENT_PROVIDER` | Payment gateway | `hitpay` |
+| `ARENA_SANDBOX_SEED_ENABLED` | Allow sandbox seeding | `false` |
+| `SMTP_HOST` | Email provider host | `smtp.resend.com` |
+| `SMTP_FROM` | Sender address | `BYS Raffle <no-reply@myluckywheels.com>` |
+| `HITPAY_REDIRECT_URL` | Post-payment redirect | `https://myluckywheels.com/dashboard` |
+| `HITPAY_WEBHOOK_URL` | HitPay webhook target | `https://myluckywheels.com/api/orders/webhook/hitpay` |
+| `VAPID_SUBJECT` | Push notification identity | `mailto:admin@myluckywheels.com` |
 
 ---
 
@@ -209,11 +320,119 @@ See `.env.example` for all required variables.
 
 | Issue | Cause | Fix |
 |-------|-------|-----|
-| 502 Bad Gateway | Nginx proxying to wrong port | Nginx config `/etc/nginx/sites-enabled/bys.beegoo.app` must have `proxy_pass http://172.20.0.21:3011` — fix with: `sed -i 's/172.20.0.21:3000/172.20.0.21:3011/g' /etc/nginx/sites-enabled/bys.beegoo.app && nginx -t && systemctl reload nginx` |
+| 502 Bad Gateway | Nginx proxying to wrong container IP/port | Check nginx config — `location /api/` must proxy to `172.20.0.20:3001`, `location /` must proxy to `172.20.0.21:3011` |
 | `saveEnv` 500 error | API container can't write to host `.env` | `.env` is volume-mounted into API at `/opt/bys/.env` in `docker-compose.prod.yml` |
 | Firebase re-init error | Wrong `App.delete()` method | Use `deleteApp()` from `firebase-admin/app` |
 | Web build fails with duplicate declarations | Code accidentally doubled in file | Check for duplicate `const`/`interface` at top of file |
 | `raffle is possibly null` TS error | Accessing `raffle.x` before null check | Move property access to after the `if (!raffle)` guard |
+| `Invalid credentials` on admin login after fresh deploy | Seed uses `upsert` with `update: {}` — existing user hash not updated | Run: `docker compose -f docker-compose.prod.yml exec api node -e "const {PrismaClient}=require('@prisma/client');const bcrypt=require('bcryptjs');const p=new PrismaClient();bcrypt.hash('admin1234',10).then(h=>p.user.update({where:{email:'admin@bys.com'},data:{passwordHash:h}})).then(u=>{console.log('done',u.email);p.\$disconnect()})"` |
+| `Failed to fetch` in browser after domain change | `NEXT_PUBLIC_API_URL` is baked into the Next.js bundle at build time — changing `.env` alone is not enough | Rebuild the web container: `docker compose -f docker-compose.prod.yml build --no-cache web && docker compose -f docker-compose.prod.yml up -d --no-deps web` |
+| `Unknown file extension ".ts"` when running seed | API container runs compiled JS, not TypeScript | Use `node prisma/seed.js` instead of `npx ts-node prisma/seed.ts` |
+| Certbot fails with `cannot load certificate` | Nginx config already has SSL block referencing cert that doesn't exist yet | Strip nginx config to HTTP-only first, then run certbot, then set final SSL config manually |
+| Certbot installs cert but skips `www` block | No `server_name www.<domain>` block in nginx config | Add a separate `server` block for `www` that redirects to non-www, or include both in `server_name` |
+
+---
+
+## Domain Migration — Changing the Production Domain
+
+If you need to move to a new domain, follow these steps in order:
+
+### 1. Update nginx config
+```bash
+mv /etc/nginx/sites-available/<old-domain> /etc/nginx/sites-available/<new-domain>
+mv /etc/nginx/sites-enabled/<old-domain> /etc/nginx/sites-enabled/<new-domain>
+ln -sf /etc/nginx/sites-available/<new-domain> /etc/nginx/sites-enabled/<new-domain>
+```
+
+Set the nginx config to HTTP-only first (remove any SSL blocks), then:
+```bash
+nginx -t && systemctl reload nginx
+```
+
+### 2. Get SSL cert
+```bash
+certbot --nginx -d <new-domain> -d www.<new-domain>
+```
+
+### 3. Set final nginx config
+```nginx
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name <new-domain> www.<new-domain>;
+
+    ssl_certificate /etc/letsencrypt/live/<new-domain>/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/<new-domain>/privkey.pem;
+
+    location /api/ {
+        proxy_pass http://172.20.0.20:3001/api/;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location / {
+        proxy_pass http://172.20.0.21:3011;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name <new-domain> www.<new-domain>;
+    return 301 https://<new-domain>$request_uri;
+}
+```
+
+```bash
+nginx -t && systemctl reload nginx
+```
+
+### 4. Update .env on the server
+```bash
+nano /opt/bys/.env
+```
+
+| Variable | Change to |
+|----------|-----------|
+| `NEXT_PUBLIC_API_URL` | `https://<new-domain>/api` |
+| `HITPAY_REDIRECT_URL` | `https://<new-domain>/dashboard` |
+| `HITPAY_WEBHOOK_URL` | `https://<new-domain>/api/orders/webhook/hitpay` |
+| `SMTP_FROM` | `BYS Raffle <no-reply@<new-domain>>` |
+| `VAPID_SUBJECT` | `mailto:admin@<new-domain>` |
+| `NODE_ENV` | `production` |
+| `PAYMENT_PROVIDER` | `hitpay` |
+| `ARENA_SANDBOX_SEED_ENABLED` | `false` |
+| `JWT_SECRET` | Run `openssl rand -hex 64` and paste output |
+
+### 5. Rebuild web + restart API (NEXT_PUBLIC_* vars are baked at build time)
+```bash
+cd /opt/bys && docker compose -f docker-compose.prod.yml build --no-cache web && docker compose -f docker-compose.prod.yml up -d --no-deps web && docker compose -f docker-compose.prod.yml up -d --no-deps api
+```
+
+### 6. Point DNS
+At your domain registrar, add an A record pointing `<new-domain>` to your VPS IP.
+
+### 7. Verify everything
+```bash
+curl -s https://<new-domain>/api/health
+curl -I https://<new-domain>
+curl -I https://www.<new-domain>
+curl -I http://<new-domain>
+docker compose -f docker-compose.prod.yml exec api printenv NODE_ENV
+docker compose -f docker-compose.prod.yml exec api printenv PAYMENT_PROVIDER
+```
 
 ---
 
@@ -295,8 +514,8 @@ PAYMENT_PROVIDER=hitpay
 HITPAY_API_KEY=your-hitpay-api-key
 HITPAY_WEBHOOK_SALT=your-hitpay-webhook-salt
 HITPAY_SANDBOX=false
-HITPAY_REDIRECT_URL=https://bys.beegoo.app/dashboard/tickets?payment=success
-HITPAY_WEBHOOK_URL=https://bys.beegoo.app/api/orders/webhook
+HITPAY_REDIRECT_URL=https://myluckywheels.com/dashboard/tickets?payment=success
+HITPAY_WEBHOOK_URL=https://myluckywheels.com/api/orders/webhook
 ```
 
 Then redeploy the API:

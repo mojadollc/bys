@@ -67,7 +67,7 @@ export class AuthService {
     await this.prisma.passwordReset.create({
       data: { email: user.email, token: setupToken, expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000) },
     });
-    const webUrl = this.config.get<string>('WEB_URL', 'https://bys.beegoo.app');
+    const webUrl = this.config.get<string>('WEB_URL', 'https://myluckywheels.com');
     this.email.sendGuestWelcome({
       toEmail: user.email,
       toName: user.name,
@@ -95,7 +95,7 @@ export class AuthService {
 
     // Welcome reward for upgrading
     await this.prisma.reward.create({
-      data: { userId, type: 'WELCOME_BONUS', points: 50, description: 'Welcome to BYS! Account upgraded.' },
+      data: { userId, type: 'WELCOME_BONUS', points: 50, description: 'Welcome to MyLuckyWheels! Account upgraded.' },
     });
     await this.prisma.user.update({ where: { id: userId }, data: { rewardPoints: { increment: 50 } } });
 
@@ -141,14 +141,14 @@ export class AuthService {
       data: { email: user.email, token: verifyToken, expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) },
     });
 
-    const webUrl = this.config.get<string>('WEB_URL', 'https://bys.beegoo.app');
+    const webUrl = this.config.get<string>('WEB_URL', 'https://myluckywheels.com');
     this.email.sendVerificationEmail({
       toEmail: user.email,
       toName: user.name,
       verifyUrl: `${webUrl}/auth/verify-email?token=${verifyToken}`,
     }).catch(() => {});
 
-    await this.createNotification(user.id, 'ACCOUNT_VERIFIED', 'Welcome to BYS!', 'Your account has been created. Please verify your email.');
+    await this.createNotification(user.id, 'ACCOUNT_VERIFIED', 'Welcome to MyLuckyWheels!', 'Your account has been created. Please verify your email.');
 
     const tokens = await this.generateTokens(user.id, user.email, user.role);
     return { user, ...tokens, verifyToken };
@@ -215,7 +215,7 @@ export class AuthService {
     await this.prisma.passwordReset.create({
       data: { email: dto.email, token, expiresAt: new Date(Date.now() + 60 * 60 * 1000) },
     });
-    const webUrl = this.config.get<string>('WEB_URL', 'https://bys.beegoo.app');
+    const webUrl = this.config.get<string>('WEB_URL', 'https://myluckywheels.com');
     this.email.sendPasswordResetEmail({
       toEmail:  user.email,
       toName:   user.name,
@@ -237,7 +237,7 @@ export class AuthService {
     await this.prisma.refreshToken.deleteMany({ where: { user: { email: record.email } } });
 
     const user = await this.prisma.user.findUnique({ where: { email: record.email }, select: { id: true } });
-    if (user) await this.createNotification(user.id, 'PASSWORD_CHANGED', 'Password Set', 'Your password has been set. Welcome to BYS!');
+    if (user) await this.createNotification(user.id, 'PASSWORD_CHANGED', 'Password Set', 'Your password has been set. Welcome to MyLuckyWheels!');
     return { message: 'Password reset successfully' };
   }
 

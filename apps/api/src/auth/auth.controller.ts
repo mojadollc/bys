@@ -102,7 +102,7 @@ export class AuthController {
     await this.emailService.sendVerificationEmail({
       toEmail: body.email,
       toName: body.name,
-      verifyUrl: 'https://bys.beegoo.app/auth/verify-email?token=test-preview-token',
+      verifyUrl: 'https://myluckywheels.com/auth/verify-email?token=test-preview-token',
     });
     return { message: `Verification email sent to ${body.email}` };
   }
@@ -113,7 +113,7 @@ export class AuthController {
     await this.emailService.sendTicketReceipt({
       toEmail:         body.email,
       toName:          body.name,
-      raffleTitle:     'BYS Raffle — Grand Draw 2026',
+      raffleTitle:     'MyLuckyWheels — Grand Draw 2026',
       tickets: [
         { ticketNumber: 4821, slotNumber: 4821, amountCents: 50000 },
         { ticketNumber: 4822, slotNumber: 4822, amountCents: 50000 },
@@ -122,7 +122,7 @@ export class AuthController {
       grandTotalCents: 103200,
       purchasedAt:     new Date(),
       drawDate:        new Date('2026-12-31T10:00:00+08:00'),
-      dashboardUrl:    'https://bys.beegoo.app/dashboard/orders?payment=success',
+      dashboardUrl:    'https://myluckywheels.com/dashboard/orders?payment=success',
       paymentMethod:   body.paymentMethod ?? 'qr_ph',
     });
     return { message: `Receipt email sent to ${body.email}` };

@@ -147,37 +147,44 @@ export class OrderService {
     }
 
     // Create one order per slot in a transaction (each slot = one ticket)
-    const orders = await this.prisma.$transaction(async (tx) => {
-      const created = [];
-      for (let i = 0; i < newSlots.length; i++) {
-        const slot = newSlots[i];
-        // Distribute discount proportionally across slots
-        const slotDiscount = i === newSlots.length - 1
-          ? discountCents - Math.round((discountCents / newSlots.length) * i)
-          : Math.round(discountCents / newSlots.length);
-        const slotAmount = Math.max(0, ticketPriceCents - slotDiscount);
-        // Fee is on the last slot only (single transaction fee)
-        const slotFee = i === newSlots.length - 1 ? feeCents : 0;
+    let orders: { id: string; amountCents: number; feeCents: number; slotNumber: number; [key: string]: unknown }[];
+    try {
+      orders = await this.prisma.$transaction(async (tx) => {
+        const created = [];
+        for (let i = 0; i < newSlots.length; i++) {
+          const slot = newSlots[i];
+          const slotDiscount = i === newSlots.length - 1
+            ? discountCents - Math.round((discountCents / newSlots.length) * i)
+            : Math.round(discountCents / newSlots.length);
+          const slotAmount = Math.max(0, ticketPriceCents - slotDiscount);
+          const slotFee = i === newSlots.length - 1 ? feeCents : 0;
 
-        const o = await tx.order.create({
-          data: {
-            userId,
-            raffleId: dto.raffleId,
-            slotNumber: slot,
-            amountCents: slotAmount,
-            feePercent,
-            feeCents: slotFee,
-            idempotencyKey: `${dto.idempotencyKey}-${slot}`,
-            status: 'PENDING',
-          },
-        });
-        await tx.paymentAttempt.create({
-          data: { orderId: o.id, amountCents: slotAmount + slotFee, status: 'PENDING' },
-        });
-        created.push(o);
+          const o = await tx.order.create({
+            data: {
+              userId,
+              raffleId: dto.raffleId,
+              slotNumber: slot,
+              amountCents: slotAmount,
+              feePercent,
+              feeCents: slotFee,
+              idempotencyKey: `${dto.idempotencyKey}-${slot}`,
+              status: 'PENDING',
+            },
+          });
+          await tx.paymentAttempt.create({
+            data: { orderId: o.id, amountCents: slotAmount + slotFee, status: 'PENDING' },
+          });
+          created.push(o);
+        }
+        return created;
+      });
+    } catch (e: unknown) {
+      // Prisma P2002 = unique constraint violation on idempotencyKey
+      if ((e as { code?: string })?.code === 'P2002') {
+        throw new BadRequestException('A duplicate order was detected. Please refresh and try again.');
       }
-      return created;
-    });
+      throw e;
+    }
 
     // Store idempotency → first orderId
     await this.redis.client.set(idempKey, orders[0].id, 'EX', IDEMPOTENCY_TTL);

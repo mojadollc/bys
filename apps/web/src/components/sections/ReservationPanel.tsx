@@ -9,6 +9,7 @@ import type { SlotReservation } from '@bys/types';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/utils';
 import { authApi } from '@/lib/auth/api';
+import { tokenStore } from '@/lib/auth/tokens';
 import { CheckoutConfirmModal } from '@/components/checkout/CheckoutConfirmModal';
 import { useAuth } from '@/context/AuthContext';
 
@@ -75,7 +76,8 @@ export function ReservationPanel({
     setShowConfirm(false);
     try {
       if (!isAuthenticated && name && email) {
-        await guestLogin(name.trim(), email.trim(), phone?.trim());
+        const guestData = await authApi.guestLogin({ name: name.trim(), email: email.trim(), phone: phone?.trim() });
+        tokenStore.setTokens(guestData.accessToken, guestData.refreshToken);
         const { failed } = await authApi.reserveMany(raffleId, pendingInCart);
         if (failed.length === pendingInCart.length) {
           throw new Error('All selected slots were taken while you were filling in your details. Please choose new slots.');
@@ -85,7 +87,7 @@ export function ReservationPanel({
         }
         const failedSet = new Set(failed);
         const availableSlots = pendingInCart.filter((s) => !failedSet.has(s));
-        const idempotencyKey = `${raffleId}-${availableSlots.slice().sort((a, b) => a - b).join('-')}`;
+        const idempotencyKey = `${raffleId}-${guestData.user.id}-${availableSlots.slice().sort((a, b) => a - b).join('-')}`;
         const result = await authApi.createOrder(raffleId, availableSlots, idempotencyKey);
         if (result.paymentUrl) { window.location.href = result.paymentUrl; return; }
         setPaidSlots(result.orders.map((o: { slotNumber: number }) => o.slotNumber));
@@ -94,7 +96,7 @@ export function ReservationPanel({
       } else if (name && email && user && (name !== user.name || email !== user.email)) {
         await authApi.updateProfile({ name, email }).catch(() => {});
       }
-      const idempotencyKey = `${raffleId}-${pendingInCart.slice().sort((a, b) => a - b).join('-')}`;
+      const idempotencyKey = `${raffleId}-${user!.id}-${pendingInCart.slice().sort((a, b) => a - b).join('-')}`;
       const result = await authApi.createOrder(raffleId, pendingInCart, idempotencyKey);
       if (result.paymentUrl) { window.location.href = result.paymentUrl; return; }
       setPaidSlots(result.orders.map((o: { slotNumber: number }) => o.slotNumber));

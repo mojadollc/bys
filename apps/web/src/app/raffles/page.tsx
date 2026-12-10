@@ -6,7 +6,39 @@ import { api } from '@/lib/api';
 import type { Raffle } from '@bys/types';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: 'Active Raffles — BYS' };
+export const metadata: Metadata = {
+  title: 'Active Raffles — Buy Raffle Tickets Online Philippines',
+  description:
+    'Browse all active online raffles in the Philippines. Pick your lucky slot, pay securely, and watch the live draw. Win a car today at MyLuckyWheels — DTI-registered & 100% legit.',
+  keywords: [
+    'active raffle Philippines 2025',
+    'buy raffle ticket online Philippines',
+    'car raffle Philippines',
+    'online raffle legit Philippines',
+    'live draw raffle Philippines',
+    'win a car Philippines',
+    'raffle ticket cheap Philippines',
+    'DTI registered raffle',
+    'MyLuckyWheels raffles',
+  ],
+  alternates: { canonical: 'https://myluckywheels.com/raffles' },
+  openGraph: {
+    title: 'Active Raffles — Win a Car Online | MyLuckyWheels Philippines',
+    description:
+      'Pick your lucky slot from our live car raffles. DTI-registered, transparent, and 100% legit. Join thousands of winners at myluckywheels.com.',
+    url: 'https://myluckywheels.com/raffles',
+    siteName: 'MyLuckyWheels',
+    images: [{ url: 'https://myluckywheels.com/og-image.jpg', width: 1200, height: 630, alt: 'MyLuckyWheels Active Raffles Philippines' }],
+    type: 'website',
+    locale: 'en_PH',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Active Raffles — Win a Car Online | MyLuckyWheels Philippines',
+    description: 'Pick your lucky slot. Watch the live draw. Win your dream car. 100% legit & DTI-registered.',
+    images: ['https://myluckywheels.com/og-image.jpg'],
+  },
+};
 
 async function getRaffles(): Promise<Raffle[]> {
   try { return (await api.get<Raffle[]>('/raffles')).filter((raffle) => raffle.status !== 'DRAFT'); }

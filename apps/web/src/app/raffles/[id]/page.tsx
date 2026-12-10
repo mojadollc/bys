@@ -16,7 +16,47 @@ function formatPrice(amount: number | string) {
 }
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: 'Raffle Details' };
+
+export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
+  const raffle = await getRaffle(params.id);
+  if (!raffle) return { title: 'Raffle Not Found' };
+
+  const title = `${raffle.title} — Buy a Slot | MyLuckyWheels Philippines`;
+  const description = `Join the "${raffle.title}" raffle at MyLuckyWheels. Pick your lucky slot for ₱${Number(raffle.ticketPrice).toLocaleString('en-PH')}, watch the live draw, and win. DTI-registered & 100% legit online raffle Philippines.`;
+  const image = raffle.imageUrl || 'https://myluckywheels.com/og-image.jpg';
+  const url = `https://myluckywheels.com/raffles/${raffle.id}`;
+
+  return {
+    title,
+    description,
+    keywords: [
+      raffle.title,
+      'online raffle Philippines',
+      'car raffle Philippines',
+      'buy raffle ticket online Philippines',
+      'win a car Philippines',
+      'live draw raffle Philippines',
+      'DTI registered raffle',
+      'MyLuckyWheels',
+    ],
+    alternates: { canonical: url },
+    openGraph: {
+      title,
+      description,
+      url,
+      siteName: 'MyLuckyWheels',
+      images: [{ url: image, width: 1200, height: 630, alt: raffle.title }],
+      type: 'website',
+      locale: 'en_PH',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [image],
+    },
+  };
+}
 
 async function getRaffle(id: string): Promise<Raffle | null> {
   try {
@@ -51,8 +91,47 @@ export default async function RaffleDetailPage({ params }: { params: { id: strin
 
   const image = raffle.imageUrl || vehicle?.imageUrls?.[0] || 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=1200&q=80';
 
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Event',
+    name: raffle.title,
+    description: raffle.description,
+    url: `https://myluckywheels.com/raffles/${raffle.id}`,
+    image,
+    startDate: raffle.drawDate,
+    endDate: raffle.drawDate,
+    eventStatus: raffle.status === 'ACTIVE'
+      ? 'https://schema.org/EventScheduled'
+      : 'https://schema.org/EventCompleted',
+    eventAttendanceMode: 'https://schema.org/OnlineEventAttendanceMode',
+    location: {
+      '@type': 'VirtualLocation',
+      url: 'https://myluckywheels.com',
+    },
+    organizer: {
+      '@type': 'Organization',
+      name: 'MyLuckyWheels',
+      url: 'https://myluckywheels.com',
+    },
+    offers: {
+      '@type': 'Offer',
+      name: 'Raffle Slot',
+      price: Number(raffle.ticketPrice),
+      priceCurrency: 'PHP',
+      availability: raffle.status === 'ACTIVE'
+        ? 'https://schema.org/InStock'
+        : 'https://schema.org/SoldOut',
+      url: `https://myluckywheels.com/raffles/${raffle.id}`,
+      validFrom: new Date().toISOString(),
+    },
+  };
+
   return (
     <div className="pt-[var(--nav-height)] bg-dark-900 min-h-screen pb-24">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <div className="container-bys py-4">
         <Link href="/raffles" className="inline-flex items-center gap-2 text-dark-300 hover:text-white text-sm mb-4 transition-colors">
           <ArrowLeft className="w-4 h-4" /> Back to Raffles

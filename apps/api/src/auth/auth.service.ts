@@ -190,6 +190,31 @@ export class AuthService {
     return { message: 'Logged out' };
   }
 
+  // ── Resend Verification Email ────────────────────────────────────────────────
+
+  async resendVerificationEmail(userId: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new NotFoundException('User not found');
+    if (user.isEmailVerified) throw new BadRequestException('Email is already verified');
+
+    // Invalidate any existing tokens for this email
+    await this.prisma.emailVerification.deleteMany({ where: { email: user.email } });
+
+    const verifyToken = randomBytes(32).toString('hex');
+    await this.prisma.emailVerification.create({
+      data: { email: user.email, token: verifyToken, expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) },
+    });
+
+    const webUrl = this.config.get<string>('WEB_URL', 'https://myluckywheels.com');
+    await this.email.sendVerificationEmail({
+      toEmail: user.email,
+      toName: user.name,
+      verifyUrl: `${webUrl}/auth/verify-email?token=${verifyToken}`,
+    });
+
+    return { message: 'Verification email sent' };
+  }
+
   // ── Verify Email ────────────────────────────────────────────────────────────
 
   async verifyEmail(dto: VerifyEmailDto) {

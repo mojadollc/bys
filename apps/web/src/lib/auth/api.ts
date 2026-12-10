@@ -32,6 +32,9 @@ async function authFetchWithToken<T>(path: string, init: RequestInit = {}): Prom
 }
 
 export const authApi = {
+  resendVerificationEmail: () =>
+    authFetchWithToken<{ message: string }>('/auth/resend-verification', { method: 'POST' }),
+
   register: (data: { email: string; name: string; password: string; referralCode?: string }) =>
     authFetch<{ user: AuthUser; accessToken: string; refreshToken: string; verifyToken: string }>('/auth/register', { method: 'POST', body: JSON.stringify(data) }),
 

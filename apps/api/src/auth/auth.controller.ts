@@ -54,6 +54,14 @@ export class AuthController {
     return this.authService.logout(dto.refreshToken);
   }
 
+  @Post('resend-verification')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.OK)
+  resendVerification(@CurrentUser() user: { id: string }) {
+    return this.authService.resendVerificationEmail(user.id);
+  }
+
   @Post('verify-email')
   @HttpCode(HttpStatus.OK)
   verifyEmail(@Body() dto: VerifyEmailDto) {

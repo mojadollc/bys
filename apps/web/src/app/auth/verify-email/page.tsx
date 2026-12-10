@@ -10,31 +10,26 @@ type Step = 'send' | 'sent' | 'verifying' | 'done' | 'error';
 
 export default function VerifyEmailPage() {
   const { user, refreshUser } = useAuth();
-  const [step, setStep]       = useState<Step>('send');
-  const [error, setError]     = useState('');
+  const [step, setStep]   = useState<Step>('send');
+  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  // Handle token in URL — user clicked the link in their email
   useEffect(() => {
-    async function tryComplete() {
-      const params = new URLSearchParams(window.location.search);
-      if (!params.get('verified') && !params.get('oobCode')) return;
+    const params = new URLSearchParams(window.location.search);
+    const token  = params.get('token');
+    if (!token) return;
 
-      setStep('verifying');
-      setLoading(true);
-      try {
-        const { auth } = await import('@/lib/firebase');
-        if (!auth) throw new Error('Firebase not configured');
-        await auth.currentUser?.reload();
-        const idToken = await auth.currentUser?.getIdToken(true);
-        if (idToken) await authApi.verifyFirebaseEmail(idToken);
-        await refreshUser();
-        setStep('done');
-      } catch (err: unknown) {
+    setStep('verifying');
+    setLoading(true);
+    authApi.verifyEmail(token)
+      .then(() => refreshUser())
+      .then(() => setStep('done'))
+      .catch((err: unknown) => {
         setError(err instanceof Error ? err.message : 'Verification failed');
         setStep('error');
-      } finally { setLoading(false); }
-    }
-    tryComplete();
+      })
+      .finally(() => setLoading(false));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -42,17 +37,13 @@ export default function VerifyEmailPage() {
     setLoading(true);
     setError('');
     try {
-      const { sendEmailVerification } = await import('firebase/auth');
-      const { auth } = await import('@/lib/firebase');
-      if (!auth) throw new Error('Firebase is not configured. Contact the administrator.');
-      if (!auth.currentUser) throw new Error('No Firebase session. Please log in again.');
-      await sendEmailVerification(auth.currentUser, {
-        url: `${window.location.origin}/auth/verify-email`,
-      });
+      await authApi.resendVerificationEmail();
       setStep('sent');
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to send link');
-    } finally { setLoading(false); }
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -79,7 +70,7 @@ export default function VerifyEmailPage() {
                 <Mail className="w-8 h-8 text-brand-500" />
               </div>
               <h2 className="text-2xl font-black text-slate-900 mb-2">Verify Your Email</h2>
-              <p className="text-slate-500 text-sm mb-1">We'll send a sign-in link to:</p>
+              <p className="text-slate-500 text-sm mb-1">We&apos;ll send a verification link to:</p>
               <p className="text-slate-900 font-semibold mb-6">{user?.email}</p>
               {error && <p className="text-red-500 text-sm mb-4">{error}</p>}
               <button
@@ -114,7 +105,7 @@ export default function VerifyEmailPage() {
           )}
 
           {/* Verifying step */}
-          {(step === 'verifying' || (step === 'send' && loading)) && (
+          {step === 'verifying' && (
             <>
               <Loader2 className="w-12 h-12 text-brand-500 mb-4 animate-spin" />
               <h2 className="text-xl font-black text-slate-900">Verifying your email…</h2>

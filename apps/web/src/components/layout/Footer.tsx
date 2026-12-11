@@ -194,11 +194,9 @@ export function Footer() {
                   { src: 'https://framerusercontent.com/images/ci2q2Tf3aNP9Ob5oWeqmhSZfc.png?scale-down-to=512&width=600&height=97',         alt: 'QRPh / InstaPay / PESONet', w: 180, h: 29 },
                   { src: 'https://framerusercontent.com/images/GM9K4b0LutAZLcmm6ylDwTwfUE.png?width=380&height=80',                          alt: 'Visa / Mastercard / GCash', w: 143, h: 30 },
                 ].map(({ src, alt, w, h }) => (
-                  <div key={alt}
-                    className="flex items-center px-3 py-2 rounded-xl"
-                    style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)' }}>
+                  <div key={alt} className="flex items-center px-1 py-1">
                     <Image src={src} alt={alt} width={w} height={h}
-                      className="w-auto object-contain opacity-80 hover:opacity-100 transition-opacity"
+                      className="w-auto object-contain transition-opacity"
                       style={{ maxHeight: '32px' }}
                       unoptimized
                     />

@@ -162,22 +162,79 @@ export default async function HomePage() {
 
               {/* CTAs */}
               <div className="flex flex-col sm:flex-row gap-2.5">
-                <Link href={raffleHref}
-                  className="flex items-center justify-center gap-2 rounded-2xl font-black text-black text-base transition-all active:scale-[0.97] hover:scale-[1.02]"
-                  style={{
-                    background: 'linear-gradient(135deg, #FFBE0B, #FB5607)',
-                    boxShadow: '0 6px 28px rgba(251,86,7,0.45)',
-                    padding: 'clamp(0.85rem, 3vw, 1rem) clamp(1.5rem, 5vw, 2rem)',
-                  }}>
-                  <Zap className="w-5 h-5" />
-                  {ticketPrice ? `Pick a Slot — ₱${ticketPrice.toLocaleString('en-PH')}` : 'Pick a Slot'}
-                </Link>
+                <div className="relative">
+                  {/* Pulsing glow ring */}
+                  <div className="absolute inset-0 rounded-2xl pointer-events-none"
+                    style={{
+                      background: 'linear-gradient(135deg,#FFBE0B,#FB5607)',
+                      filter: 'blur(10px)',
+                      opacity: 0.6,
+                      transform: 'scale(1.08)',
+                      animation: 'ctaGlow 1.4s ease-in-out infinite',
+                    }}
+                  />
+                  {/* Urgency label */}
+                  <p className="absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] font-black uppercase tracking-widest text-amber-300"
+                    style={{ animation: 'urgencyBlink 1.2s ease-in-out infinite', textShadow: '0 0 8px rgba(250,204,21,0.8)' }}>
+                    🔥 Slots filling fast!
+                  </p>
+                  <Link href={raffleHref}
+                    className="relative flex flex-col items-center justify-center gap-0.5 rounded-2xl font-black text-black transition-all active:scale-[0.97] hover:scale-[1.03] overflow-hidden"
+                    style={{
+                      background: 'linear-gradient(135deg, #FFBE0B 0%, #FB5607 50%, #FFBE0B 100%)',
+                      backgroundSize: '200% 100%',
+                      boxShadow: '0 6px 28px rgba(251,86,7,0.5)',
+                      padding: 'clamp(0.9rem, 3vw, 1.1rem) clamp(1.8rem, 5vw, 2.5rem)',
+                      animation: 'ctaGradShift 2.5s linear infinite',
+                      minWidth: '220px',
+                    }}>
+                    {/* Shimmer sweep */}
+                    <span className="absolute inset-0 pointer-events-none"
+                      style={{
+                        background: 'linear-gradient(105deg, transparent 35%, rgba(255,255,255,0.28) 50%, transparent 65%)',
+                        animation: 'ctaSweep 2s ease-in-out infinite',
+                      }}
+                    />
+                    <span className="relative z-10 flex items-center gap-2 text-base sm:text-lg">
+                      <Zap className="w-5 h-5" style={{ animation: 'zapWiggle 1.6s ease-in-out infinite' }} />
+                      {ticketPrice ? `Pick a Slot — ₱${ticketPrice.toLocaleString('en-PH')}` : 'Pick a Slot'}
+                    </span>
+                    <span className="relative z-10 text-black/60 font-bold text-[10px] uppercase tracking-widest">
+                      Tap to choose your lucky number
+                    </span>
+                  </Link>
+                </div>
                 <Link href="/trust"
                   className="flex items-center justify-center gap-2 rounded-2xl font-bold text-white/70 text-sm border border-white/10 hover:border-white/20 hover:text-white transition-all"
                   style={{ background: 'rgba(255,255,255,0.04)', padding: '0.85rem 1.5rem' }}>
                   <Play className="w-4 h-4" /> How It Works
                 </Link>
               </div>
+
+              <style>{`
+                @keyframes ctaGlow {
+                  0%,100% { opacity: 0.5; transform: scale(1.06); }
+                  50%     { opacity: 0.85; transform: scale(1.12); }
+                }
+                @keyframes ctaGradShift {
+                  0%   { background-position: 0% 50%; }
+                  100% { background-position: 200% 50%; }
+                }
+                @keyframes ctaSweep {
+                  0%   { transform: translateX(-100%); }
+                  60%  { transform: translateX(200%); }
+                  100% { transform: translateX(200%); }
+                }
+                @keyframes zapWiggle {
+                  0%,100% { transform: rotate(0deg) scale(1); }
+                  25%     { transform: rotate(-15deg) scale(1.15); }
+                  75%     { transform: rotate(15deg) scale(1.15); }
+                }
+                @keyframes urgencyBlink {
+                  0%,100% { opacity: 1; }
+                  50%     { opacity: 0.4; }
+                }
+              `}</style>
 
               {/* Trust badges — single row, smaller on mobile */}
               <div className="flex items-center gap-4 text-xs text-white/35">

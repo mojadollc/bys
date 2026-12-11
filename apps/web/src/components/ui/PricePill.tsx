@@ -17,6 +17,26 @@ export function PricePill({ price }: { price: string }) {
       className="relative flex items-center gap-2 px-4 py-2.5 rounded-2xl overflow-visible"
       style={{ background: 'rgba(255,190,11,0.1)', border: '1px solid rgba(255,190,11,0.35)' }}
     >
+      {/* ★ Starburst promo badge ★ */}
+      <div
+        className="absolute pointer-events-none z-20"
+        style={{ top: '-14px', right: '-14px', width: '44px', height: '44px', animation: 'starSpin 6s linear infinite' }}
+      >
+        <div
+          className="absolute inset-0"
+          style={{
+            background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
+            clipPath: 'polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)',
+            filter: 'drop-shadow(0 0 6px rgba(239,68,68,0.9))',
+          }}
+        />
+        <span
+          className="absolute inset-0 flex items-center justify-center text-white font-black text-center leading-none"
+          style={{ fontSize: '8px', textShadow: '0 1px 2px rgba(0,0,0,0.5)', paddingTop: '2px' }}
+        >
+          PER<br/>SLOT
+        </span>
+      </div>
       {/* ── Santa hat — positioned top-left corner of pill ── */}
       <div
         className="absolute pointer-events-none"
@@ -80,6 +100,11 @@ export function PricePill({ price }: { price: string }) {
         @keyframes bulbBlink {
           0%,100% { opacity: 1; }
           45%,55% { opacity: 0.12; filter: brightness(0.2); }
+        }
+        @keyframes starSpin {
+          0%   { transform: rotate(0deg) scale(1); }
+          50%  { transform: rotate(180deg) scale(1.12); }
+          100% { transform: rotate(360deg) scale(1); }
         }
       `}</style>
     </div>

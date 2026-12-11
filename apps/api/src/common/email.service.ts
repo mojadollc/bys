@@ -179,14 +179,14 @@ export class EmailService {
       `₱${(cents / 100).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
 
     const pmLabel = (method?: string): string => {
-      if (!method) return 'HitPay';
+      if (!method) return 'Xendit';
       const map: Record<string, string> = {
-        paynow_online: 'PayNow (Online)', qr_ph: 'QRPh',
-        otc_nonbank: 'OTC Non-Bank',     otc_bank: 'OTC Bank',
-        card: 'Credit / Debit Card',     grabpay: 'GrabPay',
-        wechat: 'WeChat Pay',            alipay: 'Alipay', fpx: 'FPX',
+        CREDIT_CARD: 'Credit / Debit Card', DEBIT_CARD: 'Credit / Debit Card',
+        EWALLET: 'eWallet', GCASH: 'GCash', MAYA: 'Maya',
+        OVER_THE_COUNTER: 'Over the Counter', VIRTUAL_ACCOUNT: 'Virtual Account',
+        QR_CODE: 'QR Code', CARD: 'Credit / Debit Card',
       };
-      return map[method] ?? method.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+      return map[method.toUpperCase()] ?? method.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
     };
 
     const dateStr     = data.purchasedAt.toLocaleString('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'long', timeStyle: 'short' });
@@ -314,7 +314,7 @@ export class EmailService {
               Payment processed securely by
             </p>
             <p style="margin:0 0 6px;font-size:14px;font-weight:700;color:${ORANGE};">
-              HitPay Payment Solutions Pte. Ltd.
+              Xendit
             </p>
             <p style="margin:0;font-size:11px;color:#a1a1aa;line-height:1.6;">
               Your payment details are encrypted and never stored by MyLuckyWheels.

@@ -7,51 +7,8 @@ import {
 } from 'lucide-react';
 import { adminApi } from '@/lib/auth/admin-api';
 
-// ── HitPay PH fee schedule (as published) ────────────────────────────────────
-// Source: HitPay Philippines pricing page
-const HITPAY_METHODS = [
-  {
-    id: 'qr_ph',
-    icon: QrCode,
-    name: 'QR Ph',
-    desc: 'InstaPay / PESONet via participating sender banks',
-    feePercent: 1,
-    feeFixed: 20,
-    rule: 'Whichever is higher',
-    color: 'indigo',
-    envPercent: 'HITPAY_QRPH_FEE_PERCENT',
-    envFixed:   'HITPAY_QRPH_FEE_FIXED_CENTS',
-    defaultPercent: '1',
-    defaultFixed: '2000',
-  },
-  {
-    id: 'otc',
-    icon: Building2,
-    name: 'Over the Counter',
-    desc: 'Bayad, ECPay and Palawan Pawnshop',
-    feePercent: 1.5,
-    feeFixed: 30,
-    rule: 'Whichever is higher',
-    color: 'amber',
-    envPercent: 'HITPAY_OTC_FEE_PERCENT',
-    envFixed:   'HITPAY_OTC_FEE_FIXED_CENTS',
-    defaultPercent: '1.5',
-    defaultFixed: '3000',
-  },
-  {
-    id: 'cards',
-    icon: CreditCard,
-    name: 'Credit / Debit Cards',
-    desc: 'Visa, Mastercard, JCB',
-    feePercent: 3.4,
-    feeFixed: 15,
-    rule: 'Percent + fixed',
-    color: 'violet',
-    envPercent: 'HITPAY_FEE_PERCENT',
-    envFixed:   'HITPAY_FEE_FIXED_CENTS',
-    defaultPercent: '3.4',
-    defaultFixed: '1500',
-  },
+// ── Xendit PH fee schedule ────────────────────────────────────────────────────
+const XENDIT_METHODS = [
   {
     id: 'ewallet',
     icon: Smartphone,
@@ -61,9 +18,51 @@ const HITPAY_METHODS = [
     feeFixed: 0,
     rule: 'Percent only',
     color: 'emerald',
-    envPercent: 'HITPAY_EWALLET_FEE_PERCENT',
-    envFixed:   'HITPAY_EWALLET_FEE_FIXED_CENTS',
+    envPercent: 'XENDIT_FEE_PERCENT',
+    envFixed:   'XENDIT_FEE_FIXED_CENTS',
     defaultPercent: '2.5',
+    defaultFixed: '0',
+  },
+  {
+    id: 'cards',
+    icon: CreditCard,
+    name: 'Credit / Debit Cards',
+    desc: 'Visa, Mastercard, JCB',
+    feePercent: 3.5,
+    feeFixed: 15,
+    rule: 'Percent + fixed',
+    color: 'violet',
+    envPercent: 'XENDIT_FEE_PERCENT',
+    envFixed:   'XENDIT_FEE_FIXED_CENTS',
+    defaultPercent: '3.5',
+    defaultFixed: '1500',
+  },
+  {
+    id: 'otc',
+    icon: Building2,
+    name: 'Over the Counter',
+    desc: 'Indomaret, Alfamart, 7-Eleven',
+    feePercent: 1.5,
+    feeFixed: 30,
+    rule: 'Whichever is higher',
+    color: 'amber',
+    envPercent: 'XENDIT_FEE_PERCENT',
+    envFixed:   'XENDIT_FEE_FIXED_CENTS',
+    defaultPercent: '1.5',
+    defaultFixed: '3000',
+  },
+  {
+    id: 'va',
+    icon: QrCode,
+    name: 'Virtual Account / QR',
+    desc: 'Bank transfer via virtual account or QR code',
+    feePercent: 1,
+    feeFixed: 0,
+    rule: 'Percent only',
+    color: 'indigo',
+    envPercent: 'XENDIT_FEE_PERCENT',
+    envFixed:   'XENDIT_FEE_FIXED_CENTS',
+    defaultPercent: '1',
     defaultFixed: '0',
   },
 ];
@@ -122,7 +121,7 @@ function SecretField({ label, envKey, value, onChange }: { label: string; envKey
 // ── Fee Method Card ───────────────────────────────────────────────────────────
 
 function FeeMethodCard({ method, pctValue, fixedValue, onPctChange, onFixedChange }: {
-  method: typeof HITPAY_METHODS[0];
+  method: typeof XENDIT_METHODS[0];
   pctValue: string;
   fixedValue: string;
   onPctChange: (v: string) => void;
@@ -156,7 +155,7 @@ function FeeMethodCard({ method, pctValue, fixedValue, onPctChange, onFixedChang
       <div className="px-4 py-4 space-y-4">
         {/* Published rate info */}
         <div className="bg-gray-900/60 border border-gray-800 rounded-xl px-4 py-3 space-y-1">
-          <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">HitPay Published Rate</p>
+          <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Xendit Published Rate</p>
           <p className="text-white font-black text-lg">
             {method.feePercent}%{method.feeFixed > 0 ? ` or ₱${method.feeFixed}` : ''}
           </p>
@@ -226,7 +225,7 @@ function FeeSimulator({ fees }: { fees: Record<string, { pct: string; fixed: str
             className="flex-1 bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-white text-xl font-bold text-center focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
         <div className="space-y-2">
-          {HITPAY_METHODS.map((m) => {
+          {XENDIT_METHODS.map((m) => {
             const c = COLOR_MAP[m.color];
             const Icon = m.icon;
             const f = fees[m.id];
@@ -293,19 +292,17 @@ export default function AdminPaymentsPage() {
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [restarting, setRestarting] = useState(false);
-  const [provider, setProvider] = useState('hitpay');
+  const [provider, setProvider] = useState('xendit');
 
-  // Per-method fee state
   const [fees, setFees] = useState<Record<string, { pct: string; fixed: string }>>(() =>
-    Object.fromEntries(HITPAY_METHODS.map((m) => [m.id, { pct: m.defaultPercent, fixed: m.defaultFixed }]))
+    Object.fromEntries(XENDIT_METHODS.map((m) => [m.id, { pct: m.defaultPercent, fixed: m.defaultFixed }]))
   );
 
-  // HitPay credentials
-  const [apiKey, setApiKey] = useState('');
-  const [webhookSalt, setWebhookSalt] = useState('');
-  const [sandbox, setSandbox] = useState(false);
+  // Xendit credentials
+  const [secretKey, setSecretKey] = useState('');
+  const [publicKey, setPublicKey] = useState('');
+  const [webhookToken, setWebhookToken] = useState('');
   const [redirectUrl, setRedirectUrl] = useState('');
-  const [webhookUrl, setWebhookUrl] = useState('');
 
   const BASE = process.env.NEXT_PUBLIC_API_URL ?? 'https://bys.beegoo.app/api';
 
@@ -314,18 +311,18 @@ export default function AdminPaymentsPage() {
       const [s, e] = await Promise.all([adminApi.getStats(), adminApi.getEnvVars()]);
       setStats(s);
       setEnv(e);
-      setProvider(e.PAYMENT_PROVIDER || 'hitpay');
-      setApiKey(e.HITPAY_API_KEY || '');
-      setWebhookSalt(e.HITPAY_WEBHOOK_SALT || '');
-      setSandbox(e.HITPAY_SANDBOX === 'true');
-      setRedirectUrl(e.HITPAY_REDIRECT_URL || '');
-      setWebhookUrl(e.HITPAY_WEBHOOK_URL || '');
-      // Load per-method fees from env
+      setProvider(e.PAYMENT_PROVIDER || 'xendit');
+      setSecretKey(e.XENDIT_SECRET_KEY || '');
+      setPublicKey(e.XENDIT_PUBLIC_KEY || '');
+      setWebhookToken(e.XENDIT_WEBHOOK_TOKEN || '');
+      setRedirectUrl(e.XENDIT_REDIRECT_URL || '');
+      const fp = e.XENDIT_FEE_PERCENT || '3.5';
+      const ff = e.XENDIT_FEE_FIXED_CENTS || '1500';
       setFees({
-        qr_ph:   { pct: e.HITPAY_QRPH_FEE_PERCENT    || '1',   fixed: e.HITPAY_QRPH_FEE_FIXED_CENTS    || '2000' },
-        otc:     { pct: e.HITPAY_OTC_FEE_PERCENT      || '1.5', fixed: e.HITPAY_OTC_FEE_FIXED_CENTS      || '3000' },
-        cards:   { pct: e.HITPAY_FEE_PERCENT           || '3.4', fixed: e.HITPAY_FEE_FIXED_CENTS           || '1500' },
-        ewallet: { pct: e.HITPAY_EWALLET_FEE_PERCENT  || '2.5', fixed: e.HITPAY_EWALLET_FEE_FIXED_CENTS  || '0' },
+        ewallet: { pct: fp, fixed: ff },
+        cards:   { pct: fp, fixed: ff },
+        otc:     { pct: fp, fixed: ff },
+        va:      { pct: fp, fixed: ff },
       });
     } catch { /* silent */ }
   }, []);
@@ -349,23 +346,16 @@ export default function AdminPaymentsPage() {
     e.preventDefault();
     setErr(''); setMsg(''); setSaving(true);
     try {
-      const vars: Record<string, string> = {
-        PAYMENT_PROVIDER: provider,
-        HITPAY_SANDBOX: sandbox ? 'true' : 'false',
-      };
-      if (apiKey)      vars.HITPAY_API_KEY      = apiKey;
-      if (webhookSalt) vars.HITPAY_WEBHOOK_SALT = webhookSalt;
-      if (redirectUrl) vars.HITPAY_REDIRECT_URL = redirectUrl;
-      if (webhookUrl)  vars.HITPAY_WEBHOOK_URL  = webhookUrl;
-
-      // Per-method fees
-      HITPAY_METHODS.forEach((m) => {
-        const f = fees[m.id];
-        if (f) {
-          vars[m.envPercent] = f.pct;
-          vars[m.envFixed]   = f.fixed;
-        }
-      });
+      const vars: Record<string, string> = { PAYMENT_PROVIDER: provider };
+      if (secretKey)    vars.XENDIT_SECRET_KEY    = secretKey;
+      if (publicKey)    vars.XENDIT_PUBLIC_KEY    = publicKey;
+      if (webhookToken) vars.XENDIT_WEBHOOK_TOKEN = webhookToken;
+      if (redirectUrl)  vars.XENDIT_REDIRECT_URL  = redirectUrl;
+      const cardFee = fees['cards'];
+      if (cardFee) {
+        vars.XENDIT_FEE_PERCENT     = cardFee.pct;
+        vars.XENDIT_FEE_FIXED_CENTS = cardFee.fixed;
+      }
 
       await adminApi.saveEnvVars(vars);
       setMsg('Saved — restarting API…');
@@ -377,7 +367,7 @@ export default function AdminPaymentsPage() {
     } finally { setSaving(false); }
   }
 
-  const isLive = provider === 'hitpay' && !sandbox;
+  const isLive = provider === 'xendit';
 
   return (
     <div className="space-y-6 pb-10">
@@ -385,17 +375,12 @@ export default function AdminPaymentsPage() {
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-2xl font-black text-white">Payment Management</h1>
-          <p className="text-sm text-gray-500 mt-0.5">HitPay integration · fee configuration · live stats</p>
+          <p className="text-sm text-gray-500 mt-0.5">Xendit integration · fee configuration · live stats</p>
         </div>
         <div className="flex items-center gap-2">
           {isLive && (
             <span className="flex items-center gap-1.5 text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1.5 rounded-full">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" /> LIVE
-            </span>
-          )}
-          {sandbox && provider === 'hitpay' && (
-            <span className="flex items-center gap-1.5 text-xs font-bold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-3 py-1.5 rounded-full">
-              ⚗️ SANDBOX
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" /> LIVE · XENDIT
             </span>
           )}
           {provider === 'mock' && (
@@ -439,9 +424,9 @@ export default function AdminPaymentsPage() {
           <div className="p-4 space-y-4">
             <div className="grid grid-cols-3 gap-2">
               {[
-                { value: 'hitpay', label: 'HitPay', desc: 'QR Ph, OTC, Cards, Wallets' },
+                { value: 'xendit', label: 'Xendit', desc: 'GCash, Maya, Cards, OTC, VA' },
                 { value: 'mock',   label: 'Mock',   desc: 'Testing only — no real money' },
-                { value: 'stripe', label: 'Stripe', desc: 'Cards only' },
+                { value: 'hitpay', label: 'HitPay', desc: 'Legacy — not recommended' },
               ].map((p) => (
                 <button key={p.value} type="button" onClick={() => setProvider(p.value)}
                   className={`flex flex-col items-center gap-1 px-3 py-4 rounded-2xl border text-center transition-all touch-manipulation ${
@@ -454,91 +439,71 @@ export default function AdminPaymentsPage() {
                 </button>
               ))}
             </div>
-
-            {provider === 'hitpay' && (
-              <div className="flex items-center justify-between bg-gray-800 border border-gray-700 rounded-xl px-4 py-3">
-                <div>
-                  <p className="text-white text-sm font-semibold">Sandbox Mode</p>
-                  <p className="text-gray-500 text-xs">Use HitPay sandbox for testing</p>
-                </div>
-                <button type="button" onClick={() => setSandbox(v => !v)}
-                  className={`w-12 h-6 rounded-full transition-colors relative flex-shrink-0 ${sandbox ? 'bg-amber-500' : 'bg-gray-600'}`}>
-                  <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${sandbox ? 'translate-x-6' : 'translate-x-0.5'}`} />
-                </button>
-              </div>
-            )}
           </div>
         </div>
 
-        {/* HitPay credentials */}
-        {provider === 'hitpay' && (
+        {/* Xendit credentials */}
+        {provider === 'xendit' && (
           <div className="bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden">
             <div className="flex items-center gap-3 px-4 py-4 border-b border-gray-800">
-              <div className="w-8 h-8 rounded-lg bg-indigo-600/20 flex items-center justify-center">
-                <span className="text-indigo-400 font-black text-xs">HP</span>
+              <div className="w-8 h-8 rounded-lg bg-blue-600/20 flex items-center justify-center">
+                <span className="text-blue-400 font-black text-xs">XD</span>
               </div>
-              <h3 className="text-sm font-bold text-white">HitPay Credentials</h3>
-              <a href="https://dashboard.hit-pay.com" target="_blank" rel="noopener noreferrer"
-                className="ml-auto flex items-center gap-1 text-xs text-indigo-400 hover:text-indigo-300">
+              <h3 className="text-sm font-bold text-white">Xendit Credentials</h3>
+              <a href="https://dashboard.xendit.co" target="_blank" rel="noopener noreferrer"
+                className="ml-auto flex items-center gap-1 text-xs text-blue-400 hover:text-blue-300">
                 <ExternalLink className="w-3.5 h-3.5" /> Dashboard
               </a>
             </div>
             <div className="p-4 space-y-4">
-              <SecretField label="API Key" envKey="HITPAY_API_KEY" value={apiKey} onChange={setApiKey} />
-              <SecretField label="Webhook Salt" envKey="HITPAY_WEBHOOK_SALT" value={webhookSalt} onChange={setWebhookSalt} />
+              <SecretField label="Secret Key" envKey="XENDIT_SECRET_KEY" value={secretKey} onChange={setSecretKey} />
+              <SecretField label="Public Key" envKey="XENDIT_PUBLIC_KEY" value={publicKey} onChange={setPublicKey} />
+              <SecretField label="Webhook Token" envKey="XENDIT_WEBHOOK_TOKEN" value={webhookToken} onChange={setWebhookToken} />
               <div>
                 <label className="block text-xs font-semibold text-gray-400 mb-1.5">
-                  Redirect URL <code className="text-indigo-400 ml-1">HITPAY_REDIRECT_URL</code>
+                  Redirect URL <code className="text-blue-400 ml-1">XENDIT_REDIRECT_URL</code>
                 </label>
                 <div className="flex gap-2">
                   <input value={redirectUrl} onChange={(e) => setRedirectUrl(e.target.value)}
-                    placeholder="https://bys.beegoo.app/dashboard/tickets?payment=success"
-                    className="flex-1 bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-white text-sm font-mono placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                    placeholder="https://myluckywheels.com/dashboard/tickets?payment=success"
+                    className="flex-1 bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-white text-sm font-mono placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500" />
                   <CopyBtn value={redirectUrl} />
                 </div>
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-gray-400 mb-1.5">
-                  Webhook URL <code className="text-indigo-400 ml-1">HITPAY_WEBHOOK_URL</code>
-                </label>
-                <div className="flex gap-2">
-                  <input value={webhookUrl} onChange={(e) => setWebhookUrl(e.target.value)}
-                    placeholder="https://bys.beegoo.app/api/orders/webhook"
-                    className="flex-1 bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-white text-sm font-mono placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-                  <CopyBtn value={webhookUrl} />
+              <div className="bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 space-y-1">
+                <p className="text-xs font-semibold text-gray-400">Webhook URL <span className="text-gray-600">(set in Xendit dashboard)</span></p>
+                <div className="flex gap-2 items-center">
+                  <code className="text-xs text-blue-400 break-all flex-1">https://myluckywheels.com/api/orders/webhook/xendit</code>
+                  <CopyBtn value="https://myluckywheels.com/api/orders/webhook/xendit" />
                 </div>
               </div>
-              {!sandbox && (
-                <div className="flex items-start gap-3 bg-amber-500/10 border border-amber-500/30 rounded-xl px-4 py-3">
-                  <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
-                  <p className="text-amber-300 text-xs leading-relaxed">
-                    <strong>Live mode active.</strong> Real payments will be processed. Make sure your API key and webhook salt are from the HitPay production dashboard.
-                  </p>
-                </div>
-              )}
+              <div className="flex items-start gap-3 bg-amber-500/10 border border-amber-500/30 rounded-xl px-4 py-3">
+                <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
+                <p className="text-amber-300 text-xs leading-relaxed">
+                  <strong>Live mode active.</strong> Real payments will be processed. Keys must be from the Xendit production dashboard.
+                </p>
+              </div>
             </div>
           </div>
         )}
 
         {/* Fee schedule */}
-        {provider === 'hitpay' && (
+        {provider === 'xendit' && (
           <div className="space-y-4">
             <div className="flex items-center gap-3">
-              <TrendingUp className="w-5 h-5 text-indigo-400" />
+              <TrendingUp className="w-5 h-5 text-blue-400" />
               <h3 className="text-base font-bold text-white">Fee Schedule</h3>
-              <a href="https://hitpay.com/pricing/philippines" target="_blank" rel="noopener noreferrer"
-                className="ml-auto flex items-center gap-1 text-xs text-indigo-400 hover:text-indigo-300">
-                <ExternalLink className="w-3.5 h-3.5" /> HitPay PH Pricing
+              <a href="https://www.xendit.co/en-ph/fees/" target="_blank" rel="noopener noreferrer"
+                className="ml-auto flex items-center gap-1 text-xs text-blue-400 hover:text-blue-300">
+                <ExternalLink className="w-3.5 h-3.5" /> Xendit PH Pricing
               </a>
             </div>
             <p className="text-xs text-gray-500 -mt-2">
-              Configure the fee passed to buyers per payment method. Values are read live — no rebuild needed.
+              Configure the fee passed to buyers. Values are read live — no rebuild needed.
             </p>
             <div className="grid gap-4 sm:grid-cols-2">
-              {HITPAY_METHODS.map((m) => (
-                <FeeMethodCard
-                  key={m.id}
-                  method={m}
+              {XENDIT_METHODS.map((m) => (
+                <FeeMethodCard key={m.id} method={m}
                   pctValue={fees[m.id]?.pct ?? m.defaultPercent}
                   fixedValue={fees[m.id]?.fixed ?? m.defaultFixed}
                   onPctChange={(v) => setFees(f => ({ ...f, [m.id]: { ...f[m.id], pct: v } }))}
@@ -550,7 +515,7 @@ export default function AdminPaymentsPage() {
         )}
 
         {/* Fee simulator */}
-        {provider === 'hitpay' && <FeeSimulator fees={fees} />}
+        {provider === 'xendit' && <FeeSimulator fees={fees} />}
 
         {/* Save button */}
         <div className="sticky bottom-4 z-10">

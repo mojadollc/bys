@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Loader2, RefreshCw, ShoppingBag } from 'lucide-react';
+import { Loader2, RefreshCw, ShoppingBag, CreditCard } from 'lucide-react';
 import { adminApi, type AdminOrder } from '@/lib/auth/admin-api';
 import { formatDate } from '@/lib/utils';
 
@@ -11,6 +11,17 @@ const STATUS_STYLE: Record<string, string> = {
   REFUNDED:  'bg-purple-50 text-purple-700 ring-purple-200',
   CANCELLED: 'bg-slate-100 text-slate-500 ring-slate-200',
 };
+
+function pmLabel(method?: string): string {
+  if (!method) return 'Xendit';
+  const map: Record<string, string> = {
+    CREDIT_CARD: 'Card', DEBIT_CARD: 'Card',
+    EWALLET: 'eWallet', GCASH: 'GCash', MAYA: 'Maya', OVO: 'OVO',
+    OVER_THE_COUNTER: 'OTC', VIRTUAL_ACCOUNT: 'VA', QR_CODE: 'QR',
+    CARD: 'Card',
+  };
+  return map[method.toUpperCase()] ?? method.replace(/_/g, ' ');
+}
 
 const FILTERS = ['', 'PAID', 'PENDING', 'FAILED', 'REFUNDED'];
 
@@ -96,6 +107,9 @@ export default function AdminOrdersPage() {
                   </div>
                   <div className="text-right flex-shrink-0">
                     <p className="font-bold text-slate-900">₱{(o.amountCents / 100).toLocaleString('en-PH', { minimumFractionDigits: 2 })}</p>
+                    <span className="inline-flex items-center gap-1 text-xs text-slate-400">
+                      <CreditCard className="w-3 h-3" />{pmLabel((o as {paymentMethod?: string}).paymentMethod)}
+                    </span>
                     {o.status === 'PAID' && (
                       <button onClick={() => handleRefund(o)} disabled={acting === o.id}
                         className="text-xs text-red-500 font-medium disabled:opacity-40 touch-manipulation">
@@ -116,6 +130,7 @@ export default function AdminOrdersPage() {
                     <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">User</th>
                     <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Raffle / Slot</th>
                     <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Amount</th>
+                    <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Method</th>
                     <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
                     <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Date</th>
                     <th className="px-5 py-3" />
@@ -133,6 +148,11 @@ export default function AdminOrdersPage() {
                         <p className="text-indigo-600 font-mono text-xs">#{o.slotNumber}</p>
                       </td>
                       <td className="px-5 py-4 font-semibold text-slate-900">₱{(o.amountCents / 100).toLocaleString('en-PH', { minimumFractionDigits: 2 })}</td>
+                      <td className="px-5 py-4">
+                        <span className="inline-flex items-center gap-1 text-xs text-slate-500 bg-slate-100 px-2 py-1 rounded-full">
+                          <CreditCard className="w-3 h-3" />{pmLabel((o as {paymentMethod?: string}).paymentMethod)}
+                        </span>
+                      </td>
                       <td className="px-5 py-4">
                         <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ring-1 ${STATUS_STYLE[o.status] ?? 'bg-slate-100 text-slate-600 ring-slate-200'}`}>{o.status}</span>
                       </td>

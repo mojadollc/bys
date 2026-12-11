@@ -40,14 +40,16 @@ export class XenditProvider implements PaymentProvider {
   ): Promise<ChargeResult> {
     const amount = amountCents / 100;
 
+    // Use Xendit Invoice API — supports all payment methods (GCash, Maya, cards, OTC, VA)
+    // and returns a direct invoice_url for redirect with no extra config needed.
     const body = {
-      reference_id: idempotencyKey.slice(0, 255),
+      external_id: idempotencyKey.slice(0, 255),
       amount,
       currency,
-      payment_method_types: ['CREDIT_CARD', 'EWALLET', 'OVER_THE_COUNTER', 'QR_CODE', 'VIRTUAL_ACCOUNT'],
-      success_return_url: this.redirectUrl,
-      failure_return_url: this.redirectUrl.replace('payment=success', 'payment=failed'),
-      cancel_return_url: this.redirectUrl.replace('payment=success', 'payment=cancelled'),
+      payer_email: email || 'customer@myluckywheels.com',
+      description: `MyLuckyWheels ticket purchase`,
+      success_redirect_url: this.redirectUrl,
+      failure_redirect_url: this.redirectUrl.replace('payment=success', 'payment=failed'),
       customer: {
         given_names: customerName || 'Customer',
         email: email || undefined,
@@ -56,35 +58,30 @@ export class XenditProvider implements PaymentProvider {
     };
 
     try {
-      const res = await fetch(`${this.baseUrl}/payment_requests`, {
+      const res = await fetch(`${this.baseUrl}/v2/invoices`, {
         method: 'POST',
         headers: {
           Authorization: this.authHeader,
           'Content-Type': 'application/json',
-          'api-version': '2022-07-31',
         },
         body: JSON.stringify(body),
       });
 
       if (!res.ok) {
         const err = await res.text();
-        this.logger.error(`Xendit charge failed: ${res.status} ${err}`);
+        this.logger.error(`Xendit invoice failed: ${res.status} ${err}`);
         return { providerRef: '', status: 'FAILED', failureReason: `Xendit error: ${res.status} ${err}` };
       }
 
-      const data = await res.json() as { id: string; actions?: Array<{ action: string; url: string }>; invoice_url?: string };
-      this.logger.log(`Xendit payment request created: id=${data.id} orderId=${orderId}`);
+      const data = await res.json() as { id: string; invoice_url: string };
+      this.logger.log(`Xendit invoice created: id=${data.id} orderId=${orderId}`);
 
-      // V2: checkout URL is in actions array
-      const checkoutAction = data.actions?.find((a) => ['AUTH', 'RESEND_AUTH', 'CHECKOUT'].includes(a.action));
-      const checkoutUrl = checkoutAction?.url ?? data.invoice_url ?? '';
-
-      if (!checkoutUrl) {
-        this.logger.error(`Xendit: no checkout URL in response: ${JSON.stringify(data)}`);
-        return { providerRef: data.id, status: 'FAILED', failureReason: 'Xendit: no checkout URL returned' };
+      if (!data.invoice_url) {
+        this.logger.error(`Xendit: no invoice_url in response: ${JSON.stringify(data)}`);
+        return { providerRef: data.id, status: 'FAILED', failureReason: 'Xendit: no invoice URL returned' };
       }
 
-      return { providerRef: data.id, status: 'FAILED', failureReason: `REDIRECT:${checkoutUrl}` };
+      return { providerRef: data.id, status: 'FAILED', failureReason: `REDIRECT:${data.invoice_url}` };
     } catch (e) {
       this.logger.error(`Xendit charge exception: ${e}`);
       return { providerRef: '', status: 'FAILED', failureReason: String(e) };
@@ -144,7 +141,7 @@ export class XenditProvider implements PaymentProvider {
         amount?: number;
       };
 
-      // Prefer nested data object (V2 payment requests), fall back to flat
+      // Prefer nested data object (V2 payment requests), fall back to flat invoice shape
       const data = envelope.data ?? envelope;
       const id          = (data as { id?: string }).id ?? '';
       const referenceId = (data as { reference_id?: string; external_id?: string }).reference_id

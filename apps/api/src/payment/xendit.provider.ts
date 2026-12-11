@@ -1,5 +1,4 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { createHmac } from 'crypto';
 import type { PaymentProvider, ChargeResult, RefundResult, WebhookVerifyResult } from './payment-provider.interface';
 
 /**
@@ -42,13 +41,13 @@ export class XenditProvider implements PaymentProvider {
     const amount = amountCents / 100;
 
     const body = {
-      external_id: idempotencyKey.slice(0, 255),
+      reference_id: idempotencyKey.slice(0, 255),
       amount,
       currency,
-      checkout_method: 'ONE_TIME_PAYMENT',
-      channel_code: 'CREDIT_CARD',
-      success_redirect_url: this.redirectUrl,
-      failure_redirect_url: this.redirectUrl.replace('payment=success', 'payment=failed'),
+      payment_method_types: ['CREDIT_CARD', 'EWALLET', 'OVER_THE_COUNTER', 'QR_CODE', 'VIRTUAL_ACCOUNT'],
+      success_return_url: this.redirectUrl,
+      failure_return_url: this.redirectUrl.replace('payment=success', 'payment=failed'),
+      cancel_return_url: this.redirectUrl.replace('payment=success', 'payment=cancelled'),
       customer: {
         given_names: customerName || 'Customer',
         email: email || undefined,
@@ -73,12 +72,12 @@ export class XenditProvider implements PaymentProvider {
         return { providerRef: '', status: 'FAILED', failureReason: `Xendit error: ${res.status} ${err}` };
       }
 
-      const data = await res.json() as { id: string; actions?: Array<{ action: string; url: string }> };
+      const data = await res.json() as { id: string; actions?: Array<{ action: string; url: string }>; invoice_url?: string };
       this.logger.log(`Xendit payment request created: id=${data.id} orderId=${orderId}`);
 
-      // Find the checkout URL from actions array
-      const checkoutAction = data.actions?.find((a) => a.action === 'AUTH' || a.action === 'RESEND_AUTH');
-      const checkoutUrl = checkoutAction?.url ?? '';
+      // V2: checkout URL is in actions array
+      const checkoutAction = data.actions?.find((a) => ['AUTH', 'RESEND_AUTH', 'CHECKOUT'].includes(a.action));
+      const checkoutUrl = checkoutAction?.url ?? data.invoice_url ?? '';
 
       if (!checkoutUrl) {
         this.logger.error(`Xendit: no checkout URL in response: ${JSON.stringify(data)}`);
@@ -127,27 +126,46 @@ export class XenditProvider implements PaymentProvider {
     }
 
     try {
-      const payload = JSON.parse(rawBody) as {
-        id: string;
-        external_id: string;
-        status: string;
-        amount: number;
-        currency: string;
-        payment_method?: string;
+      // Xendit Payment Requests V2 payload shape:
+      // { event, business_id, created, data: { id, reference_id, status, amount, payment_method: { type } } }
+      const envelope = JSON.parse(rawBody) as {
+        event?: string;
+        data?: {
+          id: string;
+          reference_id?: string;
+          status: string;
+          amount: number;
+          payment_method?: { type?: string };
+        };
+        // flat shape fallback (older/invoice webhooks)
+        id?: string;
+        external_id?: string;
+        status?: string;
+        amount?: number;
       };
 
-      const amountCents = Math.round((payload.amount ?? 0) * 100);
-      // external_id = idempotencyKey we sent during charge()
-      const orderId = payload.external_id ?? payload.id;
-      const succeeded = ['SUCCEEDED', 'PAID', 'SETTLED', 'COMPLETED'].includes((payload.status ?? '').toUpperCase());
+      // Prefer nested data object (V2 payment requests), fall back to flat
+      const data = envelope.data ?? envelope;
+      const id          = (data as { id?: string }).id ?? '';
+      const referenceId = (data as { reference_id?: string; external_id?: string }).reference_id
+                       ?? (data as { external_id?: string }).external_id
+                       ?? id;
+      const status      = (data as { status?: string }).status ?? '';
+      const amount      = (data as { amount?: number }).amount ?? 0;
+      const pmType      = (data as { payment_method?: { type?: string } }).payment_method?.type;
+
+      const amountCents = Math.round(amount * 100);
+      const succeeded   = ['SUCCEEDED', 'PAID', 'SETTLED', 'COMPLETED'].includes(status.toUpperCase());
+
+      this.logger.log(`Xendit webhook event=${envelope.event} ref=${referenceId} status=${status}`);
 
       return {
         valid: true,
-        orderId,
+        orderId: referenceId,
         status: succeeded ? 'SUCCEEDED' : 'FAILED',
-        providerRef: payload.id,
+        providerRef: id,
         amountCents,
-        paymentMethod: payload.payment_method,
+        paymentMethod: pmType,
       };
     } catch (e) {
       this.logger.error(`Xendit webhook parse error: ${e}`);

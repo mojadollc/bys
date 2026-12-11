@@ -51,6 +51,12 @@ export class OrderService {
         feeFixedCents: parseInt(process.env['HITPAY_FEE_FIXED_CENTS']  ?? '1500', 10),
       };
     }
+    if (provider === 'xendit') {
+      return {
+        feePercent:    parseFloat(process.env['XENDIT_FEE_PERCENT']    ?? '3.5'),
+        feeFixedCents: parseInt(process.env['XENDIT_FEE_FIXED_CENTS']  ?? '1500', 10),
+      };
+    }
     if (provider === 'stripe') {
       return {
         feePercent:    parseFloat(process.env['STRIPE_FEE_PERCENT']    ?? '3.4'),
@@ -190,8 +196,8 @@ export class OrderService {
     await this.redis.client.set(idempKey, orders[0].id, 'EX', IDEMPOTENCY_TTL);
 
     // Store idempotencyKey → comma-joined orderIds so the webhook can resolve them
-    // (HitPay reference_number = idempotencyKey, not the raw order IDs)
-    const orderIdsKey = `hitpay:ref:${dto.idempotencyKey}`;
+    // (external_id / reference_number = idempotencyKey, not the raw order IDs)
+    const orderIdsKey = `payment:ref:${dto.idempotencyKey}`;
     await this.redis.client.set(orderIdsKey, orders.map((o) => o.id).join(','), 'EX', IDEMPOTENCY_TTL);
 
     // Charge total via payment provider (single charge for all slots)
@@ -312,7 +318,7 @@ export class OrderService {
   async handleWebhook(orderId: string, status: 'SUCCEEDED' | 'FAILED', providerRef: string, amountCents: number, paymentMethod?: string) {
     // orderId from HitPay webhook is the reference_number = idempotencyKey (short form).
     // Resolve it back to the actual comma-joined order IDs stored in Redis.
-    const resolvedRef = await this.redis.client.get(`hitpay:ref:${orderId}`);
+    const resolvedRef = await this.redis.client.get(`payment:ref:${orderId}`) ?? await this.redis.client.get(`hitpay:ref:${orderId}`);
     const resolvedId  = resolvedRef ?? orderId;
     const ids = resolvedId.split(',').map((s) => s.trim()).filter(Boolean);
     const newlyPaidIds: string[] = [];

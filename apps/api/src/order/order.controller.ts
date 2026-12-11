@@ -131,6 +131,15 @@ export class OrderController {
     return this.handleWebhook(req, signature ?? '');
   }
 
+  @Post('webhook/xendit')
+  @HttpCode(200)
+  async webhookXendit(
+    @Req() req: RawBodyRequest<Request>,
+    @Headers('x-callback-token') callbackToken: string,
+  ) {
+    return this.handleWebhook(req, callbackToken ?? '');
+  }
+
   @Post('webhook/stripe')
   @HttpCode(200)
   async webhookStripe(

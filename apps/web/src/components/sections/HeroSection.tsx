@@ -13,7 +13,7 @@ interface HeroProps {
 function PriceCard({ price, maxTickets, soldTickets }: { price: string; maxTickets: number; soldTickets: number }) {
   return (
     <div
-      className="relative inline-flex flex-col items-center rounded-2xl px-6 py-4 overflow-hidden"
+      className="relative inline-flex flex-col items-center rounded-2xl px-6 py-4 overflow-visible"
       style={{
         background: 'linear-gradient(135deg, rgba(30,10,0,0.9) 0%, rgba(20,5,0,0.95) 100%)',
         border: '2px solid #d97706',
@@ -22,12 +22,34 @@ function PriceCard({ price, maxTickets, soldTickets }: { price: string; maxTicke
     >
       {/* Light sweep */}
       <div
-        className="absolute inset-0 pointer-events-none"
+        className="absolute inset-0 pointer-events-none rounded-2xl"
         style={{
           background: 'linear-gradient(105deg, transparent 30%, rgba(255,255,255,0.07) 50%, transparent 70%)',
           animation: 'lightSweep 3s ease-in-out infinite',
         }}
       />
+
+      {/* ★ Starburst promo badge ★ */}
+      <div
+        className="absolute -top-5 -right-5 w-16 h-16 flex items-center justify-center z-20"
+        style={{ animation: 'starSpin 6s linear infinite' }}
+      >
+        {/* 8-point star via clip-path */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
+            clipPath: 'polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)',
+            filter: 'drop-shadow(0 0 8px rgba(239,68,68,0.9))',
+          }}
+        />
+        <span
+          className="relative z-10 text-white font-black text-center leading-none"
+          style={{ fontSize: '9px', textShadow: '0 1px 2px rgba(0,0,0,0.5)' }}
+        >
+          PER<br/>SLOT
+        </span>
+      </div>
 
       {/* Limited badge */}
       <div
@@ -49,7 +71,7 @@ function PriceCard({ price, maxTickets, soldTickets }: { price: string; maxTicke
         <Ticket className="w-5 h-5" />
       </div>
 
-      <p className="text-amber-300/70 text-xs uppercase tracking-widest font-semibold">Per Ticket</p>
+      <p className="text-amber-300/70 text-xs uppercase tracking-widest font-semibold">Per Slot</p>
       <p
         className="font-black leading-none mt-0.5"
         style={{
@@ -80,6 +102,11 @@ function PriceCard({ price, maxTickets, soldTickets }: { price: string; maxTicke
         @keyframes floatTicket {
           0%,100% { transform: translateY(0px); }
           50%     { transform: translateY(-5px); }
+        }
+        @keyframes starSpin {
+          0%   { transform: rotate(0deg) scale(1); }
+          50%  { transform: rotate(180deg) scale(1.1); }
+          100% { transform: rotate(360deg) scale(1); }
         }
       `}</style>
     </div>
@@ -122,25 +149,66 @@ function StatCards({ raffle }: { raffle: Raffle }) {
 
 function PickSlotButton({ href, price }: { href: string; price: string }) {
   return (
-    <>
+    <div className="relative">
+      {/* Outer pulsing glow ring */}
+      <div
+        className="absolute inset-0 rounded-2xl pointer-events-none"
+        style={{
+          background: 'linear-gradient(90deg,#facc15,#ef4444,#facc15)',
+          filter: 'blur(12px)',
+          opacity: 0.7,
+          animation: 'glowPulse 1.4s ease-in-out infinite',
+          transform: 'scale(1.08)',
+        }}
+      />
+
+      {/* Urgency label above button */}
+      <div
+        className="absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] font-black uppercase tracking-widest text-amber-300"
+        style={{ animation: 'urgencyBlink 1.2s ease-in-out infinite', textShadow: '0 0 8px rgba(250,204,21,0.8)' }}
+      >
+        🔥 Slots filling fast!
+      </div>
+
       <Link
         href={href}
-        className="pick-slot-btn relative inline-flex items-center gap-2.5 rounded-2xl font-black text-black text-lg px-10 py-4 overflow-hidden select-none"
+        className="pick-slot-btn relative inline-flex flex-col items-center gap-0.5 rounded-2xl font-black text-black overflow-hidden select-none"
         style={{
-          background: 'linear-gradient(90deg, #facc15 0%, #f59e0b 40%, #ef4444 80%, #facc15 100%)',
+          background: 'linear-gradient(90deg, #facc15 0%, #f59e0b 35%, #ef4444 70%, #facc15 100%)',
           backgroundSize: '200% 100%',
-          boxShadow: '0 0 24px 6px rgba(250,204,21,0.5), 0 4px 20px rgba(0,0,0,0.4)',
-          animation: 'gradShift 3s linear infinite',
+          boxShadow: '0 0 32px 8px rgba(250,204,21,0.6), 0 6px 24px rgba(0,0,0,0.5)',
+          animation: 'gradShift 2.5s linear infinite',
+          padding: '18px 48px',
+          minWidth: '260px',
         }}
       >
+        {/* Shimmer sweep */}
+        <span
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background: 'linear-gradient(105deg, transparent 35%, rgba(255,255,255,0.3) 50%, transparent 65%)',
+            animation: 'btnSweep 2s ease-in-out infinite',
+          }}
+        />
         {/* Ripple layer */}
         <span className="pick-slot-ripple absolute inset-0 rounded-2xl pointer-events-none" />
-        {/* Ticket icon */}
-        <Ticket
-          className="w-5 h-5 relative z-10"
-          style={{ animation: 'ticketWiggle 1.8s ease-in-out infinite' }}
-        />
-        <span className="relative z-10">Pick a Slot — {price}</span>
+
+        {/* Main label row */}
+        <span className="relative z-10 flex items-center gap-2.5">
+          <Ticket
+            className="w-6 h-6"
+            style={{ animation: 'ticketWiggle 1.8s ease-in-out infinite' }}
+          />
+          <span style={{ fontSize: '1.25rem', letterSpacing: '-0.01em' }}>Pick a Slot — {price}</span>
+        </span>
+
+        {/* Sub-label */}
+        <span
+          className="relative z-10 text-black/70 font-bold"
+          style={{ fontSize: '11px', letterSpacing: '0.08em', textTransform: 'uppercase' }}
+        >
+          Tap to choose your lucky number
+        </span>
       </Link>
 
       <style>{`
@@ -149,26 +217,39 @@ function PickSlotButton({ href, price }: { href: string; price: string }) {
           100% { background-position: 200% 50%; }
         }
         @keyframes ticketWiggle {
-          0%,100% { transform: rotate(0deg); }
-          25%     { transform: rotate(-12deg); }
-          75%     { transform: rotate(12deg); }
+          0%,100% { transform: rotate(0deg) scale(1); }
+          25%     { transform: rotate(-14deg) scale(1.1); }
+          75%     { transform: rotate(14deg) scale(1.1); }
+        }
+        @keyframes glowPulse {
+          0%,100% { opacity: 0.5; transform: scale(1.06); }
+          50%     { opacity: 0.9; transform: scale(1.12); }
+        }
+        @keyframes urgencyBlink {
+          0%,100% { opacity: 1; }
+          50%     { opacity: 0.5; }
+        }
+        @keyframes btnSweep {
+          0%   { transform: translateX(-100%); }
+          60%  { transform: translateX(200%); }
+          100% { transform: translateX(200%); }
         }
         .pick-slot-btn {
-          transition: transform 0.18s ease, box-shadow 0.18s ease;
+          transition: transform 0.15s ease, box-shadow 0.15s ease;
         }
         .pick-slot-btn:hover {
-          transform: translateY(-3px) scale(1.03);
-          box-shadow: 0 0 36px 10px rgba(250,204,21,0.7), 0 8px 30px rgba(0,0,0,0.5);
+          transform: translateY(-4px) scale(1.04);
+          box-shadow: 0 0 48px 14px rgba(250,204,21,0.8), 0 10px 36px rgba(0,0,0,0.6);
         }
         .pick-slot-btn:active .pick-slot-ripple {
           animation: ripple 0.5s ease-out;
         }
         @keyframes ripple {
           0%   { box-shadow: 0 0 0 0 rgba(255,255,255,0.5); }
-          100% { box-shadow: 0 0 0 40px rgba(255,255,255,0); }
+          100% { box-shadow: 0 0 0 50px rgba(255,255,255,0); }
         }
       `}</style>
-    </>
+    </div>
   );
 }
 

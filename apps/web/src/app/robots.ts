@@ -7,17 +7,24 @@ export default function robots(): MetadataRoute.Robots {
         userAgent: '*',
         allow: '/',
         disallow: [
-          '/admin',
-          '/dashboard',
-          '/auth',
+          '/admin/',
+          '/dashboard/',
+          '/auth/',
           '/api/',
           '/_next/',
+          '/offline',
         ],
       },
       // Allow Google Image bot full access for image search
       {
         userAgent: 'Googlebot-Image',
         allow: '/',
+      },
+      // Allow AdsBot for ad quality checks
+      {
+        userAgent: 'AdsBot-Google',
+        allow: '/',
+        disallow: ['/admin/', '/dashboard/', '/auth/', '/api/'],
       },
     ],
     sitemap: 'https://myluckywheels.com/sitemap.xml',

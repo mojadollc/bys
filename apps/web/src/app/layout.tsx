@@ -97,6 +97,10 @@ export const metadata: Metadata = {
     'apple-mobile-web-app-status-bar-style': 'black-translucent',
     // iOS splash screens
     'apple-touch-startup-image': '/icons/icon-512.png',
+    // Google Search Console verification — replace with your actual token
+    // 'google-site-verification': 'YOUR_GOOGLE_VERIFICATION_TOKEN',
+    // Bing Webmaster Tools verification
+    // 'msvalidate.01': 'YOUR_BING_VERIFICATION_TOKEN',
   },
   icons: {
     icon: [

@@ -148,7 +148,14 @@ export class AdminService {
     if (!user) throw new NotFoundException('User not found');
     if (user.role === 'ADMIN') throw new ForbiddenException('Cannot delete an admin account');
     await this.audit.log(ctx, 'USER_BANNED', 'User', targetId, { email: user.email, name: user.name }, { deleted: true });
-    await this.prisma.user.delete({ where: { id: targetId } });
+    await this.prisma.$transaction(async (tx) => {
+      // Delete relations without onDelete: Cascade first
+      await tx.fraudFlag.deleteMany({ where: { userId: targetId } });
+      await tx.referral.deleteMany({ where: { OR: [{ referrerId: targetId }, { referredId: targetId }] } });
+      await tx.ticket.deleteMany({ where: { userId: targetId } });
+      await tx.order.deleteMany({ where: { userId: targetId } });
+      await tx.user.delete({ where: { id: targetId } });
+    });
     return { message: `User ${user.name} deleted` };
   }
 

@@ -45,7 +45,7 @@ function Section({ title, icon: Icon, children }: { title: string; icon: React.E
 }
 
 // ── User Detail Drawer ────────────────────────────────────────────────────────
-function UserDrawer({ userId, onClose }: { userId: string; onClose: () => void }) {
+function UserDrawer({ userId, onClose, onDeleted }: { userId: string; onClose: () => void; onDeleted?: () => void }) {
   const [user, setUser]         = useState<AdminUserDetail | null>(null);
   const [geo, setGeo]           = useState<{ ip: string | null; location: IpLocation | null } | null>(null);
   const [loading, setLoading]   = useState(true);
@@ -87,6 +87,7 @@ function UserDrawer({ userId, onClose }: { userId: string; onClose: () => void }
     setActing(true);
     try {
       await adminApi.deleteUser(user.id);
+      onDeleted?.();
       onClose();
     } catch (e: unknown) { setError(e instanceof Error ? e.message : 'Failed'); }
     finally { setActing(false); }
@@ -496,7 +497,7 @@ export default function AdminUsersPage() {
       )}
 
       {selectedId && (
-        <UserDrawer userId={selectedId} onClose={() => setSelectedId(null)} />
+        <UserDrawer userId={selectedId} onClose={() => setSelectedId(null)} onDeleted={() => load()} />
       )}
     </div>
   );

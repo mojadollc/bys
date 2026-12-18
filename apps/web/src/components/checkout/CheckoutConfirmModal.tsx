@@ -5,7 +5,6 @@ import { X, ShoppingCart, User, Phone, ChevronRight, Ticket, Lock, Clock, ArrowL
 import { RecaptchaVerifier, signInWithPhoneNumber } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 
-declare global { interface Window { _checkoutRecaptcha?: RecaptchaVerifier; } }
 
 interface Props {
   slots: number[];
@@ -50,7 +49,9 @@ export function CheckoutConfirmModal({
   const [otpError, setOtpError] = useState('');
   const [sending,  setSending]  = useState(false);
   const [mounted,  setMounted]  = useState(false);
-  const confirmationRef = useRef<Awaited<ReturnType<typeof signInWithPhoneNumber>> | null>(null);
+  const confirmationRef  = useRef<Awaited<ReturnType<typeof signInWithPhoneNumber>> | null>(null);
+  const recaptchaElRef   = useRef<HTMLDivElement | null>(null);
+  const recaptchaVerRef  = useRef<RecaptchaVerifier | null>(null);
 
   const [localSeconds, setLocalSeconds] = useState(secondsLeft ?? 0);
   useEffect(() => {
@@ -66,7 +67,20 @@ export function CheckoutConfirmModal({
   useEffect(() => {
     setMounted(true);
     document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = ''; };
+
+    // Create a dedicated recaptcha container directly on body (outside the portal)
+    // so it is never unmounted while the modal is open.
+    const el = document.createElement('div');
+    document.body.appendChild(el);
+    recaptchaElRef.current = el;
+
+    return () => {
+      document.body.style.overflow = '';
+      // Clean up verifier and container on unmount
+      try { recaptchaVerRef.current?.clear(); } catch { /* ignore */ }
+      recaptchaVerRef.current = null;
+      el.remove();
+    };
   }, []);
 
   const inp = 'w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3.5 text-slate-900 text-base placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500 transition-all';
@@ -78,11 +92,11 @@ export function CheckoutConfirmModal({
     setOtpError('');
     setSending(true);
     try {
-      if (!window._checkoutRecaptcha) {
-        window._checkoutRecaptcha = new RecaptchaVerifier(auth, 'checkout-recaptcha', { size: 'invisible' });
-      }
+      // Always create a fresh verifier pointing at our persistent body-level element
+      try { recaptchaVerRef.current?.clear(); } catch { /* ignore */ }
+      recaptchaVerRef.current = new RecaptchaVerifier(auth, recaptchaElRef.current!, { size: 'invisible' });
       const e164 = normalizePhone(phone);
-      confirmationRef.current = await signInWithPhoneNumber(auth, e164, window._checkoutRecaptcha);
+      confirmationRef.current = await signInWithPhoneNumber(auth, e164, recaptchaVerRef.current);
       setStep('otp');
     } catch (err: unknown) {
       setOtpError(err instanceof Error ? err.message : 'Failed to send OTP. Check your number and try again.');
@@ -115,7 +129,6 @@ export function CheckoutConfirmModal({
 
   return createPortal(
     <div className="fixed inset-0 z-[200] flex flex-col justify-end sm:justify-center sm:items-center sm:p-4">
-      <div id="checkout-recaptcha" />
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
 
       <div

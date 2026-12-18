@@ -75,8 +75,10 @@ export function ReservationPanel({
     setPaying(true);
     setShowConfirm(false);
     try {
-      if (!isAuthenticated && name && email) {
-        const guestData = await authApi.guestLogin({ name: name.trim(), email: email.trim(), phone: phone?.trim() });
+      if (!isAuthenticated && name && phone) {
+        // Phone-primary guest: use phone as identifier, email optional
+        const guestEmail = email?.trim() || `guest_${phone.replace(/\D/g, '')}@noemail.bys`;
+        const guestData = await authApi.guestLogin({ name: name.trim(), email: guestEmail, phone: phone.trim() });
         tokenStore.setTokens(guestData.accessToken, guestData.refreshToken);
         const { failed } = await authApi.reserveMany(raffleId, pendingInCart);
         if (failed.length === pendingInCart.length) {

@@ -1,7 +1,11 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { X, ShoppingCart, User, Phone, ChevronRight, Ticket, Lock, Clock } from 'lucide-react';
+import { X, ShoppingCart, User, Phone, ChevronRight, Ticket, Lock, Clock, ArrowLeft } from 'lucide-react';
+import { RecaptchaVerifier, signInWithPhoneNumber } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
+
+declare global { interface Window { _checkoutRecaptcha?: RecaptchaVerifier; } }
 
 interface Props {
   slots: number[];
@@ -25,16 +29,29 @@ function formatSeconds(s: number) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
+function normalizePhone(raw: string): string {
+  const d = raw.replace(/\D/g, '');
+  if (d.startsWith('63') && d.length === 12) return `+${d}`;
+  if (d.startsWith('0') && d.length === 11) return `+63${d.slice(1)}`;
+  if (d.length === 10) return `+63${d}`;
+  return raw.startsWith('+') ? raw : `+${d}`;
+}
+
+type Step = 'details' | 'otp';
+
 export function CheckoutConfirmModal({
   slots, totalCents, defaultName, defaultEmail, defaultPhone = '',
   raffleTitle, isGuest, secondsLeft, onConfirm, onClose, loading,
 }: Props) {
   const [name,  setName]  = useState(defaultName);
-  const [email, setEmail] = useState(defaultEmail);
   const [phone, setPhone] = useState(defaultPhone);
-  const [mounted, setMounted] = useState(false);
+  const [step,  setStep]  = useState<Step>('details');
+  const [otp,   setOtp]   = useState('');
+  const [otpError, setOtpError] = useState('');
+  const [sending,  setSending]  = useState(false);
+  const [mounted,  setMounted]  = useState(false);
+  const confirmationRef = useRef<Awaited<ReturnType<typeof signInWithPhoneNumber>> | null>(null);
 
-  // Live countdown inside the modal
   const [localSeconds, setLocalSeconds] = useState(secondsLeft ?? 0);
   useEffect(() => {
     if (!secondsLeft) return;
@@ -55,49 +72,80 @@ export function CheckoutConfirmModal({
   const inp = 'w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3.5 text-slate-900 text-base placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500 transition-all';
   const needsDetails = isGuest;
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSendOtp(e: React.FormEvent) {
     e.preventDefault();
-    const n  = needsDetails ? name.trim()  : defaultName;
-    const em = needsDetails ? email.trim() : defaultEmail;
-    const ph = needsDetails ? phone.trim() : (defaultPhone ?? '');
-    if (!n || !ph) return;
-    onConfirm(n, em, ph);
+    if (!name.trim() || !phone.trim()) return;
+    setOtpError('');
+    setSending(true);
+    try {
+      if (!window._checkoutRecaptcha) {
+        window._checkoutRecaptcha = new RecaptchaVerifier(auth, 'checkout-recaptcha', { size: 'invisible' });
+      }
+      const e164 = normalizePhone(phone);
+      confirmationRef.current = await signInWithPhoneNumber(auth, e164, window._checkoutRecaptcha);
+      setStep('otp');
+    } catch (err: unknown) {
+      setOtpError(err instanceof Error ? err.message : 'Failed to send OTP. Check your number and try again.');
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function handleVerifyOtp(e: React.FormEvent) {
+    e.preventDefault();
+    setOtpError('');
+    setSending(true);
+    try {
+      await confirmationRef.current!.confirm(otp);
+      // OTP verified — proceed to payment
+      onConfirm(name.trim(), defaultEmail, phone.trim());
+    } catch {
+      setOtpError('Invalid OTP. Please try again.');
+    } finally {
+      setSending(false);
+    }
+  }
+
+  function handleLoggedInSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    onConfirm(defaultName, defaultEmail, defaultPhone ?? '');
   }
 
   if (!mounted) return null;
 
   return createPortal(
-    /* Backdrop — sits above everything including navbar (z-[200]) */
     <div className="fixed inset-0 z-[200] flex flex-col justify-end sm:justify-center sm:items-center sm:p-4">
-      {/* Dimmed backdrop */}
+      <div id="checkout-recaptcha" />
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
 
-      {/* Sheet — on mobile slides up from bottom, on desktop centered card */}
       <div
         className="relative w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col"
-        style={{
-          /* Leave room for navbar (72px) on desktop; on mobile just cap at 92dvh */
-          maxHeight: 'min(92dvh, calc(100dvh - 80px))',
-        }}
+        style={{ maxHeight: 'min(92dvh, calc(100dvh - 80px))' }}
       >
         {/* Mobile drag handle */}
         <div className="flex justify-center pt-3 pb-1 sm:hidden flex-shrink-0">
           <div className="w-10 h-1 rounded-full bg-slate-200" />
         </div>
 
-        {/* Sticky header */}
+        {/* Header */}
         <div className="flex items-center justify-between px-5 pt-4 pb-4 border-b border-slate-100 flex-shrink-0">
           <div className="flex items-center gap-3">
+            {needsDetails && step === 'otp' && (
+              <button onClick={() => { setStep('details'); setOtp(''); setOtpError(''); }} className="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 transition-colors">
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+            )}
             <div className="w-9 h-9 rounded-xl bg-brand-gradient flex items-center justify-center flex-shrink-0">
               <ShoppingCart className="w-4 h-4 text-white" />
             </div>
             <div>
-              <p className="text-slate-900 font-bold text-sm">Confirm &amp; Pay</p>
+              <p className="text-slate-900 font-bold text-sm">
+                {needsDetails && step === 'otp' ? 'Verify Phone' : 'Confirm & Pay'}
+              </p>
               {raffleTitle && <p className="text-slate-400 text-xs truncate max-w-[200px]">{raffleTitle}</p>}
             </div>
           </div>
           <div className="flex items-center gap-2">
-            {/* Timer badge in modal header */}
             {hasTimer && (
               <div
                 className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl"
@@ -108,14 +156,8 @@ export function CheckoutConfirmModal({
                   : { background: 'rgba(251,191,36,0.1)', border: '1px solid rgba(251,191,36,0.3)' }
                 }
               >
-                <Clock
-                  className={`w-3.5 h-3.5 ${isExpiring ? 'animate-pulse text-red-500' : localSeconds > 60 ? 'text-emerald-500' : 'text-amber-500'}`}
-                />
-                <span
-                  className={`text-xs font-black tabular-nums ${
-                    isExpiring ? 'text-red-500' : localSeconds > 60 ? 'text-emerald-600' : 'text-amber-600'
-                  }`}
-                >
+                <Clock className={`w-3.5 h-3.5 ${isExpiring ? 'animate-pulse text-red-500' : localSeconds > 60 ? 'text-emerald-500' : 'text-amber-500'}`} />
+                <span className={`text-xs font-black tabular-nums ${isExpiring ? 'text-red-500' : localSeconds > 60 ? 'text-emerald-600' : 'text-amber-600'}`}>
                   {formatSeconds(localSeconds)}
                 </span>
               </div>
@@ -126,7 +168,6 @@ export function CheckoutConfirmModal({
           </div>
         </div>
 
-        {/* Expiry warning banner — shown when ≤30s left */}
         {isExpiring && (
           <div className="flex items-center gap-2 px-5 py-2.5 bg-red-50 border-b border-red-100">
             <Clock className="w-3.5 h-3.5 text-red-500 animate-pulse flex-shrink-0" />
@@ -136,8 +177,8 @@ export function CheckoutConfirmModal({
           </div>
         )}
 
-        {/* Scrollable body */}
-        <form onSubmit={handleSubmit} className="px-5 pb-8 pt-5 space-y-5 overflow-y-auto flex-1 overscroll-contain">
+        {/* Body */}
+        <div className="px-5 pb-8 pt-5 space-y-5 overflow-y-auto flex-1 overscroll-contain">
 
           {/* Order summary */}
           <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
@@ -155,14 +196,12 @@ export function CheckoutConfirmModal({
             </div>
           </div>
 
-          {/* Guest-only: collect name + phone (primary) + email (optional) */}
-          {needsDetails && (
-            <div className="space-y-3">
+          {/* Guest — Step 1: details */}
+          {needsDetails && step === 'details' && (
+            <form onSubmit={handleSendOtp} className="space-y-3">
               <div>
                 <p className="text-slate-700 text-sm font-semibold">Your details</p>
-                <p className="text-slate-400 text-xs mt-0.5">
-                  We&apos;ll send your ticket confirmation via push notification.
-                </p>
+                <p className="text-slate-400 text-xs mt-0.5">We'll verify your mobile number via OTP.</p>
               </div>
               <div className="relative">
                 <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
@@ -174,33 +213,75 @@ export function CheckoutConfirmModal({
                 <input required type="tel" placeholder="Mobile number (e.g. 09171234567)" value={phone}
                   onChange={(e) => setPhone(e.target.value)} className={`${inp} pl-10`} />
               </div>
-              <div className="flex items-start gap-2.5 bg-brand-50 border border-brand-200 rounded-2xl px-4 py-3">
-                <Phone className="w-4 h-4 text-brand-500 flex-shrink-0 mt-0.5" />
-                <p className="text-slate-600 text-xs leading-relaxed">
-                  <span className="font-semibold text-slate-700">A BYS account will be created automatically</span> after
-                  payment. Your ticket details will be sent via push notification.
-                </p>
+              {otpError && <p className="text-red-500 text-xs">{otpError}</p>}
+              <div className="flex items-center gap-2 text-slate-400 text-xs">
+                <Lock className="w-3.5 h-3.5 flex-shrink-0" />
+                Secured by HitPay. You will be redirected to complete payment.
               </div>
-            </div>
+              <button
+                type="submit"
+                disabled={sending || !name.trim() || !phone.trim()}
+                className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-brand-gradient text-white font-black text-base shadow-brand active:scale-[0.98] transition-all disabled:opacity-50 touch-manipulation min-h-[56px]"
+              >
+                {sending
+                  ? <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  : <><Phone className="w-5 h-5" /> Send OTP</>}
+              </button>
+            </form>
           )}
 
-          {/* Security note */}
-          <div className="flex items-center gap-2 text-slate-400 text-xs">
-            <Lock className="w-3.5 h-3.5 flex-shrink-0" />
-            Secured by HitPay. You will be redirected to complete payment.
-          </div>
+          {/* Guest — Step 2: OTP */}
+          {needsDetails && step === 'otp' && (
+            <form onSubmit={handleVerifyOtp} className="space-y-3">
+              <div>
+                <p className="text-slate-700 text-sm font-semibold">Enter OTP</p>
+                <p className="text-slate-400 text-xs mt-0.5">
+                  Code sent to <span className="font-semibold text-slate-600">{phone}</span>
+                </p>
+              </div>
+              <input
+                required type="text" inputMode="numeric" maxLength={6}
+                placeholder="6-digit code" value={otp}
+                onChange={(e) => setOtp(e.target.value)}
+                className={`${inp} tracking-widest text-center text-xl`}
+                autoFocus
+              />
+              {otpError && <p className="text-red-500 text-xs">{otpError}</p>}
+              <div className="flex items-center gap-2 text-slate-400 text-xs">
+                <Lock className="w-3.5 h-3.5 flex-shrink-0" />
+                Secured by HitPay. You will be redirected to complete payment.
+              </div>
+              <button
+                type="submit"
+                disabled={sending || loading || otp.length < 6}
+                className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-brand-gradient text-white font-black text-base shadow-brand active:scale-[0.98] transition-all disabled:opacity-50 touch-manipulation min-h-[56px]"
+              >
+                {sending || loading
+                  ? <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  : <><ChevronRight className="w-5 h-5" /> Verify &amp; Pay — {fmt(totalCents)}</>}
+              </button>
+            </form>
+          )}
 
-          {/* CTA */}
-          <button
-            type="submit"
-            disabled={loading || (needsDetails && (!name.trim() || !phone.trim()))}
-            className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-brand-gradient text-white font-black text-base shadow-brand active:scale-[0.98] transition-all disabled:opacity-50 touch-manipulation min-h-[56px]"
-          >
-            {loading
-              ? <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              : <><ChevronRight className="w-5 h-5" /> Proceed to Payment &mdash; {fmt(totalCents)}</>}
-          </button>
-        </form>
+          {/* Logged-in user — no OTP needed */}
+          {!needsDetails && (
+            <form onSubmit={handleLoggedInSubmit} className="space-y-5">
+              <div className="flex items-center gap-2 text-slate-400 text-xs">
+                <Lock className="w-3.5 h-3.5 flex-shrink-0" />
+                Secured by HitPay. You will be redirected to complete payment.
+              </div>
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-brand-gradient text-white font-black text-base shadow-brand active:scale-[0.98] transition-all disabled:opacity-50 touch-manipulation min-h-[56px]"
+              >
+                {loading
+                  ? <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  : <><ChevronRight className="w-5 h-5" /> Proceed to Payment &mdash; {fmt(totalCents)}</>}
+              </button>
+            </form>
+          )}
+        </div>
       </div>
     </div>,
     document.body,

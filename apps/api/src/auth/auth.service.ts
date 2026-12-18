@@ -49,15 +49,20 @@ export class AuthService {
   // They can upgrade to a full account later by setting a password.
 
   async guestLogin(dto: GuestLoginDto) {
-    const existing = await this.prisma.user.findUnique({ where: { email: dto.email } });
+    // Look up by phone first (primary), then email
+    const existing = dto.phone
+      ? await this.prisma.user.findUnique({ where: { phone: normalizePhone(dto.phone) } })
+      : dto.email
+      ? await this.prisma.user.findUnique({ where: { email: dto.email } })
+      : null;
 
     if (existing) {
       if (!existing.isGuest) {
-        throw new ConflictException('An account with this email already exists. Please sign in.');
+        throw new ConflictException('An account with this phone already exists. Please sign in.');
       }
-      // Update phone if provided and not yet set
-      if (dto.phone && !existing.phone) {
-        await this.prisma.user.update({ where: { id: existing.id }, data: { phone: dto.phone } });
+      // Update email if now provided and not yet set
+      if (dto.email && !existing.email) {
+        await this.prisma.user.update({ where: { id: existing.id }, data: { email: dto.email } });
       }
       const safeUser = await this.prisma.user.findUnique({ where: { id: existing.id }, select: { ...SAFE_USER, isGuest: true } });
       const tokens = await this.generateTokens(existing.id, existing.email ?? existing.phone!, existing.role);
@@ -65,26 +70,29 @@ export class AuthService {
     }
 
     const passwordHash = await bcrypt.hash(randomBytes(32).toString('hex'), 10);
+    const phone = dto.phone ? normalizePhone(dto.phone) : null;
 
     const user = await this.prisma.user.create({
-      data: { email: dto.email, name: dto.name, phone: dto.phone ?? null, passwordHash, isGuest: true },
+      data: { email: dto.email ?? null, name: dto.name, phone, passwordHash, isGuest: true },
       select: { ...SAFE_USER, isGuest: true },
     });
 
-    const tokens = await this.generateTokens(user.id, user.email!, user.role);
+    const tokens = await this.generateTokens(user.id, user.email ?? user.phone!, user.role);
 
-    // Send password-setup link (secure token, not plaintext password)
-    const setupToken = randomBytes(32).toString('hex');
-    await this.prisma.passwordReset.create({
-      data: { email: user.email!, token: setupToken, expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000) },
-    });
-    const webUrl = this.config.get<string>('WEB_URL', 'https://myluckywheels.com');
-    this.email.sendGuestWelcome({
-      toEmail: user.email!,
-      toName: user.name,
-      setupUrl: `${webUrl}/auth/reset-password?token=${setupToken}`,
-      dashboardUrl: `${webUrl}/dashboard`,
-    }).catch(() => {});
+    // Send password-setup link only if email provided
+    if (user.email) {
+      const setupToken = randomBytes(32).toString('hex');
+      await this.prisma.passwordReset.create({
+        data: { email: user.email, token: setupToken, expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000) },
+      });
+      const webUrl = this.config.get<string>('WEB_URL', 'https://myluckywheels.com');
+      this.email.sendGuestWelcome({
+        toEmail: user.email,
+        toName: user.name,
+        setupUrl: `${webUrl}/auth/reset-password?token=${setupToken}`,
+        dashboardUrl: `${webUrl}/dashboard`,
+      }).catch(() => {});
+    }
 
     return { user, ...tokens, isNewGuest: true };
   }

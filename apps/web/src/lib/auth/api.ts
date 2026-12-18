@@ -38,7 +38,7 @@ export const authApi = {
   register: (data: { email: string; name: string; password: string; referralCode?: string }) =>
     authFetch<{ user: AuthUser; accessToken: string; refreshToken: string; verifyToken: string }>('/auth/register', { method: 'POST', body: JSON.stringify(data) }),
 
-  guestLogin: (data: { name: string; email: string; phone?: string }) =>
+  guestLogin: (data: { name: string; email?: string; phone?: string }) =>
     authFetch<{ user: AuthUser & { isGuest: boolean }; accessToken: string; refreshToken: string; isNewGuest: boolean }>('/auth/guest', { method: 'POST', body: JSON.stringify(data) }),
 
   upgradeGuest: (password: string) =>

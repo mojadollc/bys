@@ -30,7 +30,7 @@ export function PWAProvider() {
 }
 
 const DISMISS_KEY = 'bys-pwa-dismissed-at';
-const COOLDOWN_MS = 1000 * 60 * 60 * 24 * 3;
+const COOLDOWN_MS = 1000 * 60 * 60 * 24; // 1 day cooldown (was 3 days)
 
 let _deferredPrompt: BeforeInstallPromptEvent | null = null;
 
@@ -44,21 +44,22 @@ export function PWAInstallBanner({ children }: { children?: React.ReactNode }) {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+
+    // Already running as installed PWA — don't show
     if (
       window.matchMedia('(display-mode: standalone)').matches ||
       window.matchMedia('(display-mode: minimal-ui)').matches ||
       (navigator as unknown as { standalone?: boolean }).standalone === true
     ) { setIsInstalled(true); return; }
 
-    const isMobile = /android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent);
-    if (!isMobile) return;
-
+    // iOS Safari — no beforeinstallprompt, show manual steps
     const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) &&
       !(window as unknown as { MSStream?: unknown }).MSStream;
     if (ios) {
       setIsIOS(true); setCanInstall(true); scheduleAutoShow(); return;
     }
 
+    // Chrome / Edge / Samsung Internet on Android + Desktop
     const handler = (e: Event) => {
       e.preventDefault();
       _deferredPrompt = e as BeforeInstallPromptEvent;
@@ -75,7 +76,7 @@ export function PWAInstallBanner({ children }: { children?: React.ReactNode }) {
   function scheduleAutoShow() {
     const dismissedAt = localStorage.getItem(DISMISS_KEY);
     if (dismissedAt && Date.now() - Number(dismissedAt) < COOLDOWN_MS) return;
-    setTimeout(() => setVisible(true), 3000);
+    setTimeout(() => setVisible(true), 2500);
   }
 
   const openModal = useCallback(() => { setShowSteps(false); setVisible(true); }, []);
@@ -102,9 +103,9 @@ export function PWAInstallBanner({ children }: { children?: React.ReactNode }) {
       {children}
       {visible && !isInstalled && (
         <div
-          className="fixed right-4 z-[9999] md:hidden"
+          className="fixed right-4 z-[9999]"
           style={{
-            bottom: 'calc(var(--mobile-nav-height) + 0.5rem)',
+            bottom: 'calc(var(--mobile-nav-height, 4rem) + 0.75rem)',
             animation: 'pwaSheetUp 0.4s cubic-bezier(0.32,0.72,0,1) forwards',
           }}
           role="dialog"

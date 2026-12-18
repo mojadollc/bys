@@ -126,9 +126,10 @@ const jsonLd = {
   '@context': 'https://schema.org',
   '@graph': [
     {
-      '@type': 'Organization',
+      '@type': ['Organization', 'LocalBusiness'],
       '@id': 'https://myluckywheels.com/#organization',
       name: 'MyLuckyWheels',
+      alternateName: 'BYS Raffle',
       url: 'https://myluckywheels.com',
       logo: {
         '@type': 'ImageObject',
@@ -136,6 +137,16 @@ const jsonLd = {
         width: 512,
         height: 512,
       },
+      image: 'https://myluckywheels.com/og-image.jpg',
+      description: "The Philippines' #1 DTI-registered online car raffle platform. Live-streamed draws, SHA-256 verified, 100% transparent.",
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: 'Quezon City',
+        addressRegion: 'Metro Manila',
+        addressCountry: 'PH',
+      },
+      areaServed: { '@type': 'Country', name: 'Philippines' },
+      priceRange: '₱₱',
       sameAs: [
         'https://www.facebook.com/myluckywheels',
         'https://www.instagram.com/myluckywheels',
@@ -146,6 +157,7 @@ const jsonLd = {
         '@type': 'ContactPoint',
         contactType: 'customer support',
         availableLanguage: ['English', 'Filipino'],
+        email: 'hello@myluckywheels.com',
       },
     },
     {
@@ -170,7 +182,7 @@ const jsonLd = {
           name: 'Is MyLuckyWheels legit?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'Yes. MyLuckyWheels is DTI-registered and conducts 100% live-streamed draws on Facebook and YouTube with SHA-256 hash verification.',
+            text: 'Yes. MyLuckyWheels is DTI-registered and conducts 100% live-streamed draws on Facebook and YouTube with SHA-256 hash verification. Every raffle has a guaranteed winner.',
           },
         },
         {
@@ -178,15 +190,55 @@ const jsonLd = {
           name: 'How do I join an online raffle in the Philippines?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'Register at myluckywheels.com, browse active raffles, pick a slot number, pay securely via HitPay, and watch the live draw on draw day.',
+            text: 'Register at myluckywheels.com, browse active raffles, pick a slot number, pay securely via GCash, Maya, or card through HitPay, and watch the live draw on draw day.',
           },
         },
         {
           '@type': 'Question',
-          name: 'How much is a raffle ticket?',
+          name: 'How much is a raffle ticket at MyLuckyWheels?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'Ticket prices vary per raffle. Check the active raffles page at myluckywheels.com/raffles for current pricing.',
+            text: 'Ticket prices vary per raffle. Check the active raffles page at myluckywheels.com/raffles for current pricing. Each slot corresponds to one unique ticket number.',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'How does the draw work?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Before every draw, a SHA-256 hash of all paid ticket IDs is published publicly. The draw is then conducted live on Facebook and YouTube with an independent witness. A winner is randomly selected from the verified ticket pool. Results are final and publicly verifiable.',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'What payment methods are accepted?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'MyLuckyWheels accepts GCash, Maya (PayMaya), Visa, Mastercard, and bank transfer (BDO/BPI) via our BSP-licensed payment gateway HitPay.',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'What happens if I win?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Winners are notified within 1 hour of the draw. You must submit a valid government-issued ID and complete the claim process within 30 days. MyLuckyWheels handles the vehicle transfer and delivers the prize to your address anywhere in the Philippines within 30 days of claim approval.',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'What if the raffle is cancelled?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'If a raffle is cancelled for any reason, every slot holder receives a full refund within 5 business days to their original payment method. No exceptions.',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'Can I verify the draw result myself?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Yes. Before every draw, we publish a SHA-256 hash of the complete ticket pool. After the draw, you can download the full ticket list and hash it yourself using any SHA-256 tool to confirm it matches the pre-draw snapshot. Visit myluckywheels.com/arena to verify past draws.',
           },
         },
       ],

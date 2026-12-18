@@ -8,13 +8,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date().toISOString();
 
   const staticRoutes: MetadataRoute.Sitemap = [
-    { url: SITE,              lastModified: now, changeFrequency: 'daily',   priority: 1.0 },
-    { url: `${SITE}/raffles`, lastModified: now, changeFrequency: 'hourly',  priority: 0.9 },
-    { url: `${SITE}/winners`, lastModified: now, changeFrequency: 'weekly',  priority: 0.8 },
-    { url: `${SITE}/trust`,   lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
-    { url: `${SITE}/faq`,     lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
-    { url: `${SITE}/contact`, lastModified: now, changeFrequency: 'monthly', priority: 0.6 },
-    { url: `${SITE}/events`,  lastModified: now, changeFrequency: 'weekly',  priority: 0.6 },
+    { url: SITE,                   lastModified: now, changeFrequency: 'daily',   priority: 1.0 },
+    { url: `${SITE}/raffles`,      lastModified: now, changeFrequency: 'hourly',  priority: 0.95 },
+    { url: `${SITE}/vehicles`,     lastModified: now, changeFrequency: 'daily',   priority: 0.9 },
+    { url: `${SITE}/winners`,      lastModified: now, changeFrequency: 'weekly',  priority: 0.85 },
+    { url: `${SITE}/arena`,        lastModified: now, changeFrequency: 'hourly',  priority: 0.85 },
+    { url: `${SITE}/trust`,        lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${SITE}/faq`,          lastModified: now, changeFrequency: 'monthly', priority: 0.75 },
+    { url: `${SITE}/campaigns`,    lastModified: now, changeFrequency: 'weekly',  priority: 0.7 },
+    { url: `${SITE}/events`,       lastModified: now, changeFrequency: 'weekly',  priority: 0.65 },
+    { url: `${SITE}/contact`,      lastModified: now, changeFrequency: 'monthly', priority: 0.6 },
+    { url: `${SITE}/terms`,        lastModified: now, changeFrequency: 'yearly',  priority: 0.3 },
+    { url: `${SITE}/privacy`,      lastModified: now, changeFrequency: 'yearly',  priority: 0.3 },
   ];
 
   let raffleRoutes: MetadataRoute.Sitemap = [];

@@ -9,7 +9,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: [
           '/admin',
           '/dashboard',
-          '/arena',
           '/auth',
           '/api/',
           '/_next/',

@@ -32,6 +32,7 @@ const PERM_HREF: Record<string, string> = {
   campaigns:     '/admin/campaigns',
   events:        '/admin/events',
   winner_stories:'/admin/winner-stories',
+  blog:          '/admin/blog',
   support:      '/admin/support',
   arena:         '/admin/arena',
   fraud:         '/admin/fraud',
@@ -61,6 +62,7 @@ const NAV_GROUPS = [
       { href: '/admin/campaigns', icon: Megaphone,       label: 'Campaigns' },
       { href: '/admin/events',    icon: CalendarDays,    label: 'Events' },
       { href: '/admin/winner-stories', icon: Trophy,     label: 'Winner Stories' },
+      { href: '/admin/blog',      icon: BookOpen,        label: 'Blog' },
     ],
   },
   {
@@ -77,7 +79,7 @@ const NAV_GROUPS = [
     label: 'System',
     items: [
       { href: '/admin/settings',  icon: Settings,        label: 'Settings' },
-      { href: '/admin/help',      icon: BookOpen,        label: 'Knowledge Base' },
+      { href: '/admin/help',      icon: ScrollText,      label: 'Knowledge Base' },
     ],
   },
 ];

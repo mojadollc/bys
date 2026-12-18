@@ -308,6 +308,11 @@ See `.env.example` for all required variables.
 | `JWT_SECRET` | JWT signing secret | Strong random hex — run `openssl rand -hex 64` |
 | `PAYMENT_PROVIDER` | Payment gateway | `hitpay` |
 | `ARENA_SANDBOX_SEED_ENABLED` | Allow sandbox seeding | `false` |
+| `R2_ENDPOINT` | Cloudflare R2 S3-compatible endpoint | `https://<ACCOUNT_ID>.r2.cloudflarestorage.com` |
+| `R2_BUCKET` | R2 bucket name | `bys-media` |
+| `R2_ACCESS_KEY_ID` | R2 API token key ID | — |
+| `R2_SECRET_ACCESS_KEY` | R2 API token secret | — |
+| `R2_PUBLIC_URL` | Public CDN URL for R2 bucket | `https://pub-xxxx.r2.dev` |
 | `SMTP_HOST` | Email provider host | `smtp.resend.com` |
 | `SMTP_FROM` | Sender address | `BYS Raffle <no-reply@myluckywheels.com>` |
 | `HITPAY_REDIRECT_URL` | Post-payment redirect | `https://myluckywheels.com/dashboard` |

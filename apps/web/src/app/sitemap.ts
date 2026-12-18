@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { api } from '@/lib/api';
+import { blogApi } from '@/lib/blog-api';
 import type { Raffle } from '@bys/types';
 import type { ApiVehicle } from '@/lib/types/api';
 
@@ -23,6 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE}/contact`,           lastModified: now, changeFrequency: 'monthly', priority: 0.6  },
     { url: `${SITE}/terms`,             lastModified: now, changeFrequency: 'yearly',  priority: 0.3  },
     { url: `${SITE}/privacy`,           lastModified: now, changeFrequency: 'yearly',  priority: 0.3  },
+    { url: `${SITE}/blog`,              lastModified: now, changeFrequency: 'daily',   priority: 0.8  },
   ];
 
   // ── Dynamic raffle pages ───────────────────────────────────────────────────
@@ -53,5 +55,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }));
   } catch { /* API unavailable at build time */ }
 
-  return [...staticRoutes, ...raffleRoutes, ...vehicleRoutes];
+  // ── Dynamic blog post pages ──────────────────────────────────────────────
+  let blogRoutes: MetadataRoute.Sitemap = [];
+  try {
+    const res = await blogApi.list(1, 200);
+    blogRoutes = res.posts.map((p) => ({
+      url: `${SITE}/blog/${p.slug}`,
+      lastModified: p.updatedAt ?? now,
+      changeFrequency: 'weekly' as const,
+      priority: 0.75,
+    }));
+  } catch { /* API unavailable at build time */ }
+
+  return [...staticRoutes, ...raffleRoutes, ...vehicleRoutes, ...blogRoutes];
 }

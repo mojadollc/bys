@@ -1,22 +1,24 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { getFcmToken } from '@/lib/firebase';
 import { authApi } from '@/lib/auth/api';
 import { tokenStore } from '@/lib/auth/tokens';
 
-export function FcmPrompt() {
+function FcmPromptInner() {
   const [show, setShow] = useState(false);
+  const searchParams = useSearchParams();
+  const isPostPayment = searchParams.get('payment') === 'success';
 
   useEffect(() => {
-    // Only show if logged in, notifications supported, not yet granted/denied
     if (!tokenStore.getAccess()) return;
     if (!('Notification' in window) || !('serviceWorker' in navigator)) return;
     if (Notification.permission !== 'default') return;
-    // Delay longer so it doesn't clash with the PWA install banner (which shows at 3s)
-    const t = setTimeout(() => setShow(true), 12000);
+    // Post-payment: prompt after 1s — best moment to ask. Otherwise wait 12s.
+    const t = setTimeout(() => setShow(true), isPostPayment ? 1000 : 12000);
     return () => clearTimeout(t);
-  }, []);
+  }, [isPostPayment]);
 
   async function handleAllow() {
     setShow(false);
@@ -34,8 +36,14 @@ export function FcmPrompt() {
     <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[300] w-[calc(100%-2rem)] max-w-sm bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-2xl shadow-xl p-4 flex gap-3 items-start">
       <span className="text-2xl">🔔</span>
       <div className="flex-1 min-w-0">
-        <p className="font-semibold text-sm text-zinc-900 dark:text-zinc-100">Enable push notifications</p>
-        <p className="text-xs text-zinc-500 mt-0.5">Get instant alerts when your payment is confirmed.</p>
+        <p className="font-semibold text-sm text-zinc-900 dark:text-zinc-100">
+          {isPostPayment ? '🎉 Stay updated on your ticket!' : 'Enable push notifications'}
+        </p>
+        <p className="text-xs text-zinc-500 mt-0.5">
+          {isPostPayment
+            ? 'Allow notifications to get draw alerts and winner announcements.'
+            : 'Get instant alerts when your payment is confirmed.'}
+        </p>
         <div className="flex gap-2 mt-3">
           <button
             onClick={handleAllow}
@@ -52,5 +60,13 @@ export function FcmPrompt() {
         </div>
       </div>
     </div>
+  );
+}
+
+export function FcmPrompt() {
+  return (
+    <Suspense>
+      <FcmPromptInner />
+    </Suspense>
   );
 }

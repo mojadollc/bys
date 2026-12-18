@@ -2,6 +2,18 @@
 const nextConfig = {
   output: 'standalone',
   transpilePackages: ['@bys/types'],
+  images: {
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: '**.r2.cloudflarestorage.com',
+      },
+      {
+        protocol: 'https',
+        hostname: '**.r2.dev',
+      },
+    ],
+  },
   async headers() {
     return [
       // TWA: assetlinks.json must be served as application/json with no-cache
@@ -56,7 +68,7 @@ const nextConfig = {
       },
       // Cache public pages for CDN/crawlers
       {
-        source: '/(raffles|vehicles|winners|arena|trust|faq|campaigns|events|contact|terms|privacy)',
+        source: '/(raffles|vehicles|winners|arena|trust|faq|campaigns|events|contact|terms|privacy|blog)',
         headers: [
           { key: 'Cache-Control', value: 'public, s-maxage=300, stale-while-revalidate=600' },
         ],

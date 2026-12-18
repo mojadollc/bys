@@ -79,6 +79,9 @@ enum AuditAction {
   DRAW_RESULT_PUBLISHED
   DRAW_WINNER_VERIFIED
   DRAW_CLAIM_SUBMITTED
+  BLOG_POST_CREATED
+  BLOG_POST_UPDATED
+  BLOG_POST_DELETED
 }
 
 enum DrawEventStatus {
@@ -178,6 +181,7 @@ model User {
   subAdminPermission SubAdminPermission? @relation("SubAdminUser")
   grantedPermissions SubAdminPermission[] @relation("SubAdminGranter")
   supportConversations SupportConversation[] @relation("UserSupport")
+  blogPosts        BlogPost[]
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
@@ -756,6 +760,35 @@ model FraudFlag {
   @@index([status])
   @@index([userId])
   @@map("fraud_flags")
+}
+
+// ─── Blog ────────────────────────────────────────────────────────────────────
+
+enum BlogStatus {
+  DRAFT
+  PUBLISHED
+}
+
+model BlogPost {
+  id          String     @id @default(uuid())
+  title       String
+  slug        String     @unique
+  excerpt     String     @default("")
+  content     String     // HTML / markdown body
+  coverUrl    String     @default("")
+  status      BlogStatus @default(DRAFT)
+  authorId    String
+  author      User       @relation(fields: [authorId], references: [id])
+  metaTitle   String     @default("")
+  metaDesc    String     @default("")
+  tags        String[]   @default([])
+  publishedAt DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([status])
+  @@index([slug])
+  @@map("blog_posts")
 }
 
 // ─── Winner Stories ─────────────────────────────────────────────────────────

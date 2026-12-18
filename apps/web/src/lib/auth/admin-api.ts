@@ -141,6 +141,13 @@ export const adminApi = {
   setSubAdmin:        (userId: string, permissions: string[]) => adminFetch<SubAdminRecord>('/admin/sub-admins', { method: 'POST', body: JSON.stringify({ userId, permissions }) }),
   removeSubAdmin:     (userId: string) => adminFetch(`/admin/sub-admins/${userId}`, { method: 'DELETE' }),
 
+  // ── Blog Posts ──────────────────────────────────────────────────────────────
+  listBlogPosts:  (page = 1, limit = 20) => adminFetch<BlogListResult>(`/blog/admin/all?page=${page}&limit=${limit}`),
+  getBlogPost:    (id: string) => adminFetch<BlogPostAdmin>(`/blog/admin/${id}`),
+  createBlogPost: (data: Partial<BlogPostAdmin>) => adminFetch<BlogPostAdmin>('/blog/admin', { method: 'POST', body: JSON.stringify(data) }),
+  updateBlogPost: (id: string, data: Partial<BlogPostAdmin>) => adminFetch<BlogPostAdmin>(`/blog/admin/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  deleteBlogPost: (id: string) => adminFetch(`/blog/admin/${id}`, { method: 'DELETE' }),
+
   // ── Winner Stories ─────────────────────────────────────────────────────────
   listWinnerStories:  () => adminFetch<WinnerStory[]>('/admin/winner-stories'),
   createWinnerStory:  (data: Partial<WinnerStory>) => adminFetch<WinnerStory>('/admin/winner-stories', { method: 'POST', body: JSON.stringify(data) }),
@@ -463,6 +470,31 @@ export interface SubAdminRecord {
   createdAt: string;
   updatedAt: string;
   user?: { id: string; name: string; email: string; role: string };
+}
+
+export interface BlogPostAdmin {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  content: string;
+  coverUrl: string;
+  status: 'DRAFT' | 'PUBLISHED';
+  authorId: string;
+  author: { id: string; name: string; avatarUrl?: string | null };
+  metaTitle: string;
+  metaDesc: string;
+  tags: string[];
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BlogListResult {
+  posts: BlogPostAdmin[];
+  total: number;
+  page: number;
+  limit: number;
 }
 
 export interface WinnerStory {

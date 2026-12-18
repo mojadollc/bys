@@ -126,8 +126,8 @@ export default function TermsPage() {
         <div className="max-w-3xl space-y-8">
           {SECTIONS.map(({ title, body }) => (
             <div key={title}>
-              <h2 className="text-white font-bold text-lg mb-2">{title}</h2>
-              <p className="text-white/60 text-sm leading-relaxed">{body}</p>
+              <h2 className="text-slate-900 font-bold text-lg mb-2">{title}</h2>
+              <p className="text-slate-600 text-sm leading-relaxed">{body}</p>
             </div>
           ))}
         </div>

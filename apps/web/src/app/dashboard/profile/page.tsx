@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import {
   CheckCircle2, Save, AlertTriangle, Mail, Phone, ArrowRight,
   LogOut, Star, Shield, Edit3, ChevronRight, Bell, Settings,
+  MapPin, Globe, Navigation,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { authApi } from '@/lib/auth/api';
@@ -221,6 +222,49 @@ export default function ProfilePage() {
             </Button>
           </div>
         </form>
+      )}
+
+      {/* ── IP & Location card ── */}
+      {!editing && (user?.lastIp || user?.lastCity) && (
+        <div className="bg-[#1a1a1a] border border-[#2d2d2d] rounded-2xl p-4 space-y-3">
+          <div className="flex items-center gap-2 mb-1">
+            <Globe className="w-4 h-4 text-brand-500" />
+            <p className="text-white text-sm font-bold">IP &amp; Location</p>
+          </div>
+          <div className="space-y-2.5">
+            {user.lastIp && (
+              <div className="flex items-center justify-between">
+                <span className="text-[#888888] text-xs flex items-center gap-1.5"><Globe className="w-3 h-3" /> IP Address</span>
+                <span className="text-white text-xs font-mono bg-[#111] px-2 py-1 rounded-lg">{user.lastIp}</span>
+              </div>
+            )}
+            {(user.lastCity || user.lastCountry) && (
+              <div className="flex items-center justify-between">
+                <span className="text-[#888888] text-xs flex items-center gap-1.5"><MapPin className="w-3 h-3" /> Location</span>
+                <span className="text-white text-xs">{[user.lastCity, user.lastCountry].filter(Boolean).join(', ')}</span>
+              </div>
+            )}
+            {user.lastLatitude != null && user.lastLongitude != null && (
+              <div className="flex items-center justify-between">
+                <span className="text-[#888888] text-xs flex items-center gap-1.5"><Navigation className="w-3 h-3" /> Coordinates</span>
+                <a
+                  href={`https://maps.google.com/?q=${user.lastLatitude},${user.lastLongitude}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-brand-400 text-xs font-mono hover:underline"
+                >
+                  {user.lastLatitude.toFixed(4)}, {user.lastLongitude.toFixed(4)}
+                </a>
+              </div>
+            )}
+            {user.lastSeenAt && (
+              <div className="flex items-center justify-between">
+                <span className="text-[#888888] text-xs">Last seen</span>
+                <span className="text-[#888888] text-xs">{new Date(user.lastSeenAt).toLocaleString()}</span>
+              </div>
+            )}
+          </div>
+        </div>
       )}
 
       {/* ── Logout ── */}

@@ -20,6 +20,8 @@ const SAFE_USER = {
   id: true, email: true, name: true, role: true,
   phone: true, avatarUrl: true, isEmailVerified: true, isPhoneVerified: true,
   isTwoFactorEnabled: true, referralCode: true, rewardPoints: true,
+  lastIp: true, lastCity: true, lastCountry: true,
+  lastLatitude: true, lastLongitude: true, lastSeenAt: true,
   createdAt: true, updatedAt: true,
 } as const;
 
@@ -48,7 +50,7 @@ export class AuthService {
   // Guest accounts have isGuest=true and a random password they never need to know.
   // They can upgrade to a full account later by setting a password.
 
-  async guestLogin(dto: GuestLoginDto) {
+  async guestLogin(dto: GuestLoginDto, ip = '') {
     // Look up by phone first (primary), then email
     const existing = dto.phone
       ? await this.prisma.user.findUnique({ where: { phone: normalizePhone(dto.phone) } })
@@ -66,6 +68,7 @@ export class AuthService {
       }
       const safeUser = await this.prisma.user.findUnique({ where: { id: existing.id }, select: { ...SAFE_USER, isGuest: true } });
       const tokens = await this.generateTokens(existing.id, existing.email ?? existing.phone!, existing.role);
+      if (ip) this.recordIp(existing.id, ip);
       return { user: safeUser, ...tokens, isNewGuest: false };
     }
 
@@ -78,6 +81,7 @@ export class AuthService {
     });
 
     const tokens = await this.generateTokens(user.id, user.email ?? user.phone!, user.role);
+    if (ip) this.recordIp(user.id, ip);
 
     // Send password-setup link only if email provided
     if (user.email) {
@@ -123,7 +127,7 @@ export class AuthService {
 
   // ── Register ────────────────────────────────────────────────────────────────
 
-  async register(dto: RegisterDto) {
+  async register(dto: RegisterDto, ip = '') {
     const existing = await this.prisma.user.findUnique({ where: { email: dto.email } });
     if (existing) throw new ConflictException('Email already registered');
 
@@ -170,12 +174,13 @@ export class AuthService {
     await this.createNotification(user.id, 'ACCOUNT_VERIFIED', 'Welcome to MyLuckyWheels!', 'Your account has been created. Please verify your email.');
 
     const tokens = await this.generateTokens(user.id, user.email!, user.role);
+    if (ip) this.recordIp(user.id, ip);
     return { user, ...tokens, verifyToken };
   }
 
   // ── Login ───────────────────────────────────────────────────────────────────
 
-  async login(dto: LoginDto) {
+  async login(dto: LoginDto, ip = '') {
     const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
     if (!user) throw new UnauthorizedException('Invalid credentials');
     if (!user.passwordHash) throw new UnauthorizedException('Invalid credentials');
@@ -185,6 +190,7 @@ export class AuthService {
 
     const safeUser = await this.prisma.user.findUnique({ where: { id: user.id }, select: SAFE_USER });
     const tokens = await this.generateTokens(user.id, user.email!, user.role);
+    if (ip) this.recordIp(user.id, ip);
     return { user: safeUser, ...tokens };
   }
 
@@ -304,7 +310,7 @@ export class AuthService {
 
   // ── Phone OTP — Verify & Register/Login ──────────────────────────────────
 
-  async verifyPhoneOtp(dto: PhoneVerifyOtpDto) {
+  async verifyPhoneOtp(dto: PhoneVerifyOtpDto, ip = '') {
     const decoded = await this.firebase.verifyIdToken(dto.idToken).catch(() => {
       throw new BadRequestException('Invalid Firebase token');
     });
@@ -338,12 +344,13 @@ export class AuthService {
 
     const safeUser = await this.prisma.user.findUnique({ where: { id: user.id }, select: SAFE_USER });
     const tokens = await this.generateTokens(user.id, user.email ?? user.phone!, user.role);
+    if (ip) this.recordIp(user.id, ip);
     return { user: safeUser, ...tokens, isNew: !user.pin };
   }
 
   // ── PIN Login ────────────────────────────────────────────────────────────────
 
-  async pinLogin(dto: PinLoginDto) {
+  async pinLogin(dto: PinLoginDto, ip = '') {
     const phone = normalizePhone(dto.phone);
     const user = await this.prisma.user.findUnique({ where: { phone } });
     if (!user || !user.pin) throw new UnauthorizedException('Invalid phone or PIN');
@@ -354,6 +361,7 @@ export class AuthService {
 
     const safeUser = await this.prisma.user.findUnique({ where: { id: user.id }, select: SAFE_USER });
     const tokens = await this.generateTokens(user.id, user.email ?? phone, user.role);
+    if (ip) this.recordIp(user.id, ip);
     return { user: safeUser, ...tokens };
   }
 
@@ -427,6 +435,35 @@ export class AuthService {
   }
 
   // ── Helpers ─────────────────────────────────────────────────────────────────
+
+  /** Resolve IP → geo via ip-api.com (free, no key needed, 45 req/min) */
+  private async resolveGeo(ip: string): Promise<{ city?: string; country?: string; lat?: number; lon?: number }> {
+    try {
+      // Skip private/loopback IPs
+      if (!ip || ip === '::1' || ip.startsWith('127.') || ip.startsWith('192.168.') || ip.startsWith('10.')) return {};
+      const res = await fetch(`http://ip-api.com/json/${ip}?fields=status,city,country,lat,lon`, { signal: AbortSignal.timeout(3000) });
+      const data = await res.json() as { status: string; city?: string; country?: string; lat?: number; lon?: number };
+      if (data.status !== 'success') return {};
+      return { city: data.city, country: data.country, lat: data.lat, lon: data.lon };
+    } catch { return {}; }
+  }
+
+  /** Fire-and-forget: save IP + geo to user record */
+  private recordIp(userId: string, ip: string) {
+    this.resolveGeo(ip).then((geo) =>
+      this.prisma.user.update({
+        where: { id: userId },
+        data: {
+          lastIp: ip,
+          lastCity: geo.city,
+          lastCountry: geo.country,
+          lastLatitude: geo.lat,
+          lastLongitude: geo.lon,
+          lastSeenAt: new Date(),
+        },
+      })
+    ).catch(() => {});
+  }
 
   private async generateTokens(userId: string, email: string, role: string) {
     const secret = this.config.get<string>('JWT_SECRET', 'bys-dev-secret-change-in-prod');

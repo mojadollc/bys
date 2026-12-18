@@ -280,6 +280,12 @@ export interface AuthUser {
   isGuest?: boolean;
   referralCode: string;
   rewardPoints: number;
+  lastIp: string | null;
+  lastCity: string | null;
+  lastCountry: string | null;
+  lastLatitude: number | null;
+  lastLongitude: number | null;
+  lastSeenAt: string | null;
   createdAt: string;
   updatedAt: string;
 }

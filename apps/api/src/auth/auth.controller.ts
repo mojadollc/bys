@@ -1,4 +1,5 @@
-import { Controller, Get, Post, Body, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Body, UseGuards, HttpCode, HttpStatus, Req } from '@nestjs/common';
+import { Request } from 'express';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { EmailService } from '../common/email.service';
@@ -18,10 +19,17 @@ export class AuthController {
     private readonly emailService: EmailService,
   ) {}
 
+  /** Extract real client IP, respecting X-Forwarded-For from nginx proxy */
+  private getIp(req: Request): string {
+    const forwarded = req.headers['x-forwarded-for'];
+    if (forwarded) return (Array.isArray(forwarded) ? forwarded[0] : forwarded).split(',')[0].trim();
+    return req.socket?.remoteAddress ?? req.ip ?? '';
+  }
+
   @Post('guest')
   @HttpCode(HttpStatus.OK)
-  guestLogin(@Body() dto: GuestLoginDto) {
-    return this.authService.guestLogin(dto);
+  guestLogin(@Req() req: Request, @Body() dto: GuestLoginDto) {
+    return this.authService.guestLogin(dto, this.getIp(req));
   }
 
   @Post('upgrade-guest')
@@ -33,14 +41,14 @@ export class AuthController {
   }
 
   @Post('register')
-  register(@Body() dto: RegisterDto) {
-    return this.authService.register(dto);
+  register(@Req() req: Request, @Body() dto: RegisterDto) {
+    return this.authService.register(dto, this.getIp(req));
   }
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  login(@Body() dto: LoginDto) {
-    return this.authService.login(dto);
+  login(@Req() req: Request, @Body() dto: LoginDto) {
+    return this.authService.login(dto, this.getIp(req));
   }
 
   @Post('refresh')
@@ -149,14 +157,14 @@ export class AuthController {
 
   @Post('phone/verify-otp')
   @HttpCode(HttpStatus.OK)
-  verifyPhoneOtp(@Body() dto: PhoneVerifyOtpDto) {
-    return this.authService.verifyPhoneOtp(dto);
+  verifyPhoneOtp(@Req() req: Request, @Body() dto: PhoneVerifyOtpDto) {
+    return this.authService.verifyPhoneOtp(dto, this.getIp(req));
   }
 
   @Post('phone/login')
   @HttpCode(HttpStatus.OK)
-  pinLogin(@Body() dto: PinLoginDto) {
-    return this.authService.pinLogin(dto);
+  pinLogin(@Req() req: Request, @Body() dto: PinLoginDto) {
+    return this.authService.pinLogin(dto, this.getIp(req));
   }
 
   @Post('phone/set-pin')

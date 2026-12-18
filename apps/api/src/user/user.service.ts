@@ -7,6 +7,8 @@ const SAFE_USER = {
   id: true, email: true, name: true, role: true,
   phone: true, avatarUrl: true, isEmailVerified: true,
   isTwoFactorEnabled: true, referralCode: true, rewardPoints: true,
+  lastIp: true, lastCity: true, lastCountry: true,
+  lastLatitude: true, lastLongitude: true, lastSeenAt: true,
   createdAt: true, updatedAt: true,
 } as const;
 

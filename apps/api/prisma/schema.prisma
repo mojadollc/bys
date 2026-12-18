@@ -154,6 +154,12 @@ model User {
   isTwoFactorEnabled Boolean  @default(false)
   twoFactorSecret   String?
   fcmToken          String?                    // Firebase Cloud Messaging token
+  lastIp            String?                    // last seen IP address
+  lastCity          String?                    // resolved from IP
+  lastCountry       String?                    // resolved from IP
+  lastLatitude      Float?                     // resolved from IP
+  lastLongitude     Float?                     // resolved from IP
+  lastSeenAt        DateTime?                  // when IP was last recorded
   referralCode      String    @unique @default(cuid())
   rewardPoints      Int       @default(0)
   tickets          Ticket[]

@@ -2,8 +2,32 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X, ShoppingCart, User, Phone, ChevronRight, Ticket, Lock, Clock, ArrowLeft } from 'lucide-react';
-import { RecaptchaVerifier, signInWithPhoneNumber } from 'firebase/auth';
+import { RecaptchaVerifier, signInWithPhoneNumber, type AuthError } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
+
+function firebaseMsg(err: unknown): string {
+  const code = (err as AuthError)?.code ?? '';
+  switch (code) {
+    case 'auth/invalid-phone-number':       return 'Invalid phone number. Use format 09171234567.';
+    case 'auth/missing-phone-number':       return 'Please enter your mobile number.';
+    case 'auth/too-many-requests':          return 'Too many attempts. Please wait a few minutes and try again.';
+    case 'auth/quota-exceeded':             return 'SMS quota exceeded. Please try again later.';
+    case 'auth/captcha-check-failed':       return 'Security check failed. Please refresh and try again.';
+    case 'auth/invalid-verification-code':  return 'Incorrect OTP code. Please check and try again.';
+    case 'auth/code-expired':               return 'OTP expired. Go back and request a new one.';
+    case 'auth/missing-verification-code':  return 'Please enter the OTP code.';
+    case 'auth/session-expired':            return 'Session expired. Go back and request a new OTP.';
+    case 'auth/invalid-verification-id':    return 'Verification session invalid. Go back and retry.';
+    case 'auth/network-request-failed':     return 'Network error. Check your connection and try again.';
+    case 'auth/user-disabled':              return 'This account has been disabled. Contact support.';
+    case 'auth/operation-not-allowed':      return 'Phone sign-in is not enabled. Contact support.';
+    case 'auth/app-not-authorized':         return 'App not authorized for phone sign-in. Contact support.';
+    case 'auth/phone-number-already-exists': return 'This number is already registered. Please sign in.';
+    default:
+      if (code) return `Verification failed (${code.replace('auth/', '')}). Please try again.`;
+      return (err instanceof Error ? err.message : null) || 'Something went wrong. Please try again.';
+  }
+}
 
 
 interface Props {
@@ -99,7 +123,7 @@ export function CheckoutConfirmModal({
       confirmationRef.current = await signInWithPhoneNumber(auth, e164, recaptchaVerRef.current);
       setStep('otp');
     } catch (err: unknown) {
-      setOtpError(err instanceof Error ? err.message : 'Failed to send OTP. Check your number and try again.');
+      setOtpError(firebaseMsg(err));
     } finally {
       setSending(false);
     }
@@ -113,8 +137,8 @@ export function CheckoutConfirmModal({
       await confirmationRef.current!.confirm(otp);
       // OTP verified — proceed to payment
       onConfirm(name.trim(), defaultEmail, phone.trim());
-    } catch {
-      setOtpError('Invalid OTP. Please try again.');
+    } catch (err: unknown) {
+      setOtpError(firebaseMsg(err));
     } finally {
       setSending(false);
     }

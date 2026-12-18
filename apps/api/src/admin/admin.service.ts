@@ -147,15 +147,35 @@ export class AdminService {
     const user = await this.prisma.user.findUnique({ where: { id: targetId }, select: { role: true, email: true, name: true } });
     if (!user) throw new NotFoundException('User not found');
     if (user.role === 'ADMIN') throw new ForbiddenException('Cannot delete an admin account');
+
+    // Write audit log BEFORE the transaction (uses targetId, not the deleted user as admin)
     await this.audit.log(ctx, 'USER_BANNED', 'User', targetId, { email: user.email, name: user.name }, { deleted: true });
+
     await this.prisma.$transaction(async (tx) => {
-      // Delete relations without onDelete: Cascade first
+      // 1. Nullify/delete audit logs where this user was the acting admin (no cascade on adminId)
+      await tx.auditLog.deleteMany({ where: { adminId: targetId } });
+      // 2. Fix SubAdminPermission.grantedById FK (no cascade)
+      await tx.subAdminPermission.deleteMany({ where: { grantedById: targetId } });
+      // 3. Delete non-cascaded relations
       await tx.fraudFlag.deleteMany({ where: { userId: targetId } });
       await tx.referral.deleteMany({ where: { OR: [{ referrerId: targetId }, { referredId: targetId }] } });
-      await tx.ticket.deleteMany({ where: { userId: targetId } });
+      // 4. Delete orders and their children (PaymentAttempt/Refund have no cascade on orderId)
+      const orders = await tx.order.findMany({ where: { userId: targetId }, select: { id: true } });
+      const orderIds = orders.map((o) => o.id);
+      if (orderIds.length) {
+        await tx.paymentAttempt.deleteMany({ where: { orderId: { in: orderIds } } });
+        await tx.refund.deleteMany({ where: { orderId: { in: orderIds } } });
+      }
       await tx.order.deleteMany({ where: { userId: targetId } });
+      // 5. Delete tickets (Draw.winningTicketId has no cascade — block delete if user won a draw)
+      const wonDraw = await tx.draw.findFirst({ where: { winnerId: targetId } });
+      if (wonDraw) throw new Error('Cannot delete a user who has won a draw — archive them instead');
+      await tx.ticket.deleteMany({ where: { userId: targetId } });
+      // 6. Finally delete the user (cascades: notifications, rewards, refreshTokens,
+      //    slotReservations, referralLinks, pushSubscriptions, fcmTokens, supportConversations)
       await tx.user.delete({ where: { id: targetId } });
     });
+
     return { message: `User ${user.name} deleted` };
   }
 

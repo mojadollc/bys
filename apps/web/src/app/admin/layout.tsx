@@ -90,7 +90,7 @@ function isActive(href: string, pathname: string) {
 
 function Sidebar({ pathname, user, logout, subAdminPerms, onClose }: {
   pathname: string;
-  user: { name: string; email: string; role: string };
+  user: { name: string; email: string | null; role: string };
   logout: () => void;
   subAdminPerms: string[] | null;
   onClose?: () => void;

@@ -9,6 +9,7 @@ import { NotificationService } from '../notification/notification.service';
 import { EmailService } from '../common/email.service';
 import { PAYMENT_PROVIDER, type PaymentProvider } from '../payment/payment-provider.interface';
 import { FraudService } from '../admin/fraud.service';
+import { FirebaseService } from '../common/firebase.service';
 import { CreateOrderDto, RefundOrderDto } from './order.dto';
 import { ConfigService } from '@nestjs/config';
 
@@ -34,6 +35,7 @@ export class OrderService {
     private notifications: NotificationService,
     private email: EmailService,
     private fraud: FraudService,
+    private firebase: FirebaseService,
     private config: ConfigService,
     private discounts: DiscountService,
     @Inject(PAYMENT_PROVIDER) private payment: PaymentProvider,
@@ -558,6 +560,24 @@ export class OrderService {
       `Ticket #${order.slotNumber} confirmed. ₱${((order.amountCents + (order.feeCents ?? 0)) / 100).toLocaleString('en-PH')} charged.`,
     );
     this.fraud.checkVelocity(order.userId, orderId).catch(() => {});
+
+    // FCM push notification
+    const fcmTokens = await this.prisma.fcmToken.findMany({
+      where: { userId: order.userId },
+      select: { token: true },
+    });
+    if (fcmTokens.length) {
+      const tokens = fcmTokens.map((t) => t.token);
+      const stale = await this.firebase.sendPushMulti(
+        tokens,
+        'Payment Confirmed ✅',
+        `Ticket #${order.slotNumber} is yours! Good luck!`,
+        { url: '/dashboard/tickets' },
+      );
+      if (stale.length) {
+        await this.prisma.fcmToken.deleteMany({ where: { token: { in: stale } } });
+      }
+    }
   }
 
   private async sendReceiptEmail(orderIds: string[], paymentMethod?: string): Promise<void> {
@@ -571,6 +591,7 @@ export class OrderService {
     if (!orders.length) return;
 
     const first = orders[0];
+    if (!first.user.email) return; // phone-only user — no email receipt
     const webUrl = this.config.get<string>('WEB_URL', 'https://bys.beegoo.app');
 
     await this.email.sendTicketReceipt({

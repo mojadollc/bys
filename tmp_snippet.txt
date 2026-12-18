@@ -1,0 +1,9 @@
+﻿rs Page
+                  </Link>
+                  <Link href={`/arena/live/${event.id}`} target="_blank"
+                    className="flex items-center gap-1.5 text-xs font-bold text-indigo-400 bg-indigo-500/10 border border-indigo-500/25 px-3 py-1.5 rounded-lg hover:bg-indigo-500/15 transition-colors touch-manipulation">
+                    <ExternalLink className="w-3 h-3" /> Arena
+                  </Link>
+                </div>
+              </div>
+              <div className="space-y-2

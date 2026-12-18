@@ -6,6 +6,7 @@ import {
   RegisterDto, LoginDto, RefreshTokenDto,
   VerifyEmailDto, ForgotPasswordDto, ResetPasswordDto, ChangePasswordDto,
   FirebaseVerifyEmailDto, FirebaseVerifyPhoneDto, GuestLoginDto,
+  PhoneVerifyOtpDto, PinLoginDto, SetPinDto, ResetPinDto, SaveFcmTokenDto,
 } from './auth.dto';
 import { JwtAuthGuard, CurrentUser } from './jwt-auth.guard';
 
@@ -142,5 +143,41 @@ export class AuthController {
   firebaseStatus() {
     const configured = !!(process.env.FIREBASE_PROJECT_ID && process.env.FIREBASE_CLIENT_EMAIL && process.env.FIREBASE_PRIVATE_KEY);
     return { configured, projectId: process.env.FIREBASE_PROJECT_ID ?? null };
+  }
+
+  // ── Phone + PIN ──────────────────────────────────────────────────────────────
+
+  @Post('phone/verify-otp')
+  @HttpCode(HttpStatus.OK)
+  verifyPhoneOtp(@Body() dto: PhoneVerifyOtpDto) {
+    return this.authService.verifyPhoneOtp(dto);
+  }
+
+  @Post('phone/login')
+  @HttpCode(HttpStatus.OK)
+  pinLogin(@Body() dto: PinLoginDto) {
+    return this.authService.pinLogin(dto);
+  }
+
+  @Post('phone/set-pin')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.OK)
+  setPin(@CurrentUser() user: { id: string }, @Body() dto: SetPinDto) {
+    return this.authService.setPin(user.id, dto);
+  }
+
+  @Post('phone/reset-pin')
+  @HttpCode(HttpStatus.OK)
+  resetPin(@Body() dto: ResetPinDto) {
+    return this.authService.resetPin(dto);
+  }
+
+  @Post('fcm/token')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.OK)
+  saveFcmToken(@CurrentUser() user: { id: string }, @Body() dto: SaveFcmTokenDto) {
+    return this.authService.saveFcmToken(user.id, dto);
   }
 }

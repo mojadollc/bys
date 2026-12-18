@@ -140,19 +140,22 @@ enum FraudFlagStatus {
 // ─── User ─────────────────────────────────────────────────────────────────────
 
 model User {
-  id               String    @id @default(uuid())
-  email            String    @unique
-  name             String
-  passwordHash     String
-  role             UserRole  @default(USER)
-  phone            String?
-  avatarUrl        String?
-  isEmailVerified  Boolean   @default(false)
-  isGuest          Boolean   @default(false)
-  isTwoFactorEnabled Boolean @default(false)
-  twoFactorSecret  String?
-  referralCode     String    @unique @default(cuid())
-  rewardPoints     Int       @default(0)
+  id                String    @id @default(uuid())
+  email             String?   @unique          // optional — phone is primary
+  phone             String?   @unique          // primary identifier for new users
+  name              String
+  passwordHash      String?                    // null for phone-only users
+  pin               String?                    // hashed 4-digit PIN
+  role              UserRole  @default(USER)
+  avatarUrl         String?
+  isEmailVerified   Boolean   @default(false)
+  isPhoneVerified   Boolean   @default(false)
+  isGuest           Boolean   @default(false)
+  isTwoFactorEnabled Boolean  @default(false)
+  twoFactorSecret   String?
+  fcmToken          String?                    // Firebase Cloud Messaging token
+  referralCode      String    @unique @default(cuid())
+  rewardPoints      Int       @default(0)
   tickets          Ticket[]
   slotReservations SlotReservation[]
   orders           Order[]
@@ -163,7 +166,8 @@ model User {
   referralLinks    ReferralLink[]
   fraudFlags       FraudFlag[]
   pushSubscriptions PushSubscription[]
-  auditLogs        AuditLog[]     @relation("AdminAuditLogs")
+  fcmTokens         FcmToken[]
+  auditLogs         AuditLog[]     @relation("AdminAuditLogs")
   refreshTokens    RefreshToken[]
   subAdminPermission SubAdminPermission? @relation("SubAdminUser")
   grantedPermissions SubAdminPermission[] @relation("SubAdminGranter")
@@ -172,6 +176,19 @@ model User {
   updatedAt        DateTime  @updatedAt
 
   @@map("users")
+}
+
+model FcmToken {
+  id        String   @id @default(uuid())
+  userId    String
+  token     String   @unique
+  userAgent String?
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@map("fcm_tokens")
 }
 
 // ─── Sub-Admin Permissions ───────────────────────────────────────────────────

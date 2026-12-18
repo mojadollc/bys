@@ -5,28 +5,122 @@ import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Eye, EyeOff, ArrowRight } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { authApi } from '@/lib/auth/api';
+import { RecaptchaVerifier, signInWithPhoneNumber } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
+
+declare global { interface Window { recaptchaVerifier?: RecaptchaVerifier; } }
+
+type Tab = 'phone' | 'email';
+type PhoneStep = 'phone' | 'otp' | 'pin';
 
 function LoginForm() {
-  const { login, user } = useAuth();
+  const { login, phoneLogin } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
   const from = params.get('from') ?? '/dashboard';
 
-  const [form, setForm]       = useState({ email: '', password: '' });
-  const [showPw, setShowPw]   = useState(false);
+  const [tab, setTab] = useState<Tab>('phone');
+
+  // Email+password state
+  const [emailForm, setEmailForm] = useState({ email: '', password: '' });
+  const [showPw, setShowPw] = useState(false);
+
+  // Phone+PIN state
+  const [phoneStep, setPhoneStep] = useState<PhoneStep>('phone');
+  const [phone, setPhone] = useState('');
+  const [otp, setOtp] = useState('');
+  const [pin, setPin] = useState('');
+  const [confirmationResult, setConfirmationResult] = useState<Awaited<ReturnType<typeof signInWithPhoneNumber>> | null>(null);
+
   const [loading, setLoading] = useState(false);
-  const [error, setError]     = useState('');
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    if (user) router.push(user.role === 'ADMIN' || user.role === 'SUB_ADMIN' ? '/admin' : from);
-  }, [user, router, from]);
+    if (!window.recaptchaVerifier && typeof window !== 'undefined') {
+      window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', { size: 'invisible' });
+    }
+  }, []);
 
-  async function handleSubmit(e: React.FormEvent) {
+  function normalizePhone(raw: string) {
+    const d = raw.replace(/\D/g, '');
+    if (d.startsWith('63') && d.length === 12) return `+${d}`;
+    if (d.startsWith('0') && d.length === 11) return `+63${d.slice(1)}`;
+    if (d.length === 10) return `+63${d}`;
+    return raw.startsWith('+') ? raw : `+${d}`;
+  }
+
+  async function handleSendOtp(e: React.FormEvent) {
     e.preventDefault();
     setError('');
     setLoading(true);
     try {
-      await login(form.email, form.password);
+      const e164 = normalizePhone(phone);
+      const verifier = window.recaptchaVerifier!;
+      const result = await signInWithPhoneNumber(auth, e164, verifier);
+      setConfirmationResult(result);
+      setPhoneStep('otp');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to send OTP');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleVerifyOtp(e: React.FormEvent) {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      const cred = await confirmationResult!.confirm(otp);
+      const idToken = await cred.user.getIdToken();
+      // Try PIN login path — if user has no PIN, they need to set one
+      // We store idToken temporarily and move to PIN step
+      sessionStorage.setItem('_phone_id_token', idToken);
+      setPhoneStep('pin');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Invalid OTP');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handlePinLogin(e: React.FormEvent) {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      const e164 = normalizePhone(phone);
+      const data = await authApi.pinLogin(e164, pin);
+      phoneLogin(data);
+      router.push(data.user.role === 'ADMIN' || data.user.role === 'SUB_ADMIN' ? '/admin' : from);
+    } catch {
+      // PIN login failed — maybe new user, use OTP flow to register/login
+      try {
+        const idToken = sessionStorage.getItem('_phone_id_token');
+        if (!idToken) throw new Error('Session expired — please resend OTP');
+        const data = await authApi.verifyPhoneOtp(idToken, '', undefined);
+        phoneLogin(data);
+        sessionStorage.removeItem('_phone_id_token');
+        if (data.isNew) {
+          router.push('/auth/set-pin');
+        } else {
+          router.push(data.user.role === 'ADMIN' || data.user.role === 'SUB_ADMIN' ? '/admin' : from);
+        }
+      } catch (err2: unknown) {
+        setError(err2 instanceof Error ? err2.message : 'Login failed');
+      }
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleEmailLogin(e: React.FormEvent) {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      await login(emailForm.email, emailForm.password);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Login failed');
     } finally {
@@ -38,6 +132,7 @@ function LoginForm() {
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col md:items-center md:justify-center">
+      <div id="recaptcha-container" />
       <div className="w-full md:max-w-md bg-white md:border md:border-slate-200 md:rounded-3xl md:shadow-sm flex flex-col">
 
         {/* Header */}
@@ -53,62 +148,108 @@ function LoginForm() {
           </Link>
         </div>
 
-        {/* Content */}
         <div className="flex-1 flex flex-col px-5 pb-8 pt-6">
-          <div className="mb-7">
+          <div className="mb-6">
             <h1 className="text-3xl font-black text-slate-900 mb-1.5">Welcome back 👋</h1>
             <p className="text-slate-500 text-base">Sign in to your MyLuckyWheels account</p>
           </div>
 
+          {/* Tabs */}
+          <div className="flex bg-slate-100 rounded-2xl p-1 mb-6">
+            {(['phone', 'email'] as Tab[]).map((t) => (
+              <button key={t} onClick={() => { setTab(t); setError(''); setPhoneStep('phone'); }}
+                className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition-all ${tab === t ? 'bg-white shadow text-slate-900' : 'text-slate-500 hover:text-slate-700'}`}>
+                {t === 'phone' ? '📱 Phone + PIN' : '✉️ Email'}
+              </button>
+            ))}
+          </div>
+
           {error && (
-            <div className="mb-5 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-600 text-sm font-medium">
-              {error}
-            </div>
+            <div className="mb-5 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-600 text-sm font-medium">{error}</div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-slate-700 text-sm font-semibold mb-2">Email address</label>
-              <input
-                type="email" required autoComplete="email"
-                value={form.email}
-                onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-                placeholder="you@example.com"
-                className={inp}
-              />
-            </div>
+          {/* Phone + PIN flow */}
+          {tab === 'phone' && (
+            <>
+              {phoneStep === 'phone' && (
+                <form onSubmit={handleSendOtp} className="space-y-4">
+                  <div>
+                    <label className="block text-slate-700 text-sm font-semibold mb-2">Mobile number</label>
+                    <input type="tel" required value={phone} onChange={(e) => setPhone(e.target.value)}
+                      placeholder="09171234567" className={inp} />
+                  </div>
+                  <button type="submit" disabled={loading}
+                    className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-brand-gradient text-white font-black text-base shadow-brand active:scale-[0.98] transition-all disabled:opacity-60 min-h-[56px]">
+                    {loading ? <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <>Send OTP <ArrowRight className="w-5 h-5" /></>}
+                  </button>
+                </form>
+              )}
 
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <label className="text-slate-700 text-sm font-semibold">Password</label>
-                <Link href="/auth/forgot-password" className="text-brand-600 text-xs font-semibold hover:text-brand-700">Forgot?</Link>
+              {phoneStep === 'otp' && (
+                <form onSubmit={handleVerifyOtp} className="space-y-4">
+                  <p className="text-sm text-slate-500">OTP sent to <span className="font-semibold text-slate-700">{phone}</span></p>
+                  <div>
+                    <label className="block text-slate-700 text-sm font-semibold mb-2">6-digit OTP</label>
+                    <input type="text" inputMode="numeric" maxLength={6} required value={otp} onChange={(e) => setOtp(e.target.value)}
+                      placeholder="123456" className={`${inp} tracking-widest text-center text-xl`} />
+                  </div>
+                  <button type="submit" disabled={loading}
+                    className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-brand-gradient text-white font-black text-base shadow-brand active:scale-[0.98] transition-all disabled:opacity-60 min-h-[56px]">
+                    {loading ? <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <>Verify <ArrowRight className="w-5 h-5" /></>}
+                  </button>
+                  <button type="button" onClick={() => setPhoneStep('phone')} className="w-full text-sm text-slate-500 hover:text-slate-700 py-2">← Change number</button>
+                </form>
+              )}
+
+              {phoneStep === 'pin' && (
+                <form onSubmit={handlePinLogin} className="space-y-4">
+                  <div>
+                    <label className="block text-slate-700 text-sm font-semibold mb-2">4-digit PIN</label>
+                    <input type="password" inputMode="numeric" maxLength={4} required value={pin} onChange={(e) => setPin(e.target.value)}
+                      placeholder="••••" className={`${inp} tracking-widest text-center text-2xl`} />
+                  </div>
+                  <button type="submit" disabled={loading}
+                    className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-brand-gradient text-white font-black text-base shadow-brand active:scale-[0.98] transition-all disabled:opacity-60 min-h-[56px]">
+                    {loading ? <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <>Sign In <ArrowRight className="w-5 h-5" /></>}
+                  </button>
+                  <Link href="/auth/reset-pin" className="block text-center text-sm text-brand-600 font-semibold hover:text-brand-700 py-1">Forgot PIN?</Link>
+                </form>
+              )}
+            </>
+          )}
+
+          {/* Email + password flow */}
+          {tab === 'email' && (
+            <form onSubmit={handleEmailLogin} className="space-y-4">
+              <div>
+                <label className="block text-slate-700 text-sm font-semibold mb-2">Email address</label>
+                <input type="email" required autoComplete="email" value={emailForm.email}
+                  onChange={(e) => setEmailForm((f) => ({ ...f, email: e.target.value }))}
+                  placeholder="you@example.com" className={inp} />
               </div>
-              <div className="relative">
-                <input
-                  type={showPw ? 'text' : 'password'} required autoComplete="current-password"
-                  value={form.password}
-                  onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
-                  placeholder="••••••••"
-                  className={`${inp} pr-12`}
-                />
-                <button type="button" onClick={() => setShowPw((v) => !v)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors">
-                  {showPw ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="text-slate-700 text-sm font-semibold">Password</label>
+                  <Link href="/auth/forgot-password" className="text-brand-600 text-xs font-semibold hover:text-brand-700">Forgot?</Link>
+                </div>
+                <div className="relative">
+                  <input type={showPw ? 'text' : 'password'} required autoComplete="current-password"
+                    value={emailForm.password} onChange={(e) => setEmailForm((f) => ({ ...f, password: e.target.value }))}
+                    placeholder="••••••••" className={`${inp} pr-12`} />
+                  <button type="button" onClick={() => setShowPw((v) => !v)}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors">
+                    {showPw ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  </button>
+                </div>
+              </div>
+              <div className="pt-2">
+                <button type="submit" disabled={loading}
+                  className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-brand-gradient text-white font-black text-base shadow-brand active:scale-[0.98] transition-all disabled:opacity-60 min-h-[56px]">
+                  {loading ? <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <>Sign In <ArrowRight className="w-5 h-5" /></>}
                 </button>
               </div>
-            </div>
-
-            <div className="pt-2">
-              <button
-                type="submit" disabled={loading}
-                className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-brand-gradient text-white font-black text-base shadow-brand active:scale-[0.98] transition-all disabled:opacity-60 min-h-[56px]"
-              >
-                {loading
-                  ? <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  : <> Sign In <ArrowRight className="w-5 h-5" /> </>}
-              </button>
-            </div>
-          </form>
+            </form>
+          )}
 
           <div className="py-8 text-center">
             <p className="text-slate-500 text-sm">

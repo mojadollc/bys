@@ -7,6 +7,7 @@ interface AuthState {
   user: AuthUser | null;
   loading: boolean;
   login:        (email: string, password: string) => Promise<void>;
+  phoneLogin:   (data: { user: AuthUser; accessToken: string; refreshToken: string }) => void;
   guestLogin:   (name: string, email: string, phone?: string) => Promise<void>;
   upgradeGuest: (password: string) => Promise<void>;
   register:     (data: { email: string; name: string; password: string; referralCode?: string }) => Promise<{ verifyToken: string }>;
@@ -50,6 +51,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(data.user);
   }, []);
 
+  const phoneLogin = useCallback((data: { user: AuthUser; accessToken: string; refreshToken: string }) => {
+    tokenStore.setTokens(data.accessToken, data.refreshToken);
+    setUser(data.user);
+  }, []);
+
   const login = useCallback(async (email: string, password: string) => {
     const data = await authApi.login({ email, password });
     tokenStore.setTokens(data.accessToken, data.refreshToken);
@@ -71,7 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, guestLogin, upgradeGuest, register, logout, refreshUser }}>
+    <AuthContext.Provider value={{ user, loading, login, phoneLogin, guestLogin, upgradeGuest, register, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

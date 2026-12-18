@@ -13,6 +13,7 @@ import { HitPayProvider } from '../payment/hitpay.provider';
 import { XenditProvider } from '../payment/xendit.provider';
 import { PAYMENT_PROVIDER, type PaymentProvider } from '../payment/payment-provider.interface';
 import { EmailService } from '../common/email.service';
+import { FirebaseService } from '../common/firebase.service';
 
 @Module({
   imports: [ScheduleModule.forRoot(), ConfigModule, PrismaModule, RedisModule, NotificationModule, AdminModule],
@@ -21,6 +22,7 @@ import { EmailService } from '../common/email.service';
     OrderService,
     DiscountService,
     EmailService,
+    FirebaseService,
     MockPaymentProvider,
     HitPayProvider,
     XenditProvider,

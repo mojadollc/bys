@@ -224,6 +224,33 @@ export const authApi = {
 
   getFirebaseStatus: () =>
     authFetchWithToken<{ configured: boolean; projectId: string | null }>('/auth/firebase/status'),
+
+  // ── Phone + PIN ──────────────────────────────────────────────────────────────
+
+  verifyPhoneOtp: (idToken: string, name: string, referralCode?: string) =>
+    authFetch<{ user: AuthUser; accessToken: string; refreshToken: string; isNew: boolean }>('/auth/phone/verify-otp', {
+      method: 'POST', body: JSON.stringify({ idToken, name, referralCode }),
+    }),
+
+  pinLogin: (phone: string, pin: string) =>
+    authFetch<{ user: AuthUser; accessToken: string; refreshToken: string }>('/auth/phone/login', {
+      method: 'POST', body: JSON.stringify({ phone, pin }),
+    }),
+
+  setPin: (pin: string) =>
+    authFetchWithToken<{ message: string }>('/auth/phone/set-pin', {
+      method: 'POST', body: JSON.stringify({ pin }),
+    }),
+
+  resetPin: (idToken: string, newPin: string) =>
+    authFetch<{ message: string }>('/auth/phone/reset-pin', {
+      method: 'POST', body: JSON.stringify({ idToken, newPin }),
+    }),
+
+  saveFcmToken: (token: string, userAgent?: string) =>
+    authFetchWithToken<{ message: string }>('/auth/fcm/token', {
+      method: 'POST', body: JSON.stringify({ token, userAgent }),
+    }),
 };
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -242,12 +269,13 @@ export interface DiscountRule {
 
 export interface AuthUser {
   id: string;
-  email: string;
+  email: string | null;
   name: string;
   role: 'USER' | 'SUB_ADMIN' | 'ADMIN';
   phone: string | null;
   avatarUrl: string | null;
   isEmailVerified: boolean;
+  isPhoneVerified: boolean;
   isTwoFactorEnabled: boolean;
   isGuest?: boolean;
   referralCode: string;

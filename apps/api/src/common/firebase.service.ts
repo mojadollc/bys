@@ -1,7 +1,8 @@
 import { Injectable, OnModuleInit, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { initializeApp, getApps, deleteApp, cert } from 'firebase-admin/app';
+import { initializeApp, getApps, deleteApp, cert, type App } from 'firebase-admin/app';
 import { getAuth, type DecodedIdToken } from 'firebase-admin/auth';
+import { getMessaging } from 'firebase-admin/messaging';
 
 const APP_NAME = 'bys-admin';
 
@@ -24,12 +25,11 @@ export class FirebaseService implements OnModuleInit {
       .replace(/^"|"$/g, '');
 
     if (!projectId || !clientEmail || !privateKey) {
-      this.logger.warn('Firebase Admin not configured — OTP verification disabled');
+      this.logger.warn('Firebase Admin not configured — OTP + FCM disabled');
       this.ready = false;
       return;
     }
 
-    // Delete named app if it already exists so we can re-init with fresh creds
     const existing = getApps().find((a) => a.name === APP_NAME);
     if (existing) {
       try { await deleteApp(existing); } catch { /* ignore */ }
@@ -46,10 +46,57 @@ export class FirebaseService implements OnModuleInit {
     }
   }
 
-  async verifyIdToken(idToken: string): Promise<DecodedIdToken> {
-    if (!this.ready) throw new Error('Firebase Admin not initialised');
+  private getApp(): App {
     const app = getApps().find((a) => a.name === APP_NAME);
     if (!app) throw new Error('Firebase app not found');
-    return getAuth(app).verifyIdToken(idToken);
+    return app;
+  }
+
+  async verifyIdToken(idToken: string): Promise<DecodedIdToken> {
+    if (!this.ready) throw new Error('Firebase Admin not initialised');
+    return getAuth(this.getApp()).verifyIdToken(idToken);
+  }
+
+  // ── FCM: send push notification to a single device token ──────────────────
+
+  async sendPush(fcmToken: string, title: string, body: string, data?: Record<string, string>): Promise<boolean> {
+    if (!this.ready) {
+      this.logger.warn('FCM not ready — skipping push');
+      return false;
+    }
+    try {
+      await getMessaging(this.getApp()).send({
+        token: fcmToken,
+        notification: { title, body },
+        data,
+        android:  { priority: 'high', notification: { sound: 'default', clickAction: 'FLUTTER_NOTIFICATION_CLICK' } },
+        webpush:  { notification: { icon: '/icons/icon-192.png', badge: '/icons/icon-96.png', requireInteraction: false }, fcmOptions: { link: data?.url ?? '/' } },
+        apns:     { payload: { aps: { sound: 'default', badge: 1 } } },
+      });
+      return true;
+    } catch (err: unknown) {
+      // Token expired / unregistered — caller should delete it
+      const code = (err as { code?: string })?.code;
+      if (code === 'messaging/registration-token-not-registered' ||
+          code === 'messaging/invalid-registration-token') {
+        return false;
+      }
+      this.logger.warn(`FCM send failed: ${err}`);
+      return false;
+    }
+  }
+
+  // ── FCM: send to multiple tokens, returns stale tokens to delete ───────────
+
+  async sendPushMulti(tokens: string[], title: string, body: string, data?: Record<string, string>): Promise<string[]> {
+    if (!this.ready || !tokens.length) return [];
+    const stale: string[] = [];
+    await Promise.all(
+      tokens.map(async (token) => {
+        const ok = await this.sendPush(token, title, body, data);
+        if (!ok) stale.push(token);
+      }),
+    );
+    return stale;
   }
 }

@@ -13,14 +13,25 @@ import {
   RegisterDto, LoginDto, RefreshTokenDto,
   VerifyEmailDto, ForgotPasswordDto, ResetPasswordDto, ChangePasswordDto,
   FirebaseVerifyEmailDto, FirebaseVerifyPhoneDto, GuestLoginDto,
+  PhoneVerifyOtpDto, PinLoginDto, SetPinDto, ResetPinDto, SaveFcmTokenDto,
 } from './auth.dto';
 
 const SAFE_USER = {
   id: true, email: true, name: true, role: true,
-  phone: true, avatarUrl: true, isEmailVerified: true,
+  phone: true, avatarUrl: true, isEmailVerified: true, isPhoneVerified: true,
   isTwoFactorEnabled: true, referralCode: true, rewardPoints: true,
   createdAt: true, updatedAt: true,
 } as const;
+
+/** Normalize PH phone to E.164 (+63XXXXXXXXXX) */
+function normalizePhone(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (digits.startsWith('63') && digits.length === 12) return `+${digits}`;
+  if (digits.startsWith('0') && digits.length === 11) return `+63${digits.slice(1)}`;
+  if (digits.length === 10) return `+63${digits}`;
+  // Already E.164 or unknown — return with + prefix
+  return raw.startsWith('+') ? raw : `+${digits}`;
+}
 
 @Injectable()
 export class AuthService {
@@ -49,7 +60,7 @@ export class AuthService {
         await this.prisma.user.update({ where: { id: existing.id }, data: { phone: dto.phone } });
       }
       const safeUser = await this.prisma.user.findUnique({ where: { id: existing.id }, select: { ...SAFE_USER, isGuest: true } });
-      const tokens = await this.generateTokens(existing.id, existing.email, existing.role);
+      const tokens = await this.generateTokens(existing.id, existing.email ?? existing.phone!, existing.role);
       return { user: safeUser, ...tokens, isNewGuest: false };
     }
 
@@ -60,16 +71,16 @@ export class AuthService {
       select: { ...SAFE_USER, isGuest: true },
     });
 
-    const tokens = await this.generateTokens(user.id, user.email, user.role);
+    const tokens = await this.generateTokens(user.id, user.email!, user.role);
 
     // Send password-setup link (secure token, not plaintext password)
     const setupToken = randomBytes(32).toString('hex');
     await this.prisma.passwordReset.create({
-      data: { email: user.email, token: setupToken, expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000) },
+      data: { email: user.email!, token: setupToken, expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000) },
     });
     const webUrl = this.config.get<string>('WEB_URL', 'https://myluckywheels.com');
     this.email.sendGuestWelcome({
-      toEmail: user.email,
+      toEmail: user.email!,
       toName: user.name,
       setupUrl: `${webUrl}/auth/reset-password?token=${setupToken}`,
       dashboardUrl: `${webUrl}/dashboard`,
@@ -138,19 +149,19 @@ export class AuthService {
     // Email verification token
     const verifyToken = randomBytes(32).toString('hex');
     await this.prisma.emailVerification.create({
-      data: { email: user.email, token: verifyToken, expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) },
+      data: { email: user.email!, token: verifyToken, expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) },
     });
 
     const webUrl = this.config.get<string>('WEB_URL', 'https://myluckywheels.com');
     this.email.sendVerificationEmail({
-      toEmail: user.email,
+      toEmail: user.email!,
       toName: user.name,
       verifyUrl: `${webUrl}/auth/verify-email?token=${verifyToken}`,
     }).catch(() => {});
 
     await this.createNotification(user.id, 'ACCOUNT_VERIFIED', 'Welcome to MyLuckyWheels!', 'Your account has been created. Please verify your email.');
 
-    const tokens = await this.generateTokens(user.id, user.email, user.role);
+    const tokens = await this.generateTokens(user.id, user.email!, user.role);
     return { user, ...tokens, verifyToken };
   }
 
@@ -159,12 +170,13 @@ export class AuthService {
   async login(dto: LoginDto) {
     const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
     if (!user) throw new UnauthorizedException('Invalid credentials');
+    if (!user.passwordHash) throw new UnauthorizedException('Invalid credentials');
 
     const valid = await bcrypt.compare(dto.password, user.passwordHash);
     if (!valid) throw new UnauthorizedException('Invalid credentials');
 
     const safeUser = await this.prisma.user.findUnique({ where: { id: user.id }, select: SAFE_USER });
-    const tokens = await this.generateTokens(user.id, user.email, user.role);
+    const tokens = await this.generateTokens(user.id, user.email!, user.role);
     return { user: safeUser, ...tokens };
   }
 
@@ -179,7 +191,7 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({ where: { id: stored.userId }, select: SAFE_USER });
     if (!user) throw new UnauthorizedException();
     await this.prisma.refreshToken.delete({ where: { id: stored.id } });
-    const tokens = await this.generateTokens(user.id, user.email, user.role);
+    const tokens = await this.generateTokens(user.id, user.email ?? user.phone!, user.role);
     return { user, ...tokens };
   }
 
@@ -195,6 +207,7 @@ export class AuthService {
   async resendVerificationEmail(userId: string) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundException('User not found');
+    if (!user.email) throw new BadRequestException('No email address on this account');
     if (user.isEmailVerified) throw new BadRequestException('Email is already verified');
 
     // Invalidate any existing tokens for this email
@@ -242,7 +255,7 @@ export class AuthService {
     });
     const webUrl = this.config.get<string>('WEB_URL', 'https://myluckywheels.com');
     this.email.sendPasswordResetEmail({
-      toEmail:  user.email,
+      toEmail:  user.email!,
       toName:   user.name,
       resetUrl: `${webUrl}/auth/reset-password?token=${token}`,
     }).catch(() => {});
@@ -271,6 +284,7 @@ export class AuthService {
   async changePassword(userId: string, dto: ChangePasswordDto) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundException();
+    if (!user.passwordHash) throw new BadRequestException('No password set on this account');
     const valid = await bcrypt.compare(dto.currentPassword, user.passwordHash);
     if (!valid) throw new BadRequestException('Current password is incorrect');
     const passwordHash = await bcrypt.hash(dto.newPassword, 12);
@@ -278,6 +292,98 @@ export class AuthService {
     await this.prisma.refreshToken.deleteMany({ where: { userId } });
     await this.createNotification(userId, 'PASSWORD_CHANGED', 'Password Changed', 'Your password was changed successfully.');
     return { message: 'Password changed' };
+  }
+
+  // ── Phone OTP — Verify & Register/Login ──────────────────────────────────
+
+  async verifyPhoneOtp(dto: PhoneVerifyOtpDto) {
+    const decoded = await this.firebase.verifyIdToken(dto.idToken).catch(() => {
+      throw new BadRequestException('Invalid Firebase token');
+    });
+    const firebasePhone = decoded.phone_number;
+    if (!firebasePhone) throw new BadRequestException('No phone number in Firebase token');
+
+    const phone = normalizePhone(firebasePhone);
+    let user = await this.prisma.user.findUnique({ where: { phone } });
+
+    if (user) {
+      // Existing user — mark phone verified, return tokens
+      if (!user.isPhoneVerified) {
+        await this.prisma.user.update({ where: { id: user.id }, data: { isPhoneVerified: true } });
+      }
+    } else {
+      // New user — create with phone as primary
+      user = await this.prisma.user.create({
+        data: { phone, name: dto.name, isPhoneVerified: true },
+      });
+      if (dto.referralCode) {
+        const referrer = await this.prisma.user.findUnique({ where: { referralCode: dto.referralCode } });
+        if (referrer && referrer.id !== user.id) {
+          await this.prisma.referral.create({ data: { referrerId: referrer.id, referredId: user.id } });
+          await this.prisma.reward.create({ data: { userId: referrer.id, type: 'REFERRAL_BONUS', points: 100, description: `Referral bonus for inviting ${user.name}` } });
+          await this.prisma.user.update({ where: { id: referrer.id }, data: { rewardPoints: { increment: 100 } } });
+        }
+      }
+      await this.prisma.reward.create({ data: { userId: user.id, type: 'WELCOME_BONUS', points: 50, description: 'Welcome to MyLuckyWheels!' } });
+      await this.prisma.user.update({ where: { id: user.id }, data: { rewardPoints: { increment: 50 } } });
+    }
+
+    const safeUser = await this.prisma.user.findUnique({ where: { id: user.id }, select: SAFE_USER });
+    const tokens = await this.generateTokens(user.id, user.email ?? user.phone!, user.role);
+    return { user: safeUser, ...tokens, isNew: !user.pin };
+  }
+
+  // ── PIN Login ────────────────────────────────────────────────────────────────
+
+  async pinLogin(dto: PinLoginDto) {
+    const phone = normalizePhone(dto.phone);
+    const user = await this.prisma.user.findUnique({ where: { phone } });
+    if (!user || !user.pin) throw new UnauthorizedException('Invalid phone or PIN');
+    if (!user.isPhoneVerified) throw new UnauthorizedException('Phone not verified');
+
+    const valid = await bcrypt.compare(dto.pin, user.pin);
+    if (!valid) throw new UnauthorizedException('Invalid phone or PIN');
+
+    const safeUser = await this.prisma.user.findUnique({ where: { id: user.id }, select: SAFE_USER });
+    const tokens = await this.generateTokens(user.id, user.email ?? phone, user.role);
+    return { user: safeUser, ...tokens };
+  }
+
+  // ── Set PIN ──────────────────────────────────────────────────────────────────
+
+  async setPin(userId: string, dto: SetPinDto) {
+    const pin = await bcrypt.hash(dto.pin, 10);
+    await this.prisma.user.update({ where: { id: userId }, data: { pin } });
+    return { message: 'PIN set' };
+  }
+
+  // ── Reset PIN (via Firebase OTP re-verify) ───────────────────────────────────
+
+  async resetPin(dto: ResetPinDto) {
+    const decoded = await this.firebase.verifyIdToken(dto.idToken).catch(() => {
+      throw new BadRequestException('Invalid Firebase token');
+    });
+    const phone = normalizePhone(decoded.phone_number ?? '');
+    if (!phone) throw new BadRequestException('No phone in token');
+
+    const user = await this.prisma.user.findUnique({ where: { phone } });
+    if (!user) throw new NotFoundException('User not found');
+
+    const pin = await bcrypt.hash(dto.newPin, 10);
+    await this.prisma.user.update({ where: { id: user.id }, data: { pin, isPhoneVerified: true } });
+    await this.prisma.refreshToken.deleteMany({ where: { userId: user.id } });
+    return { message: 'PIN reset' };
+  }
+
+  // ── Save FCM Token ───────────────────────────────────────────────────────────
+
+  async saveFcmToken(userId: string, dto: SaveFcmTokenDto) {
+    await this.prisma.fcmToken.upsert({
+      where: { token: dto.token },
+      update: { userId, userAgent: dto.userAgent },
+      create: { userId, token: dto.token, userAgent: dto.userAgent },
+    });
+    return { message: 'FCM token saved' };
   }
 
   // ── Firebase OTP — Email ────────────────────────────────────────────────────

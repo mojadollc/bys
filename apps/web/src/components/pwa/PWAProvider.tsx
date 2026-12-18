@@ -129,7 +129,7 @@ export function PWAInstallBanner({ children }: { children?: React.ReactNode }) {
                 <Image src="/icons/icon-192.png" alt="BYS" width={48} height={48} className="w-full h-full object-cover" unoptimized />
               </div>
               <div>
-                <p className="text-white font-black text-base leading-tight">BYS Raffle App</p>
+                <p className="text-white font-black text-base leading-tight">LuckyWheels</p>
                 <p className="text-white/80 text-xs mt-0.5">Get the full experience 🚀</p>
               </div>
             </div>

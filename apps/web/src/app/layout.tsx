@@ -95,8 +95,8 @@ export const metadata: Metadata = {
     'mobile-web-app-capable': 'yes',
     'apple-mobile-web-app-capable': 'yes',
     'apple-mobile-web-app-status-bar-style': 'black-translucent',
-    // Facebook domain verification (replace with your actual code from Meta Business Manager)
-    // 'facebook-domain-verification': 'YOUR_FB_VERIFICATION_CODE',
+    // iOS splash screens
+    'apple-touch-startup-image': '/icons/icon-512.png',
   },
   icons: {
     icon: [

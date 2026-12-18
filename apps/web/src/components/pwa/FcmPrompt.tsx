@@ -13,8 +13,8 @@ export function FcmPrompt() {
     if (!tokenStore.getAccess()) return;
     if (!('Notification' in window) || !('serviceWorker' in navigator)) return;
     if (Notification.permission !== 'default') return;
-    // Small delay so it doesn't pop immediately on page load
-    const t = setTimeout(() => setShow(true), 3000);
+    // Delay longer so it doesn't clash with the PWA install banner (which shows at 3s)
+    const t = setTimeout(() => setShow(true), 12000);
     return () => clearTimeout(t);
   }, []);
 
@@ -31,7 +31,7 @@ export function FcmPrompt() {
   if (!show) return null;
 
   return (
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-sm bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-2xl shadow-xl p-4 flex gap-3 items-start">
+    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[300] w-[calc(100%-2rem)] max-w-sm bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-2xl shadow-xl p-4 flex gap-3 items-start">
       <span className="text-2xl">🔔</span>
       <div className="flex-1 min-w-0">
         <p className="font-semibold text-sm text-zinc-900 dark:text-zinc-100">Enable push notifications</p>

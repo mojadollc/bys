@@ -8,7 +8,28 @@ import { Countdown } from '@/components/ui/Countdown';
 import { api } from '@/lib/api';
 import type { ApiCampaign } from '@/lib/types/api';
 
-export const metadata: Metadata = { title: 'Campaigns' };
+export const metadata: Metadata = {
+  title: 'Campaigns — Promos & Special Raffles Philippines | MyLuckyWheels',
+  description: 'Join exclusive raffle campaigns and promos at MyLuckyWheels Philippines. Special draws, discounts, and limited-slot offers. DTI-registered & 100% legit online raffle.',
+  keywords: [
+    'raffle promo Philippines',
+    'online raffle campaign Philippines',
+    'special raffle Philippines 2025',
+    'raffle discount Philippines',
+    'MyLuckyWheels campaigns',
+    'limited slot raffle Philippines',
+  ],
+  alternates: { canonical: 'https://myluckywheels.com/campaigns' },
+  openGraph: {
+    title: 'Campaigns — Promos & Special Raffles Philippines | MyLuckyWheels',
+    description: 'Exclusive raffle campaigns with special pricing and limited slots. Join now at myluckywheels.com.',
+    url: 'https://myluckywheels.com/campaigns',
+    siteName: 'MyLuckyWheels',
+    images: [{ url: 'https://myluckywheels.com/og-image.jpg', width: 1200, height: 630, alt: 'MyLuckyWheels Campaigns' }],
+    type: 'website',
+    locale: 'en_PH',
+  },
+};
 export const dynamic = 'force-dynamic';
 
 async function getCampaigns(): Promise<ApiCampaign[]> {

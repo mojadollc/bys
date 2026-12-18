@@ -7,7 +7,28 @@ import { Badge } from '@/components/ui/Badge';
 import { api } from '@/lib/api';
 import { formatDate } from '@/lib/utils';
 
-export const metadata: Metadata = { title: 'Events' };
+export const metadata: Metadata = {
+  title: 'Events — Raffle Draw Schedule Philippines | MyLuckyWheels',
+  description: 'View upcoming and past raffle draw events at MyLuckyWheels Philippines. Live-streamed draws on Facebook & YouTube. DTI-registered, transparent, and 100% legit.',
+  keywords: [
+    'raffle draw schedule Philippines',
+    'online raffle events Philippines',
+    'live raffle draw Philippines',
+    'raffle draw date Philippines',
+    'MyLuckyWheels events',
+    'upcoming raffle Philippines 2025',
+  ],
+  alternates: { canonical: 'https://myluckywheels.com/events' },
+  openGraph: {
+    title: 'Events — Raffle Draw Schedule Philippines | MyLuckyWheels',
+    description: 'Upcoming and past raffle draw events. Watch live on Facebook & YouTube. Join the draw at myluckywheels.com.',
+    url: 'https://myluckywheels.com/events',
+    siteName: 'MyLuckyWheels',
+    images: [{ url: 'https://myluckywheels.com/og-image.jpg', width: 1200, height: 630, alt: 'MyLuckyWheels Events' }],
+    type: 'website',
+    locale: 'en_PH',
+  },
+};
 export const dynamic = 'force-dynamic';
 
 type EventCategory = 'SHOWCASE' | 'DRAW' | 'VIP' | 'COMMUNITY' | 'OTHER';

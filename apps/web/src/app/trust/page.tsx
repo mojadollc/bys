@@ -7,8 +7,36 @@ import {
 import { Section, SectionHeader } from '@/components/ui/Section';
 
 export const metadata: Metadata = {
-  title: 'Trust Center — Why You Can Trust BYS',
-  description: 'BYS is a licensed, transparent, and fair Philippine vehicle raffle platform. Learn how we protect your money and guarantee every draw.',
+  title: 'Trust & Transparency — Legit Online Raffle Philippines | MyLuckyWheels',
+  description: 'MyLuckyWheels is a DTI-registered, licensed, and 100% transparent online raffle platform in the Philippines. SHA-256 verified draws, live-streamed on Facebook & YouTube. Your money is safe.',
+  keywords: [
+    'legit online raffle Philippines',
+    'DTI registered raffle Philippines',
+    'transparent raffle Philippines',
+    'licensed raffle Philippines',
+    'safe online raffle Philippines',
+    'SHA-256 raffle draw verification',
+    'live draw raffle Philippines',
+    'trusted raffle platform Philippines',
+    'MyLuckyWheels trust',
+    'online raffle legit 2025',
+  ],
+  alternates: { canonical: 'https://myluckywheels.com/trust' },
+  openGraph: {
+    title: 'Trust & Transparency — Legit Online Raffle Philippines | MyLuckyWheels',
+    description: 'DTI-registered, SHA-256 verified, live-streamed draws. See exactly how MyLuckyWheels protects your money and guarantees every raffle has a winner.',
+    url: 'https://myluckywheels.com/trust',
+    siteName: 'MyLuckyWheels',
+    images: [{ url: 'https://myluckywheels.com/og-image.jpg', width: 1200, height: 630, alt: 'MyLuckyWheels Trust Center' }],
+    type: 'website',
+    locale: 'en_PH',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Legit Online Raffle Philippines — MyLuckyWheels Trust Center',
+    description: 'DTI-registered. SHA-256 verified draws. Live-streamed. 100% winner guarantee. See why thousands of Filipinos trust MyLuckyWheels.',
+    images: ['https://myluckywheels.com/og-image.jpg'],
+  },
 };
 
 async function getWinnerStories() {

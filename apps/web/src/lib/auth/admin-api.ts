@@ -89,6 +89,7 @@ export const adminApi = {
   getIpLocation:  (id: string) => adminFetch<{ ip: string | null; location: IpLocation | null }>(`/admin/users/${id}/ip-location`),
   changeRole:     (id: string, role: 'USER' | 'ADMIN') => adminFetch(`/admin/users/${id}/role`, { method: 'PATCH', body: JSON.stringify({ role }) }),
   banUser:        (id: string) => adminFetch(`/admin/users/${id}/ban`, { method: 'POST' }),
+  deleteUser:     (id: string) => adminFetch<{ message: string }>(`/admin/users/${id}`, { method: 'DELETE' }),
   getLedger:      (id: string) => adminFetch<RewardEntry[]>(`/admin/users/${id}/rewards`),
   creditReward:   (id: string, points: number, description: string) => adminFetch(`/admin/users/${id}/rewards/credit`, { method: 'POST', body: JSON.stringify({ points, description }) }),
   debitReward:    (id: string, points: number, description: string) => adminFetch(`/admin/users/${id}/rewards/debit`, { method: 'POST', body: JSON.stringify({ points, description }) }),

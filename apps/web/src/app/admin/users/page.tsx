@@ -4,7 +4,7 @@ import {
   Search, Shield, Ban, Loader2, RefreshCw, Users, X,
   MapPin, Ticket, ShoppingCart, Star, AlertTriangle,
   CheckCircle2, XCircle, Clock, ExternalLink, UserCheck, Phone, Mail,
-  Globe, CreditCard, Gift,
+  Globe, CreditCard, Gift, Trash2,
 } from 'lucide-react';
 import { adminApi, type AdminUser, type AdminUserDetail, type IpLocation } from '@/lib/auth/admin-api';
 import { tokenStore, decodeJwt } from '@/lib/auth/tokens';
@@ -77,6 +77,18 @@ function UserDrawer({ userId, onClose }: { userId: string; onClose: () => void }
     setActing(true);
     try { await adminApi.banUser(user.id); setError('Sessions revoked.'); }
     catch (e: unknown) { setError(e instanceof Error ? e.message : 'Failed'); }
+    finally { setActing(false); }
+  }
+
+  async function handleDelete() {
+    if (!user) return;
+    const confirmed = confirm(`⚠️ Permanently delete "${user.name}"?\n\nThis will delete all their tickets, orders, and data. This cannot be undone.`);
+    if (!confirmed) return;
+    setActing(true);
+    try {
+      await adminApi.deleteUser(user.id);
+      onClose();
+    } catch (e: unknown) { setError(e instanceof Error ? e.message : 'Failed'); }
     finally { setActing(false); }
   }
 
@@ -322,12 +334,23 @@ function UserDrawer({ userId, onClose }: { userId: string; onClose: () => void }
         {/* Footer actions */}
         {user && (
           <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-slate-200 flex-shrink-0 bg-slate-50">
-            <button
-              onClick={handleBan} disabled={acting}
-              className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-red-600 hover:text-red-800 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-colors disabled:opacity-50"
-            >
-              <Ban className="w-4 h-4" /> Revoke Sessions
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleBan} disabled={acting}
+                className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-amber-600 hover:text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg transition-colors disabled:opacity-50"
+              >
+                <Ban className="w-4 h-4" /> Revoke Sessions
+              </button>
+              {user.role !== 'ADMIN' && (
+                <button
+                  onClick={handleDelete} disabled={acting}
+                  className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-red-600 hover:text-red-800 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-colors disabled:opacity-50"
+                >
+                  {acting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                  Delete User
+                </button>
+              )}
+            </div>
             <button
               onClick={handleRoleToggle} disabled={acting}
               className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition-colors disabled:opacity-50"

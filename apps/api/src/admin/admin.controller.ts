@@ -256,6 +256,11 @@ export class AdminController {
     return this.admin.banUser(id, auditCtx(u, req));
   }
 
+  @Delete('users/:id') @HttpCode(200) @UseGuards(AdminGuard) @RequirePermission('users')
+  deleteUser(@Param('id') id: string, @CurrentUser() u: { id: string }, @Req() req: Request) {
+    return this.admin.deleteUser(id, auditCtx(u, req));
+  }
+
   // ── Orders ────────────────────────────────────────────────────────────────────
   @Get('orders') @RequirePermission('orders') @ApiQuery({ name: 'status', required: false })
   listOrders(@Query('status') status?: string) { return this.admin.listOrders(status); }

@@ -142,6 +142,16 @@ export class AdminService {
     return { message: 'User sessions revoked' };
   }
 
+  async deleteUser(targetId: string, ctx: AuditContext) {
+    if (targetId === ctx.adminId) throw new ForbiddenException('Cannot delete yourself');
+    const user = await this.prisma.user.findUnique({ where: { id: targetId }, select: { role: true, email: true, name: true } });
+    if (!user) throw new NotFoundException('User not found');
+    if (user.role === 'ADMIN') throw new ForbiddenException('Cannot delete an admin account');
+    await this.audit.log(ctx, 'USER_BANNED', 'User', targetId, { email: user.email, name: user.name }, { deleted: true });
+    await this.prisma.user.delete({ where: { id: targetId } });
+    return { message: `User ${user.name} deleted` };
+  }
+
   // ── Order oversight ───────────────────────────────────────────────────────────
 
   listOrders(status?: string) {

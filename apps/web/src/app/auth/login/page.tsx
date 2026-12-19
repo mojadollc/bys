@@ -1,18 +1,16 @@
 'use client';
-import { Suspense, useState, useEffect } from 'react';
+import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Eye, EyeOff, ArrowRight } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { authApi } from '@/lib/auth/api';
-import { RecaptchaVerifier, signInWithPhoneNumber } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
-
-declare global { interface Window { recaptchaVerifier?: RecaptchaVerifier; } }
 
 type Tab = 'phone' | 'email';
 type PhoneStep = 'phone' | 'otp' | 'pin';
+
+declare global { interface Window { recaptchaVerifier?: import('firebase/auth').RecaptchaVerifier; } }
 
 function LoginForm() {
   const { login, phoneLogin } = useAuth();
@@ -31,16 +29,10 @@ function LoginForm() {
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
   const [pin, setPin] = useState('');
-  const [confirmationResult, setConfirmationResult] = useState<Awaited<ReturnType<typeof signInWithPhoneNumber>> | null>(null);
+  const [confirmationResult, setConfirmationResult] = useState<any>(null);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-
-  useEffect(() => {
-    if (!window.recaptchaVerifier && typeof window !== 'undefined') {
-      window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', { size: 'invisible' });
-    }
-  }, []);
 
   function normalizePhone(raw: string) {
     const d = raw.replace(/\D/g, '');
@@ -56,12 +48,31 @@ function LoginForm() {
     setLoading(true);
     try {
       const e164 = normalizePhone(phone);
-      const verifier = window.recaptchaVerifier!;
-      const result = await signInWithPhoneNumber(auth, e164, verifier);
+
+      // Check if phone is already verified — skip OTP + Firebase entirely if so
+      const check = await authApi.checkPhone(e164);
+      if (!check.requiresOtp) {
+        setPhoneStep('pin');
+        setLoading(false);
+        return;
+      }
+
+      // Only reach here for first-time / unverified phones — lazy-init Firebase
+      const { RecaptchaVerifier, signInWithPhoneNumber } = await import('firebase/auth');
+      const { auth } = await import('@/lib/firebase');
+      if (!auth) throw new Error('Firebase is not configured. Contact the administrator.');
+
+      if (!window.recaptchaVerifier) {
+        window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', { size: 'invisible' });
+      }
+      const result = await signInWithPhoneNumber(auth, e164, window.recaptchaVerifier);
       setConfirmationResult(result);
       setPhoneStep('otp');
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to send OTP');
+      // Reset verifier so next attempt gets a fresh one
+      try { (window as any).recaptchaVerifier?.clear(); } catch { /* ignore */ }
+      (window as any).recaptchaVerifier = undefined;
     } finally {
       setLoading(false);
     }

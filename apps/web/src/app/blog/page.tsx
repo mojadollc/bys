@@ -34,7 +34,7 @@ export default async function BlogPage({
   const totalPages = Math.ceil(data.total / data.limit);
 
   return (
-    <main className="max-w-5xl mx-auto px-4 py-10">
+    <main className="max-w-5xl mx-auto px-4 pt-[calc(var(--nav-height)+2.25rem+2.5rem)] pb-10">
       <header className="mb-10">
         <h1 className="text-4xl font-bold text-slate-900 mb-2">Blog & Community</h1>
         <p className="text-slate-500 text-lg">Stories, tips, and updates from the MyLuckyWheels community.</p>

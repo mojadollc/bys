@@ -96,6 +96,9 @@ export function CheckoutConfirmModal({
     document.body.appendChild(el);
     recaptchaElRef.current = el;
 
+    // Create verifier once on mount — reused for all OTP sends
+    recaptchaVerRef.current = new RecaptchaVerifier(auth, el, { size: 'invisible' });
+
     return () => {
       document.body.style.overflow = '';
       try { recaptchaVerRef.current?.clear(); } catch { /* ignore */ }
@@ -113,12 +116,17 @@ export function CheckoutConfirmModal({
     setOtpError('');
     setSending(true);
     try {
-      try { recaptchaVerRef.current?.clear(); } catch { /* ignore */ }
-      recaptchaVerRef.current = new RecaptchaVerifier(auth, recaptchaElRef.current!, { size: 'invisible' });
+      // If verifier was cleared after a previous error, recreate it on the same element
+      if (!recaptchaVerRef.current) {
+        recaptchaVerRef.current = new RecaptchaVerifier(auth, recaptchaElRef.current!, { size: 'invisible' });
+      }
       const e164 = normalizePhone(phone);
       confirmationRef.current = await signInWithPhoneNumber(auth, e164, recaptchaVerRef.current);
       setStep('otp');
     } catch (err: unknown) {
+      // Clear the verifier on failure so it can be recreated cleanly on retry
+      try { recaptchaVerRef.current?.clear(); } catch { /* ignore */ }
+      recaptchaVerRef.current = null;
       setOtpError(firebaseMsg(err));
     } finally {
       setSending(false);

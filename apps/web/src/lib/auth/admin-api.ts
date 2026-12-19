@@ -155,6 +155,10 @@ export const adminApi = {
   deleteWinnerStory:  (id: string) => adminFetch(`/admin/winner-stories/${id}`, { method: 'DELETE' }),
   publishWinnerStory: (data: Partial<WinnerStory>) => adminFetch<WinnerStory>('/admin/winner-stories', { method: 'POST', body: JSON.stringify({ ...data, isPublished: true }) }),
 
+  // ── Analytics ───────────────────────────────────────────────────────────────
+  getAnalyticsSummary: (days = 30) =>
+    adminFetch<AnalyticsSummary>(`/analytics/summary?days=${days}`),
+
   // ── Events ─────────────────────────────────────────────────────────────────
   listAdminEvents:  () => adminFetch<SiteEvent[]>('/admin/events'),
   createEvent:      (data: Partial<SiteEvent>) => adminFetch<SiteEvent>('/admin/events', { method: 'POST', body: JSON.stringify(data) }),
@@ -495,6 +499,15 @@ export interface BlogListResult {
   total: number;
   page: number;
   limit: number;
+}
+
+export interface AnalyticsSummary {
+  total: number;
+  days: number;
+  byCountry: Array<{ country: string; count: number }>;
+  byPage:    Array<{ path: string; count: number }>;
+  byDevice:  Array<{ device: string; count: number }>;
+  byDay:     Array<{ day: string; count: number }>;
 }
 
 export interface WinnerStory {

@@ -810,6 +810,24 @@ model WinnerStory {
   @@map("winner_stories")
 }
 
+// ─── Page Views ──────────────────────────────────────────────────────────────
+
+model PageView {
+  id        String   @id @default(uuid())
+  path      String
+  country   String   @default("")
+  city      String   @default("")
+  device    String   @default("")  // mobile | tablet | desktop
+  referrer  String   @default("")
+  ip        String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([path])
+  @@index([country])
+  @@map("page_views")
+}
+
 // ─── Push Subscriptions ─────────────────────────────────────────────────────
 
 model PushSubscription {

@@ -7,7 +7,7 @@ import {
   LayoutDashboard, Users, ShoppingBag, Car, Megaphone,
   AlertTriangle, ScrollText, LogOut, Shield, Radio,
   Settings, Tag, BookOpen, Menu, X, ChevronRight, CalendarDays, Trophy,
-  UserCog, Percent, MessageCircle, CreditCard,
+  UserCog, Percent, MessageCircle, CreditCard, BarChart2,
 } from 'lucide-react';
 import { Loader2 } from 'lucide-react';
 import { adminApi } from '@/lib/auth/admin-api';
@@ -24,6 +24,7 @@ const BOTTOM_NAV: Array<{ href: string; icon: React.ElementType; label: string; 
 
 // Permission key → nav href mapping (used to filter sub-admin nav)
 const PERM_HREF: Record<string, string> = {
+  analytics:     '/admin/analytics',
   users:         '/admin/users',
   orders:        '/admin/orders',
   discounts:     '/admin/discounts',
@@ -68,6 +69,7 @@ const NAV_GROUPS = [
   {
     label: 'Operations',
     items: [
+      { href: '/admin/analytics', icon: BarChart2,       label: 'Analytics' },
       { href: '/admin/arena',     icon: Radio,           label: 'Draw Arena' },
       { href: '/admin/payments',  icon: CreditCard,      label: 'Payments' },
       { href: '/admin/support',   icon: MessageCircle,   label: 'Support' },

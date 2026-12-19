@@ -50,7 +50,15 @@ function LoginForm() {
       const e164 = normalizePhone(phone);
 
       // Check if phone is already verified — skip OTP + Firebase entirely if so
-      const check = await authApi.checkPhone(e164);
+      const BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
+      const checkRes = await fetch(`${BASE}/auth/phone/check`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: e164 }),
+      });
+      const check = checkRes.ok
+        ? await checkRes.json() as { requiresOtp: boolean; hasPin: boolean }
+        : { requiresOtp: true, hasPin: false };
       if (!check.requiresOtp) {
         setPhoneStep('pin');
         setLoading(false);

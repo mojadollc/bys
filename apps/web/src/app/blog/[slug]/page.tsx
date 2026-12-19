@@ -254,10 +254,16 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
                       {p.excerpt && <p className="text-sm text-slate-500 line-clamp-2 leading-relaxed mb-2">{p.excerpt}</p>}
                       <p className="text-xs text-slate-400">{d}{d && rm ? ' · ' : ''}{rm ? `${rm} min read` : ''}</p>
                     </div>
-                    {p.coverUrl && (
+                    {p.coverUrl ? (
                       <Image src={p.coverUrl} alt={p.title} width={80} height={80}
                         className="w-20 h-20 rounded-lg object-cover shrink-0"
                       />
+                    ) : (
+                      <div className="w-20 h-20 rounded-lg bg-gradient-to-br from-amber-50 via-orange-100 to-amber-200 flex items-center justify-center shrink-0">
+                        <svg viewBox="0 0 80 80" fill="none" className="w-10 h-10 opacity-30">
+                          <text x="50%" y="54%" dominantBaseline="middle" textAnchor="middle" fontSize="38" fontWeight="800" fill="#FB5607" fontFamily="system-ui">M</text>
+                        </svg>
+                      </div>
                     )}
                   </Link>
                 );

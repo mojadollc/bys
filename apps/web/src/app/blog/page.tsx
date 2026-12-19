@@ -113,17 +113,13 @@ export default async function BlogPage({
                 return (
                   <li key={post.id} className="group">
                     <Link href={`/blog/${post.slug}`} className="flex gap-3 items-start">
-                      {post.coverUrl ? (
-                        <Image
-                          src={post.coverUrl}
-                          alt={post.title}
-                          width={56}
-                          height={56}
-                          className="w-14 h-14 rounded object-cover shrink-0"
-                        />
-                      ) : (
-                        <div className="w-14 h-14 rounded bg-slate-100 shrink-0" />
-                      )}
+                      <BlogThumb
+                        src={post.coverUrl}
+                        alt={post.title}
+                        width={56}
+                        height={56}
+                        className="w-14 h-14 rounded object-cover shrink-0"
+                      />
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-slate-800 group-hover:text-amber-600 transition-colors line-clamp-2 leading-snug">
                           {post.title}
@@ -161,6 +157,26 @@ export default async function BlogPage({
         </aside>
       </div>
     </main>
+  );
+}
+
+function BlogThumb({ src, alt, width, height, className }: { src?: string | null; alt: string; width: number; height: number; className: string }) {
+  if (src) {
+    return <Image src={src} alt={alt} width={width} height={height} className={className} />;
+  }
+  return (
+    <div className={`${className} bg-gradient-to-br from-amber-50 via-orange-100 to-amber-200 flex items-center justify-center shrink-0`}>
+      <svg viewBox="0 0 80 80" fill="none" className="w-1/2 h-1/2 opacity-30">
+        <rect width="80" height="80" rx="8" fill="url(#tg)"/>
+        <text x="50%" y="54%" dominantBaseline="middle" textAnchor="middle" fontSize="38" fontWeight="800" fill="#FB5607" fontFamily="system-ui">M</text>
+        <defs>
+          <linearGradient id="tg" x1="0" y1="0" x2="80" y2="80" gradientUnits="userSpaceOnUse">
+            <stop stopColor="#FFBE0B"/>
+            <stop offset="1" stopColor="#FB5607"/>
+          </linearGradient>
+        </defs>
+      </svg>
+    </div>
   );
 }
 
@@ -204,17 +220,15 @@ function BlogCard({ post }: { post: BlogPost }) {
         </div>
       </div>
 
-      {post.coverUrl && (
-        <Link href={`/blog/${post.slug}`} className="shrink-0 hidden sm:block">
-          <Image
-            src={post.coverUrl}
-            alt={post.title}
-            width={160}
-            height={107}
-            className="w-40 h-[107px] object-cover rounded-lg"
-          />
-        </Link>
-      )}
+      <Link href={`/blog/${post.slug}`} className="shrink-0 hidden sm:block">
+        <BlogThumb
+          src={post.coverUrl}
+          alt={post.title}
+          width={160}
+          height={107}
+          className="w-40 h-[107px] object-cover rounded-lg"
+        />
+      </Link>
     </article>
   );
 }

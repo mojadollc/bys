@@ -20,40 +20,78 @@ function toSlug(s: string) {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
-function plainTextToHtml(text: string): string {
-  const lines = text.split(/\r?\n/);
+function decodeHtmlEntities(str: string): string {
+  return str
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)));
+}
+
+// Sentence-boundary patterns that signal a new paragraph
+const PARA_BREAK = /([.!?])\s{1,2}(?=[A-Z“‘])/g;
+
+function plainTextToHtml(raw: string): string {
+  // 1. Decode HTML entities (handles copy from browser/Facebook)
+  const text = decodeHtmlEntities(raw);
+
+  // 2. Normalise line endings
+  let normalised = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+
+  // 3. If the whole thing is one block (no blank lines), split on sentence boundaries
+  const hasBlankLines = /\n\s*\n/.test(normalised);
+  if (!hasBlankLines) {
+    normalised = normalised.replace(PARA_BREAK, '$1\n\n');
+  }
+
+  const blocks = normalised.split(/\n{2,}/).map((b) => b.replace(/\n/g, ' ').trim()).filter(Boolean);
   const html: string[] = [];
-  let inList = false;
 
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].trim();
-
-    if (!line) {
-      if (inList) { html.push('</ul>'); inList = false; }
+  for (const block of blocks) {
+    // Markdown-style headings
+    if (/^#{1,3}\s/.test(block)) {
+      const level = block.match(/^(#{1,3})/)?.[1].length ?? 2;
+      html.push(`<h${level}>${block.replace(/^#{1,3}\s/, '')}</h${level}>`);
       continue;
     }
 
-    // Heading detection: ALL CAPS short line, or lines ending with :
-    if (/^#{1,3}\s/.test(line)) {
-      if (inList) { html.push('</ul>'); inList = false; }
-      const level = line.match(/^(#{1,3})/)?.[1].length ?? 2;
-      html.push(`<h${level}>${line.replace(/^#{1,3}\s/, '')}</h${level}>`);
-    } else if (/^[-*•]\s/.test(line)) {
-      if (!inList) { html.push('<ul>'); inList = true; }
-      html.push(`<li>${line.replace(/^[-*•]\s/, '')}</li>`);
-    } else if (/^\d+\.\s/.test(line)) {
-      if (inList) { html.push('</ul>'); inList = false; }
-      html.push(`<li>${line.replace(/^\d+\.\s/, '')}</li>`);
-    } else if (line.length < 80 && /^[A-Z]/.test(line) && !/[.!?,]$/.test(line) && i < lines.length - 1 && !lines[i + 1]?.trim()) {
-      if (inList) { html.push('</ul>'); inList = false; }
-      html.push(`<h2>${line}</h2>`);
-    } else {
-      if (inList) { html.push('</ul>'); inList = false; }
-      html.push(`<p>${line}</p>`);
+    // Bullet list item
+    if (/^[-*•]\s/.test(block)) {
+      html.push(`<ul><li>${block.replace(/^[-*•]\s/, '')}</li></ul>`);
+      continue;
     }
+
+    // Numbered list item
+    if (/^\d+\.\s/.test(block)) {
+      html.push(`<ol><li>${block.replace(/^\d+\.\s/, '')}</li></ol>`);
+      continue;
+    }
+
+    // Short line (≤ 80 chars) that reads like a heading:
+    // starts with capital, ends without sentence punctuation, no URL
+    const looksLikeHeading =
+      block.length <= 80 &&
+      /^[A-Z]/.test(block) &&
+      !/[.!?,;]$/.test(block) &&
+      !/https?:\/\//.test(block);
+
+    if (looksLikeHeading) {
+      html.push(`<h2>${block}</h2>`);
+      continue;
+    }
+
+    // URL-only line → clickable link
+    if (/^https?:\/\/\S+$/.test(block)) {
+      html.push(`<p><a href="${block}" target="_blank" rel="noopener noreferrer">${block}</a></p>`);
+      continue;
+    }
+
+    html.push(`<p>${block}</p>`);
   }
 
-  if (inList) html.push('</ul>');
   return html.join('\n');
 }
 
@@ -234,9 +272,7 @@ export default function AdminBlogPage() {
                 className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-mono resize-y focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 onPaste={(e) => {
                   const text = e.clipboardData.getData('text/plain');
-                  const html = e.clipboardData.getData('text/html');
-                  // Only auto-format if pasting plain text (no HTML on clipboard)
-                  if (text && !html) {
+                  if (text) {
                     e.preventDefault();
                     setForm((f) => ({ ...f, content: plainTextToHtml(text) }));
                   }

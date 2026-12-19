@@ -460,7 +460,7 @@ export class AuthService {
           lastLatitude: geo.lat,
           lastLongitude: geo.lon,
           lastSeenAt: new Date(),
-        },
+        } as never,
       })
     ).catch(() => {});
   }

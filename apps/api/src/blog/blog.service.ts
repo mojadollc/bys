@@ -11,8 +11,11 @@ export class BlogService {
   private s3: S3Client;
   private bucket: string;
   private publicUrl: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private db: any;
 
   constructor(private prisma: PrismaService, private config: ConfigService) {
+    this.db = prisma; // alias used below — avoids local Prisma client type gap before generate
     this.bucket = config.get('R2_BUCKET', 'bys-media');
     this.publicUrl = config.get('R2_PUBLIC_URL', '');
     this.s3 = new S3Client({
@@ -39,51 +42,40 @@ export class BlogService {
   }
 
   async create(dto: CreateBlogPostDto, authorId: string) {
-    const exists = await this.prisma.blogPost.findUnique({ where: { slug: dto.slug } });
+    const exists = await this.db.blogPost.findUnique({ where: { slug: dto.slug } });
     if (exists) throw new ConflictException('Slug already in use');
-    return this.prisma.blogPost.create({
-      data: {
-        ...dto,
-        authorId,
-        publishedAt: dto.status === 'PUBLISHED' ? new Date() : null,
-      },
+    return this.db.blogPost.create({
+      data: { ...dto, authorId, publishedAt: dto.status === 'PUBLISHED' ? new Date() : null },
       include: { author: { select: { id: true, name: true, avatarUrl: true } } },
     });
   }
 
   async findAll(page = 1, limit = 12, tag?: string) {
-    const where = {
-      status: 'PUBLISHED' as const,
-      ...(tag ? { tags: { has: tag } } : {}),
-    };
+    const where = { status: 'PUBLISHED' as const, ...(tag ? { tags: { has: tag } } : {}) };
     const [posts, total] = await Promise.all([
-      this.prisma.blogPost.findMany({
-        where,
-        orderBy: { publishedAt: 'desc' },
-        skip: (page - 1) * limit,
-        take: limit,
+      this.db.blogPost.findMany({
+        where, orderBy: { publishedAt: 'desc' },
+        skip: (page - 1) * limit, take: limit,
         include: { author: { select: { id: true, name: true, avatarUrl: true } } },
       }),
-      this.prisma.blogPost.count({ where }),
+      this.db.blogPost.count({ where }),
     ]);
     return { posts, total, page, limit };
   }
 
   async findAllAdmin(page = 1, limit = 20) {
     const [posts, total] = await Promise.all([
-      this.prisma.blogPost.findMany({
-        orderBy: { createdAt: 'desc' },
-        skip: (page - 1) * limit,
-        take: limit,
+      this.db.blogPost.findMany({
+        orderBy: { createdAt: 'desc' }, skip: (page - 1) * limit, take: limit,
         include: { author: { select: { id: true, name: true } } },
       }),
-      this.prisma.blogPost.count(),
+      this.db.blogPost.count(),
     ]);
     return { posts, total, page, limit };
   }
 
   async findBySlug(slug: string) {
-    const post = await this.prisma.blogPost.findUnique({
+    const post = await this.db.blogPost.findUnique({
       where: { slug },
       include: { author: { select: { id: true, name: true, avatarUrl: true } } },
     });
@@ -92,7 +84,7 @@ export class BlogService {
   }
 
   async findById(id: string) {
-    const post = await this.prisma.blogPost.findUnique({
+    const post = await this.db.blogPost.findUnique({
       where: { id },
       include: { author: { select: { id: true, name: true, avatarUrl: true } } },
     });
@@ -103,22 +95,18 @@ export class BlogService {
   async update(id: string, dto: UpdateBlogPostDto) {
     await this.findById(id);
     if (dto.slug) {
-      const conflict = await this.prisma.blogPost.findFirst({ where: { slug: dto.slug, NOT: { id } } });
+      const conflict = await this.db.blogPost.findFirst({ where: { slug: dto.slug, NOT: { id } } });
       if (conflict) throw new ConflictException('Slug already in use');
     }
-    const wasPublished = dto.status === 'PUBLISHED';
-    return this.prisma.blogPost.update({
+    return this.db.blogPost.update({
       where: { id },
-      data: {
-        ...dto,
-        ...(wasPublished ? { publishedAt: new Date() } : {}),
-      },
+      data: { ...dto, ...(dto.status === 'PUBLISHED' ? { publishedAt: new Date() } : {}) },
       include: { author: { select: { id: true, name: true, avatarUrl: true } } },
     });
   }
 
   async remove(id: string) {
     await this.findById(id);
-    return this.prisma.blogPost.delete({ where: { id } });
+    return this.db.blogPost.delete({ where: { id } });
   }
 }

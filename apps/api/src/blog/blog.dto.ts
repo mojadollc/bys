@@ -2,12 +2,12 @@ import { IsString, IsOptional, IsArray, IsEnum, MinLength, Matches } from 'class
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateBlogPostDto {
-  @ApiProperty() @IsString() @MinLength(3) title: string;
+  @ApiProperty() @IsString() @MinLength(3) title!: string;
   @ApiProperty() @IsString() @MinLength(3)
   @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, { message: 'slug must be lowercase-kebab-case' })
-  slug: string;
+  slug!: string;
   @ApiPropertyOptional() @IsOptional() @IsString() excerpt?: string;
-  @ApiProperty() @IsString() content: string;
+  @ApiProperty() @IsString() content!: string;
   @ApiPropertyOptional() @IsOptional() @IsString() coverUrl?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() metaTitle?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() metaDesc?: string;

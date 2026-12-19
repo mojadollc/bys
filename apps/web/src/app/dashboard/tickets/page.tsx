@@ -6,13 +6,16 @@ import { Ticket, ExternalLink, Loader2, CheckCircle2, X, Calendar, Trophy, Hash,
 import { authApi, type MyTicket } from '@/lib/auth/api';
 import { Badge, badgeVariantForStatus } from '@/components/ui/Badge';
 import { formatDate } from '@/lib/utils';
+import { useAuth } from '@/context/AuthContext';
 
 export default function MyTicketsPage() {
   const [tickets, setTickets]       = useState<MyTicket[]>([]);
   const [loading, setLoading]       = useState(true);
   const [showBanner, setShowBanner] = useState(false);
+  const [showPinPrompt, setShowPinPrompt] = useState(false);
   const searchParams = useSearchParams();
   const router       = useRouter();
+  const { user }     = useAuth();
 
   useEffect(() => {
     if (searchParams.get('payment') === 'success') {
@@ -20,6 +23,15 @@ export default function MyTicketsPage() {
       router.replace('/dashboard/tickets', { scroll: false });
     }
   }, [searchParams, router]);
+
+  // Prompt new phone-verified users (no PIN yet) to set their PIN
+  useEffect(() => {
+    if (user && user.isPhoneVerified && !user.email) {
+      authApi.checkPhone(user.phone!).then((check) => {
+        if (!check.hasPin) setShowPinPrompt(true);
+      }).catch(() => {});
+    }
+  }, [user]);
 
   useEffect(() => {
     authApi.getMyTickets()
@@ -48,6 +60,24 @@ export default function MyTicketsPage() {
           <button onClick={() => setShowBanner(false)} className="text-emerald-500/60 hover:text-emerald-400">
             <X className="w-4 h-4" />
           </button>
+        </div>
+      )}
+
+      {showPinPrompt && (
+        <div className="flex items-start gap-3 p-4 rounded-2xl bg-brand-500/10 border border-brand-500/30">
+          <span className="text-xl">🔐</span>
+          <div className="flex-1">
+            <p className="text-white font-bold text-sm">Set your PIN for faster login</p>
+            <p className="text-white/60 text-xs mt-0.5">Next time you sign in, just enter your phone number and PIN — no OTP needed.</p>
+          </div>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <Link href="/auth/set-pin" className="text-xs font-black text-brand-400 hover:text-brand-300 px-3 py-1.5 rounded-xl bg-brand-500/20 border border-brand-500/30">
+              Set PIN
+            </Link>
+            <button onClick={() => setShowPinPrompt(false)} className="text-white/30 hover:text-white/60">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       )}
 

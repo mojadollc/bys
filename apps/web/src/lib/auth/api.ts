@@ -227,6 +227,11 @@ export const authApi = {
 
   // ── Phone + PIN ──────────────────────────────────────────────────────────────
 
+  checkPhone: (phone: string) =>
+    authFetch<{ requiresOtp: boolean; hasPin: boolean }>('/auth/phone/check', {
+      method: 'POST', body: JSON.stringify({ phone }),
+    }),
+
   verifyPhoneOtp: (idToken: string, name: string, referralCode?: string) =>
     authFetch<{ user: AuthUser; accessToken: string; refreshToken: string; isNew: boolean }>('/auth/phone/verify-otp', {
       method: 'POST', body: JSON.stringify({ idToken, name, referralCode }),

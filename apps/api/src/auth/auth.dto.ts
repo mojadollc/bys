@@ -63,6 +63,12 @@ export class PhoneSendOtpDto {
   phone!: string;
 }
 
+export class PhoneCheckDto {
+  @ApiProperty({ example: '09171234567' })
+  @IsString()
+  phone!: string;
+}
+
 export class PhoneVerifyOtpDto {
   @ApiProperty({ description: 'Firebase ID token returned after phone OTP verification' })
   @IsString() idToken!: string;

@@ -8,6 +8,7 @@ import { ReservationPanel } from './ReservationPanel';
 import { CheckoutConfirmModal } from '@/components/checkout/CheckoutConfirmModal';
 import { useState } from 'react';
 import { authApi } from '@/lib/auth/api';
+import { tokenStore } from '@/lib/auth/tokens';
 import type { RaffleMechanic } from '@bys/types';
 import { cn } from '@/lib/utils';
 
@@ -32,7 +33,7 @@ interface SlotGridSectionProps {
 }
 
 export function SlotGridSection({ raffleId, raffleTitle, ticketPrice, mechanics }: SlotGridSectionProps) {
-  const { user, guestLogin } = useAuth();
+  const { user } = useAuth();
   const isAuthenticated = !!user;
   const [showMobileCheckout, setShowMobileCheckout] = useState(false);
   const [mobilePaying, setMobilePaying]             = useState(false);
@@ -68,18 +69,20 @@ export function SlotGridSection({ raffleId, raffleTitle, ticketPrice, mechanics 
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   }
 
-  async function handleMobilePay(name?: string, email?: string, phone?: string) {
+  async function handleMobilePay(name?: string, email?: string, phone?: string, idToken?: string) {
     if (!pendingInCart.length) return;
     setMobileError('');
     setMobilePaying(true);
     setShowMobileCheckout(false);
     try {
-      if (!isAuthenticated && name && email) {
-        await guestLogin(name.trim(), email.trim(), phone?.trim());
+      if (!isAuthenticated && name && phone && idToken) {
+        // OTP verified — create/login as phone-verified user
+        const authData = await authApi.verifyPhoneOtp(idToken, name.trim());
+        tokenStore.setTokens(authData.accessToken, authData.refreshToken);
         const { failed } = await authApi.reserveMany(raffleId, pendingInCart);
         const failedSet = new Set(failed);
         const availableSlots = pendingInCart.filter((s) => !failedSet.has(s));
-        const idempotencyKey = `${raffleId}-${availableSlots.slice().sort((a, b) => a - b).join('-')}`;
+        const idempotencyKey = `${raffleId}-${authData.user.id}-${availableSlots.slice().sort((a, b) => a - b).join('-')}`;
         const result = await authApi.createOrder(raffleId, availableSlots, idempotencyKey);
         if (result.paymentUrl) { window.location.href = result.paymentUrl; return; }
         await confirmAll();

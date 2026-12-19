@@ -7,7 +7,7 @@ import {
   RegisterDto, LoginDto, RefreshTokenDto,
   VerifyEmailDto, ForgotPasswordDto, ResetPasswordDto, ChangePasswordDto,
   FirebaseVerifyEmailDto, FirebaseVerifyPhoneDto, GuestLoginDto,
-  PhoneVerifyOtpDto, PinLoginDto, SetPinDto, ResetPinDto, SaveFcmTokenDto,
+  PhoneVerifyOtpDto, PinLoginDto, SetPinDto, ResetPinDto, SaveFcmTokenDto, PhoneCheckDto,
 } from './auth.dto';
 import { JwtAuthGuard, CurrentUser } from './jwt-auth.guard';
 
@@ -154,6 +154,12 @@ export class AuthController {
   }
 
   // ── Phone + PIN ──────────────────────────────────────────────────────────────
+
+  @Post('phone/check')
+  @HttpCode(HttpStatus.OK)
+  checkPhone(@Body() dto: PhoneCheckDto) {
+    return this.authService.checkPhone(dto);
+  }
 
   @Post('phone/verify-otp')
   @HttpCode(HttpStatus.OK)

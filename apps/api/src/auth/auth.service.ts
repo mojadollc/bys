@@ -13,7 +13,7 @@ import {
   RegisterDto, LoginDto, RefreshTokenDto,
   VerifyEmailDto, ForgotPasswordDto, ResetPasswordDto, ChangePasswordDto,
   FirebaseVerifyEmailDto, FirebaseVerifyPhoneDto, GuestLoginDto,
-  PhoneVerifyOtpDto, PinLoginDto, SetPinDto, ResetPinDto, SaveFcmTokenDto,
+  PhoneVerifyOtpDto, PinLoginDto, SetPinDto, ResetPinDto, SaveFcmTokenDto, PhoneCheckDto,
 } from './auth.dto';
 
 const SAFE_USER = {
@@ -306,6 +306,15 @@ export class AuthService {
     await this.prisma.refreshToken.deleteMany({ where: { userId } });
     await this.createNotification(userId, 'PASSWORD_CHANGED', 'Password Changed', 'Your password was changed successfully.');
     return { message: 'Password changed' };
+  }
+
+  // ── Phone Check — returns whether OTP is required ────────────────────────
+
+  async checkPhone(dto: PhoneCheckDto) {
+    const phone = normalizePhone(dto.phone);
+    const user = await this.prisma.user.findUnique({ where: { phone }, select: { isPhoneVerified: true, pin: true } });
+    // requiresOtp = true if new user OR phone not yet verified
+    return { requiresOtp: !user?.isPhoneVerified, hasPin: !!user?.pin };
   }
 
   // ── Phone OTP — Verify & Register/Login ──────────────────────────────────

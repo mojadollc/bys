@@ -29,7 +29,6 @@ function firebaseMsg(err: unknown): string {
   }
 }
 
-
 interface Props {
   slots: number[];
   totalCents: number;
@@ -39,7 +38,8 @@ interface Props {
   raffleTitle?: string;
   isGuest?: boolean;
   secondsLeft?: number;
-  onConfirm: (name: string, email: string, phone: string) => void;
+  /** For guests: called with (name, phone, idToken) after OTP verified. For logged-in: called with (name, email, phone). */
+  onConfirm: (name: string, email: string, phone: string, idToken?: string) => void;
   onClose: () => void;
   loading: boolean;
 }
@@ -92,15 +92,12 @@ export function CheckoutConfirmModal({
     setMounted(true);
     document.body.style.overflow = 'hidden';
 
-    // Create a dedicated recaptcha container directly on body (outside the portal)
-    // so it is never unmounted while the modal is open.
     const el = document.createElement('div');
     document.body.appendChild(el);
     recaptchaElRef.current = el;
 
     return () => {
       document.body.style.overflow = '';
-      // Clean up verifier and container on unmount
       try { recaptchaVerRef.current?.clear(); } catch { /* ignore */ }
       recaptchaVerRef.current = null;
       el.remove();
@@ -116,7 +113,6 @@ export function CheckoutConfirmModal({
     setOtpError('');
     setSending(true);
     try {
-      // Always create a fresh verifier pointing at our persistent body-level element
       try { recaptchaVerRef.current?.clear(); } catch { /* ignore */ }
       recaptchaVerRef.current = new RecaptchaVerifier(auth, recaptchaElRef.current!, { size: 'invisible' });
       const e164 = normalizePhone(phone);
@@ -134,9 +130,10 @@ export function CheckoutConfirmModal({
     setOtpError('');
     setSending(true);
     try {
-      await confirmationRef.current!.confirm(otp);
-      // OTP verified — proceed to payment
-      onConfirm(name.trim(), defaultEmail, phone.trim());
+      const cred = await confirmationRef.current!.confirm(otp);
+      const idToken = await cred.user.getIdToken();
+      // Pass idToken so the parent can call verifyPhoneOtp → marks phone as verified
+      onConfirm(name.trim(), defaultEmail, normalizePhone(phone), idToken);
     } catch (err: unknown) {
       setOtpError(firebaseMsg(err));
     } finally {
@@ -233,12 +230,12 @@ export function CheckoutConfirmModal({
             </div>
           </div>
 
-          {/* Guest — Step 1: details */}
+          {/* Guest — Step 1: name + phone */}
           {needsDetails && step === 'details' && (
             <form onSubmit={handleSendOtp} className="space-y-3">
               <div>
                 <p className="text-slate-700 text-sm font-semibold">Your details</p>
-                <p className="text-slate-400 text-xs mt-0.5">We'll verify your mobile number via OTP.</p>
+                <p className="text-slate-400 text-xs mt-0.5">We'll verify your mobile number to secure your tickets.</p>
               </div>
               <div className="relative">
                 <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
@@ -253,7 +250,7 @@ export function CheckoutConfirmModal({
               {otpError && <p className="text-red-500 text-xs">{otpError}</p>}
               <div className="flex items-center gap-2 text-slate-400 text-xs">
                 <Lock className="w-3.5 h-3.5 flex-shrink-0" />
-                Secured by HitPay. You will be redirected to complete payment.
+                Your number is verified once — future logins use PIN only.
               </div>
               <button
                 type="submit"
@@ -286,7 +283,7 @@ export function CheckoutConfirmModal({
               {otpError && <p className="text-red-500 text-xs">{otpError}</p>}
               <div className="flex items-center gap-2 text-slate-400 text-xs">
                 <Lock className="w-3.5 h-3.5 flex-shrink-0" />
-                Secured by HitPay. You will be redirected to complete payment.
+                After verification you'll set a PIN — no OTP needed for future logins.
               </div>
               <button
                 type="submit"

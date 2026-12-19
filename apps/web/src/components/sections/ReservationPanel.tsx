@@ -69,15 +69,16 @@ export function ReservationPanel({
     : 0;
   const pendingTotal = discountedSub + pendingFee;
 
-  async function handlePayAll(name?: string, email?: string, phone?: string) {
+  async function handlePayAll(name?: string, email?: string, phone?: string, idToken?: string) {
     if (!pendingInCart.length) return;
     setError('');
     setPaying(true);
     setShowConfirm(false);
     try {
-      if (!isAuthenticated && name && phone) {
-        const guestData = await authApi.guestLogin({ name: name.trim(), email: email?.trim() || undefined, phone: phone.trim() });
-        tokenStore.setTokens(guestData.accessToken, guestData.refreshToken);
+      if (!isAuthenticated && name && phone && idToken) {
+        // OTP verified — create/login the user as phone-verified (not a guest)
+        const authData = await authApi.verifyPhoneOtp(idToken, name.trim());
+        tokenStore.setTokens(authData.accessToken, authData.refreshToken);
         const { failed } = await authApi.reserveMany(raffleId, pendingInCart);
         if (failed.length === pendingInCart.length) {
           throw new Error('All selected slots were taken while you were filling in your details. Please choose new slots.');
@@ -87,7 +88,7 @@ export function ReservationPanel({
         }
         const failedSet = new Set(failed);
         const availableSlots = pendingInCart.filter((s) => !failedSet.has(s));
-        const idempotencyKey = `${raffleId}-${guestData.user.id}-${availableSlots.slice().sort((a, b) => a - b).join('-')}`;
+        const idempotencyKey = `${raffleId}-${authData.user.id}-${availableSlots.slice().sort((a, b) => a - b).join('-')}`;
         const result = await authApi.createOrder(raffleId, availableSlots, idempotencyKey);
         if (result.paymentUrl) { window.location.href = result.paymentUrl; return; }
         setPaidSlots(result.orders.map((o: { slotNumber: number }) => o.slotNumber));

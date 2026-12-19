@@ -56,9 +56,8 @@ function LoginForm() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ phone: e164 }),
       });
-      const check = checkRes.ok
-        ? await checkRes.json() as { requiresOtp: boolean; hasPin: boolean }
-        : { requiresOtp: true, hasPin: false };
+      if (!checkRes.ok) throw new Error('Unable to reach server. Please try again.');
+      const check = await checkRes.json() as { requiresOtp: boolean; hasPin: boolean };
       if (!check.requiresOtp) {
         setPhoneStep('pin');
         setLoading(false);
@@ -113,22 +112,8 @@ function LoginForm() {
       const data = await authApi.pinLogin(e164, pin);
       phoneLogin(data);
       router.push(data.user.role === 'ADMIN' || data.user.role === 'SUB_ADMIN' ? '/admin' : from);
-    } catch {
-      // PIN login failed — maybe new user, use OTP flow to register/login
-      try {
-        const idToken = sessionStorage.getItem('_phone_id_token');
-        if (!idToken) throw new Error('Session expired — please resend OTP');
-        const data = await authApi.verifyPhoneOtp(idToken, '', undefined);
-        phoneLogin(data);
-        sessionStorage.removeItem('_phone_id_token');
-        if (data.isNew) {
-          router.push('/auth/set-pin');
-        } else {
-          router.push(data.user.role === 'ADMIN' || data.user.role === 'SUB_ADMIN' ? '/admin' : from);
-        }
-      } catch (err2: unknown) {
-        setError(err2 instanceof Error ? err2.message : 'Login failed');
-      }
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Invalid PIN');
     } finally {
       setLoading(false);
     }

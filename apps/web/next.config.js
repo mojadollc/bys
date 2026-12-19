@@ -73,6 +73,13 @@ const nextConfig = {
           { key: 'Cache-Control', value: 'public, s-maxage=300, stale-while-revalidate=600' },
         ],
       },
+      // Cache individual blog posts (ISR revalidates every 60s)
+      {
+        source: '/blog/:slug',
+        headers: [
+          { key: 'Cache-Control', value: 'public, s-maxage=60, stale-while-revalidate=300' },
+        ],
+      },
     ];
   },
 };

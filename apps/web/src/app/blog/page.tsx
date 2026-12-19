@@ -3,17 +3,39 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { blogApi, BlogPost } from '@/lib/blog-api';
 
-export const metadata: Metadata = {
-  title: 'Blog & Community | MyLuckyWheels',
-  description: 'Stories, tips, and updates from the MyLuckyWheels community. Read about raffle winners, car guides, and more.',
-  alternates: { canonical: 'https://myluckywheels.com/blog' },
-  openGraph: {
-    title: 'Blog & Community | MyLuckyWheels',
-    description: 'Stories, tips, and updates from the MyLuckyWheels community.',
-    url: 'https://myluckywheels.com/blog',
-    type: 'website',
-  },
-};
+const SITE = 'https://myluckywheels.com';
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: { page?: string; tag?: string };
+}): Promise<Metadata> {
+  const page = Number(searchParams.page ?? 1);
+  const tag = searchParams.tag;
+  const isFiltered = page > 1 || !!tag;
+
+  const title = tag
+    ? `${tag} Articles | MyLuckyWheels Blog`
+    : 'Blog & Community | MyLuckyWheels';
+  const description = 'Stories, tips, and updates from the MyLuckyWheels community. Read about raffle winners, car guides, and more.';
+
+  return {
+    title,
+    description,
+    alternates: { canonical: `${SITE}/blog` },
+    robots: isFiltered
+      ? { index: false, follow: true }
+      : { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 } },
+    openGraph: {
+      title,
+      description,
+      url: `${SITE}/blog`,
+      siteName: 'MyLuckyWheels',
+      locale: 'en_PH',
+      type: 'website',
+    },
+  };
+}
 
 export const revalidate = 60;
 
@@ -24,6 +46,8 @@ export default async function BlogPage({
 }) {
   const page = Number(searchParams.page ?? 1);
   const tag = searchParams.tag;
+
+  const isFiltered = page > 1 || !!tag;
   let data: Awaited<ReturnType<typeof blogApi.list>>;
   let recent: BlogPost[] = [];
 

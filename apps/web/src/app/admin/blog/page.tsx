@@ -20,6 +20,43 @@ function toSlug(s: string) {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
+function plainTextToHtml(text: string): string {
+  const lines = text.split(/\r?\n/);
+  const html: string[] = [];
+  let inList = false;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+
+    if (!line) {
+      if (inList) { html.push('</ul>'); inList = false; }
+      continue;
+    }
+
+    // Heading detection: ALL CAPS short line, or lines ending with :
+    if (/^#{1,3}\s/.test(line)) {
+      if (inList) { html.push('</ul>'); inList = false; }
+      const level = line.match(/^(#{1,3})/)?.[1].length ?? 2;
+      html.push(`<h${level}>${line.replace(/^#{1,3}\s/, '')}</h${level}>`);
+    } else if (/^[-*•]\s/.test(line)) {
+      if (!inList) { html.push('<ul>'); inList = true; }
+      html.push(`<li>${line.replace(/^[-*•]\s/, '')}</li>`);
+    } else if (/^\d+\.\s/.test(line)) {
+      if (inList) { html.push('</ul>'); inList = false; }
+      html.push(`<li>${line.replace(/^\d+\.\s/, '')}</li>`);
+    } else if (line.length < 80 && /^[A-Z]/.test(line) && !/[.!?,]$/.test(line) && i < lines.length - 1 && !lines[i + 1]?.trim()) {
+      if (inList) { html.push('</ul>'); inList = false; }
+      html.push(`<h2>${line}</h2>`);
+    } else {
+      if (inList) { html.push('</ul>'); inList = false; }
+      html.push(`<p>${line}</p>`);
+    }
+  }
+
+  if (inList) html.push('</ul>');
+  return html.join('\n');
+}
+
 export default function AdminBlogPage() {
   const [posts, setPosts]   = useState<BlogPostAdmin[]>([]);
   const [loading, setLoading] = useState(true);
@@ -187,11 +224,23 @@ export default function AdminBlogPage() {
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-slate-700 mb-1">Content (HTML) <span className="text-red-500">*</span></label>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Content (HTML) <span className="text-red-500">*</span>
+                <span className="ml-2 text-slate-400 font-normal">— paste plain text to auto-format</span>
+              </label>
               <textarea
                 required value={form.content} onChange={field('content')} rows={10}
                 placeholder="<p>Write your post here...</p>"
                 className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-mono resize-y focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                onPaste={(e) => {
+                  const text = e.clipboardData.getData('text/plain');
+                  const html = e.clipboardData.getData('text/html');
+                  // Only auto-format if pasting plain text (no HTML on clipboard)
+                  if (text && !html) {
+                    e.preventDefault();
+                    setForm((f) => ({ ...f, content: plainTextToHtml(text) }));
+                  }
+                }}
               />
             </div>
 

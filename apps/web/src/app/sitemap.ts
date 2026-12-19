@@ -59,12 +59,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let blogRoutes: MetadataRoute.Sitemap = [];
   try {
     const res = await blogApi.list(1, 200);
-    blogRoutes = res.posts.map((p) => ({
-      url: `${SITE}/blog/${p.slug}`,
-      lastModified: p.updatedAt ?? now,
-      changeFrequency: 'weekly' as const,
-      priority: 0.75,
-    }));
+    const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    blogRoutes = res.posts.map((p) => {
+      const published = p.publishedAt ? new Date(p.publishedAt).getTime() : 0;
+      const isRecent = published > sevenDaysAgo;
+      return {
+        url: `${SITE}/blog/${p.slug}`,
+        lastModified: p.updatedAt ?? now,
+        changeFrequency: (isRecent ? 'daily' : 'weekly') as 'daily' | 'weekly',
+        priority: isRecent ? 0.85 : 0.75,
+      };
+    });
   } catch { /* API unavailable at build time */ }
 
   return [...staticRoutes, ...raffleRoutes, ...vehicleRoutes, ...blogRoutes];

@@ -25,24 +25,29 @@ export async function generateMetadata({
     const post = await blogApi.bySlug(params.slug);
     const url = `${SITE}/blog/${post.slug}`;
     const title = post.metaTitle || post.title;
-    const description = post.metaDesc || post.excerpt;
+    const description = post.metaDesc || post.excerpt || `Read "${post.title}" on MyLuckyWheels Blog.`;
     return {
       title,
       description,
       alternates: { canonical: url },
+      robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 } },
       openGraph: {
         title,
         description,
         url,
+        siteName: 'MyLuckyWheels',
+        locale: 'en_PH',
         type: 'article',
         publishedTime: post.publishedAt ?? undefined,
+        modifiedTime: post.updatedAt ?? undefined,
         authors: [post.author.name],
-        images: post.coverUrl ? [{ url: post.coverUrl, width: 1200, height: 630, alt: title }] : [],
+        tags: post.tags,
+        images: post.coverUrl ? [{ url: post.coverUrl, width: 1200, height: 630, alt: title, type: 'image/webp' }] : [],
       },
       twitter: { card: 'summary_large_image', title, description, images: post.coverUrl ? [post.coverUrl] : [] },
     };
   } catch {
-    return { title: 'Post not found' };
+    return { title: 'Post not found', robots: { index: false, follow: false } };
   }
 }
 
@@ -65,18 +70,30 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
     ? new Date(post.publishedAt).toLocaleDateString('en-PH', { year: 'numeric', month: 'long', day: 'numeric' })
     : '';
 
+  const description = post.metaDesc || post.excerpt || `Read "${post.title}" on MyLuckyWheels Blog.`;
+
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
+    '@id': url,
     headline: post.title,
-    description: post.excerpt,
-    image: post.coverUrl || undefined,
+    description,
+    ...(post.coverUrl && {
+      image: { '@type': 'ImageObject', url: post.coverUrl, width: 1200, height: 630 },
+    }),
     datePublished: post.publishedAt,
     dateModified: post.updatedAt,
-    author: { '@type': 'Person', name: post.author.name },
-    publisher: { '@type': 'Organization', name: 'MyLuckyWheels', url: SITE },
+    author: { '@type': 'Person', name: post.author.name, url: SITE },
+    publisher: {
+      '@type': 'Organization',
+      name: 'MyLuckyWheels',
+      url: SITE,
+      logo: { '@type': 'ImageObject', url: `${SITE}/logo.png`, width: 512, height: 512 },
+    },
     mainEntityOfPage: { '@type': 'WebPage', '@id': url },
     keywords: post.tags.join(', '),
+    inLanguage: 'en-PH',
+    isPartOf: { '@type': 'Blog', '@id': `${SITE}/blog`, name: 'MyLuckyWheels Blog' },
   };
 
   return (

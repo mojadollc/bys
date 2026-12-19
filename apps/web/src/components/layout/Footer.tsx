@@ -27,6 +27,12 @@ const FOOTER_LINKS = {
     { href: '/faq',       label: 'How It Works' },
     { href: '/arena',     label: 'Live Arena' },
   ],
+  Community: [
+    { href: '/blog',              label: 'Blog' },
+    { href: '/blog?tag=winners',  label: 'Winner Stories' },
+    { href: '/blog?tag=tips',     label: 'Raffle Tips' },
+    { href: '/blog?tag=news',     label: 'News & Updates' },
+  ],
   Legal: [
     { href: '/terms',       label: 'Terms & Conditions' },
     { href: '/privacy',     label: 'Privacy Policy' },

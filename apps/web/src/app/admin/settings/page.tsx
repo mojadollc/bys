@@ -76,6 +76,7 @@ function EnvField({ label, envKey, value, onChange, secret }: {
 
 export default function AdminSettingsPage() {
   const { user, refreshUser, logout } = useAuth();
+  const isFullAdmin = user?.role === 'ADMIN';
 
   // Profile
   const [profile, setProfile] = useState({ name: user?.name ?? '', phone: user?.phone ?? '' });
@@ -125,6 +126,7 @@ export default function AdminSettingsPage() {
   const [flagsErr, setFlagsErr] = useState('');
 
   useEffect(() => {
+    if (!isFullAdmin) return; // env vars are ADMIN-only
     adminApi.getEnvVars().then((env) => {
       setR2((f) => ({
         R2_ACCOUNT_ID:      env.R2_ACCOUNT_ID      || f.R2_ACCOUNT_ID,
@@ -171,7 +173,7 @@ export default function AdminSettingsPage() {
       setEnvLoadErr(err instanceof Error ? err.message : 'Failed to load env vars from API');
     });
     authApi.getFirebaseStatus().then(setFbStatus).catch(() => {});
-  }, []);
+  }, [isFullAdmin]);
 
   // Payment env vars
   const [pay, setPay] = useState({
@@ -351,9 +353,15 @@ export default function AdminSettingsPage() {
       </div>
 
       {/* Env load error banner */}
-      {envLoadErr && (
+      {envLoadErr && isFullAdmin && (
         <div className="flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-medium bg-red-500/10 border-red-500/30 text-red-400">
           ⚠️ Could not load env vars: {envLoadErr}
+        </div>
+      )}
+
+      {!isFullAdmin && (
+        <div className="flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-medium bg-amber-500/10 border-amber-500/30 text-amber-400">
+          🔒 Environment configuration is only accessible to full Admins.
         </div>
       )}
 
@@ -465,7 +473,7 @@ export default function AdminSettingsPage() {
       </Card>
 
       {/* Cloudflare R2 */}
-      <Card icon={Cloud} title="Cloudflare R2 Storage">
+      {isFullAdmin && <Card icon={Cloud} title="Cloudflare R2 Storage">
         <form onSubmit={handleR2Save} className="space-y-4">
           {r2Err && <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">{r2Err}</p>}
           {r2Msg && <p className="text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-3 py-2 flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5" />{r2Msg}</p>}
@@ -485,10 +493,10 @@ export default function AdminSettingsPage() {
             </button>
           </div>
         </form>
-      </Card>
+      </Card>}
 
       {/* Payment Gateway */}
-      <Card icon={CreditCard} title="Payment Gateway">
+      {isFullAdmin && <Card icon={CreditCard} title="Payment Gateway">
         <form onSubmit={handlePaySave} className="space-y-4">
           {payErr && <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">{payErr}</p>}
           {payMsg && <p className="text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-3 py-2 flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5" />{payMsg}</p>}
@@ -558,10 +566,10 @@ export default function AdminSettingsPage() {
             </button>
           </div>
         </form>
-      </Card>
+      </Card>}
 
       {/* Firebase */}
-      <Card icon={Flame} title="Firebase Authentication (OTP)">
+      {isFullAdmin && <Card icon={Flame} title="Firebase Authentication (OTP)">
         {/* Live status badge */}
         <div className="flex items-center gap-3 mb-5 p-3 rounded-lg border bg-gray-800/50 border-gray-700">
           <div className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${
@@ -636,10 +644,10 @@ export default function AdminSettingsPage() {
             <ExternalLink className="w-3.5 h-3.5" /> Firebase Console
           </a>
         </div>
-      </Card>
+      </Card>}
 
       {/* Slot Hold Duration */}
-      <Card icon={Timer} title="Slot Hold Duration">
+      {isFullAdmin && <Card icon={Timer} title="Slot Hold Duration">
         <form onSubmit={handleSlotTtlSave} className="space-y-4">
           {slotTtlErr && <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">{slotTtlErr}</p>}
           {slotTtlMsg && <p className="text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-3 py-2 flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5" />{slotTtlMsg}</p>}
@@ -665,10 +673,10 @@ export default function AdminSettingsPage() {
             </button>
           </div>
         </form>
-      </Card>
+      </Card>}
 
       {/* Email / SMTP */}
-      <Card icon={Mail} title="Email (SMTP)">
+      {isFullAdmin && <Card icon={Mail} title="Email (SMTP)">
         <form onSubmit={handleSmtpSave} className="space-y-4">
           {smtpErr && <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">{smtpErr}</p>}
           {smtpMsg && <p className="text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-3 py-2 flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5" />{smtpMsg}</p>}
@@ -687,10 +695,10 @@ export default function AdminSettingsPage() {
             </button>
           </div>
         </form>
-      </Card>
+      </Card>}
 
       {/* JWT Secret */}
-      <Card icon={ShieldCheck} title="Security — JWT Secret">
+      {isFullAdmin && <Card icon={ShieldCheck} title="Security — JWT Secret">
         <form onSubmit={handleSecSave} className="space-y-4">
           {secErr && <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">{secErr}</p>}
           {secMsg && <p className="text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-3 py-2 flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5" />{secMsg}</p>}
@@ -713,10 +721,10 @@ export default function AdminSettingsPage() {
             </button>
           </div>
         </form>
-      </Card>
+      </Card>}
 
       {/* Push Notifications / VAPID */}
-      <Card icon={Bell} title="Push Notifications (VAPID)">
+      {isFullAdmin && <Card icon={Bell} title="Push Notifications (VAPID)">
         <form onSubmit={handleVapidSave} className="space-y-4">
           {vapidErr && <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">{vapidErr}</p>}
           {vapidMsg && <p className="text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-3 py-2 flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5" />{vapidMsg}</p>}
@@ -731,10 +739,10 @@ export default function AdminSettingsPage() {
             </button>
           </div>
         </form>
-      </Card>
+      </Card>}
 
       {/* Runtime Flags */}
-      <Card icon={Globe} title="Runtime Flags">
+      {isFullAdmin && <Card icon={Globe} title="Runtime Flags">
         <form onSubmit={handleFlagsSave} className="space-y-4">
           {flagsErr && <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">{flagsErr}</p>}
           {flagsMsg && <p className="text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-3 py-2 flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5" />{flagsMsg}</p>}
@@ -766,10 +774,10 @@ export default function AdminSettingsPage() {
             </button>
           </div>
         </form>
-      </Card>
+      </Card>}
 
       {/* Platform config */}
-      <Card icon={Settings} title="Platform Configuration">
+      {isFullAdmin && <Card icon={Settings} title="Platform Configuration">
         <div className="space-y-3 text-xs text-gray-400">
           <div className="grid grid-cols-2 gap-3">
             {[
@@ -786,7 +794,7 @@ export default function AdminSettingsPage() {
           </div>
           <p className="text-gray-600 text-xs">To change platform-level env vars, edit <code className="text-gray-400">/opt/bys/.env</code> on the VPS and rebuild.</p>
         </div>
-      </Card>
+      </Card>}
     </div>
   );
 }

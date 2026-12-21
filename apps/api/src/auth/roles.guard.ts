@@ -42,7 +42,8 @@ export class AdminOrSubAdminGuard extends AuthGuard('jwt') implements CanActivat
     const required = this.reflector.getAllAndOverride<string | string[]>(PERMISSION_KEY, [
       ctx.getHandler(), ctx.getClass(),
     ]);
-    if (!required) throw new ForbiddenException('No permission defined for this route');
+    // No @RequirePermission on this route — it's ADMIN-only, sub-admins are not allowed
+    if (!required) throw new ForbiddenException('Admin access required');
 
     const record = await this.prisma.subAdminPermission.findUnique({ where: { userId: user.id } });
     // 'any' = route is accessible to any sub-admin with at least one permission

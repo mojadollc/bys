@@ -74,8 +74,8 @@ export function CheckoutConfirmModal({
   const [sending,  setSending]  = useState(false);
   const [mounted,  setMounted]  = useState(false);
   const confirmationRef  = useRef<Awaited<ReturnType<typeof signInWithPhoneNumber>> | null>(null);
-  const recaptchaElRef   = useRef<HTMLDivElement | null>(null);
   const recaptchaVerRef  = useRef<RecaptchaVerifier | null>(null);
+  const recaptchaElRef   = useRef<HTMLDivElement | null>(null);
 
   const [localSeconds, setLocalSeconds] = useState(secondsLeft ?? 0);
   useEffect(() => {
@@ -92,18 +92,12 @@ export function CheckoutConfirmModal({
     setMounted(true);
     document.body.style.overflow = 'hidden';
 
-    const el = document.createElement('div');
-    document.body.appendChild(el);
-    recaptchaElRef.current = el;
-
-    // Create verifier once on mount — reused for all OTP sends
-    recaptchaVerRef.current = new RecaptchaVerifier(auth, el, { size: 'invisible' });
-
     return () => {
       document.body.style.overflow = '';
       try { recaptchaVerRef.current?.clear(); } catch { /* ignore */ }
+      try { recaptchaElRef.current?.remove(); } catch { /* ignore */ }
       recaptchaVerRef.current = null;
-      el.remove();
+      recaptchaElRef.current = null;
     };
   }, []);
 
@@ -116,17 +110,22 @@ export function CheckoutConfirmModal({
     setOtpError('');
     setSending(true);
     try {
-      // If verifier was cleared after a previous error, recreate it on the same element
+      // Always create a fresh element + verifier to avoid "already rendered" error
       if (!recaptchaVerRef.current) {
-        recaptchaVerRef.current = new RecaptchaVerifier(auth, recaptchaElRef.current!, { size: 'invisible' });
+        const el = document.createElement('div');
+        document.body.appendChild(el);
+        recaptchaElRef.current = el;
+        recaptchaVerRef.current = new RecaptchaVerifier(auth, el, { size: 'invisible' });
       }
       const e164 = normalizePhone(phone);
       confirmationRef.current = await signInWithPhoneNumber(auth, e164, recaptchaVerRef.current);
       setStep('otp');
     } catch (err: unknown) {
-      // Clear the verifier on failure so it can be recreated cleanly on retry
+      // Clear the verifier on failure so a fresh element+verifier is created on retry
       try { recaptchaVerRef.current?.clear(); } catch { /* ignore */ }
+      try { recaptchaElRef.current?.remove(); } catch { /* ignore */ }
       recaptchaVerRef.current = null;
+      recaptchaElRef.current = null;
       setOtpError(firebaseMsg(err));
     } finally {
       setSending(false);

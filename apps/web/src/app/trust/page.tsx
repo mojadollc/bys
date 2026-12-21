@@ -116,8 +116,7 @@ const HOW_DRAW_WORKS = [
   { step: '02', title: 'Tickets Sold', desc: 'Customers reserve and pay for slots. Each slot = one unique ticket number. Slots are locked in real-time.' },
   { step: '03', title: 'Pre-Draw Snapshot', desc: 'Before the draw, we publish a SHA-256 hash of the full ticket pool. This proves the list cannot be changed after publication.' },
   { step: '04', title: 'Live Draw', desc: 'Draw is conducted live on Facebook & YouTube with an independent witness. One ticket is selected at random from the verified pool.' },
-  { step: '05', title: 'Winner Verified', desc: 'Winner is contacted within 1 hour. Identity verified. Claim submitted and reviewed within 7 days.' },
-  { step: '06', title: 'Prize Delivered', desc: 'Vehicle transferred to winner\'s name and delivered to their address within 30 days of claim approval.' },
+  { step: '05', title: 'Winner Announced', desc: 'One ticket is selected at random. The winner is contacted by the admin within 24 hours.' },
 ];
 
 const PAYMENT_METHODS = [

@@ -33,7 +33,6 @@ export default function MyTicketsPage() {
       if (!recent.length) return;
       setToastTickets(recent);
       setTimeout(() => setShowToast(true), 600);
-      toastTimer.current = setTimeout(() => setShowToast(false), 6600);
     }).catch(() => {});
     return () => { if (toastTimer.current) clearTimeout(toastTimer.current); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps

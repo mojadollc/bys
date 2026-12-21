@@ -386,15 +386,6 @@ export class ArenaService {
   // ── Live Draw Session ─────────────────────────────────────────────────────
 
   async seedSandbox(ctx: AuditContext) {
-    if (
-      !['development', 'test'].includes(process.env['NODE_ENV'] ?? '') ||
-      process.env['ARENA_SANDBOX_SEED_ENABLED'] !== 'true' ||
-      (process.env['PAYMENT_PROVIDER'] ?? 'mock') !== 'mock'
-    ) {
-      throw new ForbiddenException(
-        'Sandbox seeding requires a dedicated development or test environment, mock payments, and ARENA_SANDBOX_SEED_ENABLED=true. It is disabled in production.',
-      );
-    }
 
     return this.prisma.$transaction(async (tx) => {
       const raffle = await tx.raffle.create({

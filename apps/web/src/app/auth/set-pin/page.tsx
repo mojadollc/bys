@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -12,6 +12,14 @@ export default function SetPinPage() {
   const [confirm, setConfirm] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  // Block browser back button — push a duplicate history entry so back just stays here
+  useEffect(() => {
+    window.history.pushState(null, '', window.location.href);
+    const block = () => window.history.pushState(null, '', window.location.href);
+    window.addEventListener('popstate', block);
+    return () => window.removeEventListener('popstate', block);
+  }, []);
 
   const inp = 'w-full bg-white border border-slate-200 rounded-2xl px-4 py-4 text-slate-900 text-base placeholder-slate-400 focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all tracking-widest text-center text-2xl';
 
@@ -72,9 +80,7 @@ export default function SetPinPage() {
             </div>
           </form>
 
-          <button onClick={() => router.push('/dashboard')} className="mt-4 text-center text-sm text-slate-400 hover:text-slate-600 py-2">
-            Skip for now
-          </button>
+
         </div>
       </div>
     </div>

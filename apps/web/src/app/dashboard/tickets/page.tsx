@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Ticket, ExternalLink, Loader2, CheckCircle2, X, Calendar, Trophy, Hash, Clock } from 'lucide-react';
+import { Ticket, ExternalLink, Loader2, CheckCircle2, X, Calendar, Trophy, Hash, Clock, Lock } from 'lucide-react';
 import { authApi, type MyTicket } from '@/lib/auth/api';
 import { Badge, badgeVariantForStatus } from '@/components/ui/Badge';
 import { formatDate } from '@/lib/utils';
@@ -24,9 +24,9 @@ export default function MyTicketsPage() {
     }
   }, [searchParams, router]);
 
-  // Prompt new phone-verified users (no PIN yet) to set their PIN
+  // Force new phone-verified users (no PIN yet) to set their PIN
   useEffect(() => {
-    if (user && user.isPhoneVerified && !user.email) {
+    if (user && user.isPhoneVerified) {
       authApi.checkPhone(user.phone!).then((check) => {
         if (!check.hasPin) setShowPinPrompt(true);
       }).catch(() => {});
@@ -64,19 +64,22 @@ export default function MyTicketsPage() {
       )}
 
       {showPinPrompt && (
-        <div className="flex items-start gap-3 p-4 rounded-2xl bg-brand-500/10 border border-brand-500/30">
-          <span className="text-xl">🔐</span>
-          <div className="flex-1">
-            <p className="text-white font-bold text-sm">Set your PIN for faster login</p>
-            <p className="text-white/60 text-xs mt-0.5">Next time you sign in, just enter your phone number and PIN — no OTP needed.</p>
-          </div>
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <Link href="/auth/set-pin" className="text-xs font-black text-brand-400 hover:text-brand-300 px-3 py-1.5 rounded-xl bg-brand-500/20 border border-brand-500/30">
-              Set PIN
+        <div className="fixed inset-0 z-[300] flex items-center justify-center bg-black/80 backdrop-blur-sm px-4" onClick={(e) => e.stopPropagation()}>
+          <div className="w-full max-w-sm bg-[#111] border border-white/10 rounded-3xl p-7 flex flex-col items-center text-center shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="w-14 h-14 rounded-2xl bg-brand-500/15 border border-brand-500/30 flex items-center justify-center mb-5">
+              <Lock className="w-7 h-7 text-brand-400" />
+            </div>
+            <h2 className="text-white font-black text-xl mb-2">Set your PIN 🔐</h2>
+            <p className="text-white/60 text-sm leading-relaxed mb-6">
+              You need a 4-digit PIN to sign in next time.<br />
+              No OTP needed after this — just your phone number and PIN.
+            </p>
+            <Link
+              href="/auth/set-pin"
+              className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-brand-gradient text-white font-black text-base shadow-brand active:scale-[0.98] transition-all"
+            >
+              <Lock className="w-5 h-5" /> Set My PIN Now
             </Link>
-            <button onClick={() => setShowPinPrompt(false)} className="text-white/30 hover:text-white/60">
-              <X className="w-4 h-4" />
-            </button>
           </div>
         </div>
       )}

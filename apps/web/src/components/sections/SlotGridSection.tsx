@@ -16,13 +16,12 @@ const STANDARD_MECHANICS: RaffleMechanic[] = [
   { step: '1', title: 'Pick your slot(s)', description: 'Choose one or more available slot numbers from the grid. Each slot is unique — no two buyers share the same number.' },
   { step: '2', title: 'Complete payment', description: 'Pay securely via GCash, Maya, Visa/Mastercard, or bank transfer. Your slot is held for 2 minutes while you check out.' },
   { step: '3', title: 'Watch the live draw', description: 'The draw is streamed live on Facebook & YouTube on the announced draw date. Every paid slot is entered into the pool.' },
-  { step: '4', title: 'Winner announced', description: 'One slot is drawn at random. The winner is notified immediately by SMS, email, and phone call. Prize is delivered nationwide.' },
+  { step: '4', title: 'Winner announced', description: 'One ticket is selected at random. The winner is contacted by the admin within 24 hours.' },
 ];
 
 const POLICY_MECHANICS: RaffleMechanic[] = [
   { step: '!', title: 'No refunds — all sales final', description: 'Ticket purchases are non-refundable once payment is confirmed. Please review your slot selection carefully before checking out.' },
-  { step: '!', title: 'Cancelled raffle exception', description: 'If BYS cancels a raffle for any reason, all slot holders receive a full refund within 5–7 business days via their original payment method.' },
-  { step: '!', title: 'Unclaimed prizes', description: 'Winners have 30 days from the draw date to submit their claim. Unclaimed prizes may be forfeited in accordance with BYS raffle terms.' },
+  { step: '!', title: 'Unclaimed prizes', description: 'Winners have 30 days from the draw date to submit their claim. Unclaimed prizes may be forfeited in accordance with MyLuckyWheels raffle terms.' },
 ];
 
 interface SlotGridSectionProps {

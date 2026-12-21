@@ -120,6 +120,9 @@ export default function AdminSettingsPage() {
         HITPAY_FEE_FIXED_CENTS: env.HITPAY_FEE_FIXED_CENTS || f.HITPAY_FEE_FIXED_CENTS,
         STRIPE_FEE_PERCENT:    env.STRIPE_FEE_PERCENT    || f.STRIPE_FEE_PERCENT,
         STRIPE_FEE_FIXED_CENTS: env.STRIPE_FEE_FIXED_CENTS || f.STRIPE_FEE_FIXED_CENTS,
+        XENDIT_SECRET_KEY:    env.XENDIT_SECRET_KEY    || f.XENDIT_SECRET_KEY,
+        XENDIT_WEBHOOK_TOKEN: env.XENDIT_WEBHOOK_TOKEN || f.XENDIT_WEBHOOK_TOKEN,
+        XENDIT_REDIRECT_URL:  env.XENDIT_REDIRECT_URL  || f.XENDIT_REDIRECT_URL,
       }));
     }).catch(() => {});
     authApi.getFirebaseStatus().then(setFbStatus).catch(() => {});
@@ -132,6 +135,7 @@ export default function AdminSettingsPage() {
     STRIPE_SECRET_KEY: '', STRIPE_WEBHOOK_SECRET: '',
     HITPAY_FEE_PERCENT: '3.4', HITPAY_FEE_FIXED_CENTS: '1500',
     STRIPE_FEE_PERCENT: '3.4', STRIPE_FEE_FIXED_CENTS: '1500',
+    XENDIT_SECRET_KEY: '', XENDIT_WEBHOOK_TOKEN: '', XENDIT_REDIRECT_URL: '',
   });
   const [paySaving, setPaySaving] = useState(false);
   const [payMsg, setPayMsg] = useState('');
@@ -230,6 +234,10 @@ export default function AdminSettingsPage() {
       if (pay.STRIPE_WEBHOOK_SECRET)    vars.STRIPE_WEBHOOK_SECRET    = pay.STRIPE_WEBHOOK_SECRET;
       if (pay.STRIPE_FEE_PERCENT)       vars.STRIPE_FEE_PERCENT       = pay.STRIPE_FEE_PERCENT;
       if (pay.STRIPE_FEE_FIXED_CENTS)   vars.STRIPE_FEE_FIXED_CENTS   = pay.STRIPE_FEE_FIXED_CENTS;
+      if (pay.XENDIT_SECRET_KEY)        vars.XENDIT_SECRET_KEY        = pay.XENDIT_SECRET_KEY;
+      if (pay.XENDIT_WEBHOOK_TOKEN)     vars.XENDIT_WEBHOOK_TOKEN     = pay.XENDIT_WEBHOOK_TOKEN;
+      // Always save redirect URL so it persists even if empty (uses default in provider)
+      vars.XENDIT_REDIRECT_URL = pay.XENDIT_REDIRECT_URL || 'https://myluckywheels.com/dashboard/tickets?payment=success';
       await saveAndRestart(vars, () => setPayMsg('Saved — restarting API…'));
     } catch (err: unknown) { setPayErr(err instanceof Error ? err.message : 'Failed'); }
     finally { setPaySaving(false); }
@@ -406,6 +414,7 @@ export default function AdminSettingsPage() {
               <option value="mock">Mock (testing)</option>
               <option value="hitpay">HitPay</option>
               <option value="stripe">Stripe</option>
+              <option value="xendit">Xendit</option>
             </select>
           </div>
 
@@ -434,10 +443,20 @@ export default function AdminSettingsPage() {
             </>
           )}
 
+          {pay.PAYMENT_PROVIDER === 'xendit' && (
+            <>
+              <EnvField label="Xendit Secret Key" envKey="XENDIT_SECRET_KEY" value={pay.XENDIT_SECRET_KEY} onChange={(v) => setPay((f) => ({ ...f, XENDIT_SECRET_KEY: v }))} secret />
+              <EnvField label="Xendit Webhook Token" envKey="XENDIT_WEBHOOK_TOKEN" value={pay.XENDIT_WEBHOOK_TOKEN} onChange={(v) => setPay((f) => ({ ...f, XENDIT_WEBHOOK_TOKEN: v }))} secret />
+              <EnvField label="Redirect URL" envKey="XENDIT_REDIRECT_URL" value={pay.XENDIT_REDIRECT_URL} onChange={(v) => setPay((f) => ({ ...f, XENDIT_REDIRECT_URL: v }))} />
+              <p className="text-xs text-gray-500">Xendit PH standard: 2.5% GCash/Maya, 3.5% + ₱15 cards. Webhook token is found in Xendit Dashboard → Developers → Webhooks.</p>
+            </>
+          )}
+
           <div className="flex items-center justify-between pt-1">
             <div className="flex gap-2">
               <a href="https://hitpay.com/docs" target="_blank" rel="noopener noreferrer" className="text-xs text-indigo-400 hover:text-indigo-300 flex items-center gap-1"><ExternalLink className="w-3 h-3" /> HitPay</a>
               <a href="https://dashboard.stripe.com/apikeys" target="_blank" rel="noopener noreferrer" className="text-xs text-indigo-400 hover:text-indigo-300 flex items-center gap-1"><ExternalLink className="w-3 h-3" /> Stripe</a>
+              <a href="https://dashboard.xendit.co/settings/developers" target="_blank" rel="noopener noreferrer" className="text-xs text-indigo-400 hover:text-indigo-300 flex items-center gap-1"><ExternalLink className="w-3 h-3" /> Xendit</a>
             </div>
             <button type="submit" disabled={paySaving || restarting} className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white rounded-lg transition-colors">
               {paySaving || restarting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}

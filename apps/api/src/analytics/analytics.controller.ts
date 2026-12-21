@@ -44,6 +44,12 @@ export class AnalyticsController {
     return;
   }
 
+  /** Public live stats — member count, ticket count. No auth required. */
+  @Get('public-stats')
+  getPublicStats() {
+    return this.svc.getPublicStats();
+  }
+
   /** Admin-only summary */
   @Get('summary')
   @UseGuards(AdminOrSubAdminGuard)

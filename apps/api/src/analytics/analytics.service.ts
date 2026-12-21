@@ -6,6 +6,14 @@ import { Prisma } from '@prisma/client';
 export class AnalyticsService {
   constructor(private prisma: PrismaService) {}
 
+  async getPublicStats() {
+    const [members, tickets] = await Promise.all([
+      this.prisma.user.count(),
+      this.prisma.ticket.count({ where: { status: 'PAID' } }),
+    ]);
+    return { members, tickets };
+  }
+
   async record(data: {
     path: string;
     ip: string;

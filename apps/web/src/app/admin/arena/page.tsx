@@ -843,12 +843,10 @@ export default function AdminArenaPage() {
           <p className="text-xs text-gray-500 mt-0.5">{events.length} event{events.length !== 1 ? 's' : ''} · {liveEvent ? '1 live' : 'none live'}</p>
         </div>
         <div className="flex items-center gap-1.5">
-          {demoMode && (
-            <button onClick={handleSeedSandbox} disabled={seeding} title="Seed sandbox demo raffle"
-              className={`p-2.5 rounded-xl border transition-all touch-manipulation ${seeding ? 'opacity-50' : 'bg-violet-500/10 border-violet-500/20 text-violet-400 hover:bg-violet-500/15'}`}>
-              {seeding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Beaker className="w-4 h-4" />}
-            </button>
-          )}
+          <button onClick={handleSeedSandbox} disabled={seeding} title="Seed sandbox demo raffle"
+            className={`p-2.5 rounded-xl border transition-all touch-manipulation ${seeding ? 'opacity-50 bg-violet-500/10 border-violet-500/20 text-violet-400' : 'bg-violet-500/10 border-violet-500/20 text-violet-400 hover:bg-violet-500/15'}`}>
+            {seeding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Beaker className="w-4 h-4" />}
+          </button>
           <button onClick={toggleDemo} disabled={demoToggling} title={`Demo mode: ${demoMode ? 'ON — click to disable' : 'OFF — click to enable'}`}
             className={`p-2.5 rounded-xl border transition-all touch-manipulation ${demoMode ? 'bg-amber-500/15 border-amber-500/30 text-amber-400' : 'bg-gray-800 border-gray-700 text-gray-500 hover:text-gray-300'}`}>
             {demoToggling ? <Loader2 className="w-4 h-4 animate-spin" /> : <FlaskConical className="w-4 h-4" />}

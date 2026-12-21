@@ -59,10 +59,10 @@ export const adminApi = {
     adminFetch<{ message: string }>('/admin/env/rebuild-web', { method: 'POST' }),
 
   getDemoMode: () =>
-    adminFetch<{ enabled: boolean }>('/arena/demo-mode'),
+    adminFetch<{ enabled: boolean }>('/admin/arena/demo-mode'),
 
   setDemoMode: (enabled: boolean) =>
-    adminFetch<{ enabled: boolean }>('/arena/demo-mode', { method: 'POST', body: JSON.stringify({ enabled }) }),
+    adminFetch<{ enabled: boolean }>('/admin/arena/demo-mode', { method: 'POST', body: JSON.stringify({ enabled }) }),
 
   uploadFiles: async (folder: string, files: File[]): Promise<string[]> => {
     const token = await ensureFreshToken();

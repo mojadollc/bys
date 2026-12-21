@@ -6,6 +6,7 @@ import { adminApi } from '@/lib/auth/admin-api';
 import {
   Eye, EyeOff, Save, Lock, User, CheckCircle2, Mail,
   Settings, CreditCard, Copy, ExternalLink, Cloud, Loader2, Check, RefreshCw, Flame, Timer,
+  Bell, ShieldCheck, Globe, RotateCcw,
 } from 'lucide-react';
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? 'https://bys.beegoo.app/api';
@@ -99,6 +100,30 @@ export default function AdminSettingsPage() {
   const [r2Msg, setR2Msg] = useState('');
   const [r2Err, setR2Err] = useState('');
 
+  // Email / SMTP
+  const [smtp, setSmtp] = useState({ SMTP_HOST: '', SMTP_PORT: '', SMTP_USER: '', SMTP_PASS: '', SMTP_FROM: '' });
+  const [smtpSaving, setSmtpSaving] = useState(false);
+  const [smtpMsg, setSmtpMsg] = useState('');
+  const [smtpErr, setSmtpErr] = useState('');
+
+  // Security
+  const [sec, setSec] = useState({ JWT_SECRET: '' });
+  const [secSaving, setSecSaving] = useState(false);
+  const [secMsg, setSecMsg] = useState('');
+  const [secErr, setSecErr] = useState('');
+
+  // Push / VAPID
+  const [vapid, setVapid] = useState({ VAPID_SUBJECT: '', VAPID_PUBLIC_KEY: '', VAPID_PRIVATE_KEY: '' });
+  const [vapidSaving, setVapidSaving] = useState(false);
+  const [vapidMsg, setVapidMsg] = useState('');
+  const [vapidErr, setVapidErr] = useState('');
+
+  // Runtime flags
+  const [flags, setFlags] = useState({ NODE_ENV: '', ARENA_SANDBOX_SEED_ENABLED: 'false', NEXT_PUBLIC_API_URL: '' });
+  const [flagsSaving, setFlagsSaving] = useState(false);
+  const [flagsMsg, setFlagsMsg] = useState('');
+  const [flagsErr, setFlagsErr] = useState('');
+
   useEffect(() => {
     adminApi.getEnvVars().then((env) => {
       setR2((f) => ({
@@ -107,6 +132,24 @@ export default function AdminSettingsPage() {
         R2_ACCESS_KEY_ID:   env.R2_ACCESS_KEY_ID   || f.R2_ACCESS_KEY_ID,
         R2_SECRET_ACCESS_KEY: env.R2_SECRET_ACCESS_KEY || f.R2_SECRET_ACCESS_KEY,
         R2_PUBLIC_URL:      env.R2_PUBLIC_URL      || f.R2_PUBLIC_URL,
+      }));
+      setSmtp((f) => ({
+        SMTP_HOST: env.SMTP_HOST || f.SMTP_HOST,
+        SMTP_PORT: env.SMTP_PORT || f.SMTP_PORT,
+        SMTP_USER: env.SMTP_USER || f.SMTP_USER,
+        SMTP_PASS: env.SMTP_PASS || f.SMTP_PASS,
+        SMTP_FROM: env.SMTP_FROM || f.SMTP_FROM,
+      }));
+      setSec((f) => ({ JWT_SECRET: env.JWT_SECRET || f.JWT_SECRET }));
+      setVapid((f) => ({
+        VAPID_SUBJECT:     env.VAPID_SUBJECT     || f.VAPID_SUBJECT,
+        VAPID_PUBLIC_KEY:  env.VAPID_PUBLIC_KEY  || f.VAPID_PUBLIC_KEY,
+        VAPID_PRIVATE_KEY: env.VAPID_PRIVATE_KEY || f.VAPID_PRIVATE_KEY,
+      }));
+      setFlags((f) => ({
+        NODE_ENV:                   env.NODE_ENV                   || f.NODE_ENV,
+        ARENA_SANDBOX_SEED_ENABLED: env.ARENA_SANDBOX_SEED_ENABLED || f.ARENA_SANDBOX_SEED_ENABLED,
+        NEXT_PUBLIC_API_URL:        env.NEXT_PUBLIC_API_URL        || f.NEXT_PUBLIC_API_URL,
       }));
       if (env.SLOT_TTL_SECONDS) setSlotTtlMinutes(String(Math.round(+env.SLOT_TTL_SECONDS / 60)));
       setPay((f) => ({
@@ -218,6 +261,45 @@ export default function AdminSettingsPage() {
       await saveAndRestart(r2, () => setR2Msg('Saved — restarting API…'));
     } catch (err: unknown) { setR2Err(err instanceof Error ? err.message : 'Failed'); }
     finally { setR2Saving(false); }
+  }
+
+  async function handleSmtpSave(e: React.FormEvent) {
+    e.preventDefault(); setSmtpErr(''); setSmtpMsg(''); setSmtpSaving(true);
+    try {
+      await saveAndRestart(smtp, () => setSmtpMsg('Saved — restarting API…'));
+    } catch (err: unknown) { setSmtpErr(err instanceof Error ? err.message : 'Failed'); }
+    finally { setSmtpSaving(false); }
+  }
+
+  async function handleSecSave(e: React.FormEvent) {
+    e.preventDefault(); setSecErr(''); setSecMsg(''); setSecSaving(true);
+    try {
+      await saveAndRestart(sec, () => setSecMsg('Saved — restarting API… (all sessions invalidated)'));
+    } catch (err: unknown) { setSecErr(err instanceof Error ? err.message : 'Failed'); }
+    finally { setSecSaving(false); }
+  }
+
+  async function handleVapidSave(e: React.FormEvent) {
+    e.preventDefault(); setVapidErr(''); setVapidMsg(''); setVapidSaving(true);
+    try {
+      await saveAndRestart(vapid, () => setVapidMsg('Saved — restarting API…'));
+    } catch (err: unknown) { setVapidErr(err instanceof Error ? err.message : 'Failed'); }
+    finally { setVapidSaving(false); }
+  }
+
+  async function handleFlagsSave(e: React.FormEvent) {
+    e.preventDefault(); setFlagsErr(''); setFlagsMsg(''); setFlagsSaving(true);
+    try {
+      await saveAndRestart(flags, () => setFlagsMsg('Saved — restarting API…'));
+    } catch (err: unknown) { setFlagsErr(err instanceof Error ? err.message : 'Failed'); }
+    finally { setFlagsSaving(false); }
+  }
+
+  async function generateJwtSecret() {
+    const arr = new Uint8Array(64);
+    crypto.getRandomValues(arr);
+    const hex = Array.from(arr).map((b) => b.toString(16).padStart(2, '0')).join('');
+    setSec({ JWT_SECRET: hex });
   }
 
   async function handlePaySave(e: React.FormEvent) {
@@ -568,6 +650,107 @@ export default function AdminSettingsPage() {
           <div className="flex justify-end">
             <button type="submit" disabled={slotTtlSaving} className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white rounded-lg transition-colors">
               {slotTtlSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />} Save
+            </button>
+          </div>
+        </form>
+      </Card>
+
+      {/* Email / SMTP */}
+      <Card icon={Mail} title="Email (SMTP)">
+        <form onSubmit={handleSmtpSave} className="space-y-4">
+          {smtpErr && <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">{smtpErr}</p>}
+          {smtpMsg && <p className="text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-3 py-2 flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5" />{smtpMsg}</p>}
+          <div className="grid grid-cols-2 gap-4">
+            <EnvField label="SMTP Host" envKey="SMTP_HOST" value={smtp.SMTP_HOST} onChange={(v) => setSmtp((f) => ({ ...f, SMTP_HOST: v }))} />
+            <EnvField label="SMTP Port" envKey="SMTP_PORT" value={smtp.SMTP_PORT} onChange={(v) => setSmtp((f) => ({ ...f, SMTP_PORT: v }))} />
+          </div>
+          <EnvField label="SMTP User" envKey="SMTP_USER" value={smtp.SMTP_USER} onChange={(v) => setSmtp((f) => ({ ...f, SMTP_USER: v }))} />
+          <EnvField label="SMTP Password" envKey="SMTP_PASS" value={smtp.SMTP_PASS} onChange={(v) => setSmtp((f) => ({ ...f, SMTP_PASS: v }))} secret />
+          <EnvField label="From Address" envKey="SMTP_FROM" value={smtp.SMTP_FROM} onChange={(v) => setSmtp((f) => ({ ...f, SMTP_FROM: v }))} />
+          <p className="text-xs text-gray-500">For Resend: host = <code className="text-gray-400">smtp.resend.com</code>, port = <code className="text-gray-400">465</code>, user = <code className="text-gray-400">resend</code>, pass = your API key.</p>
+          <div className="flex justify-end">
+            <button type="submit" disabled={smtpSaving || restarting} className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white rounded-lg transition-colors">
+              {smtpSaving || restarting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+              {restarting ? 'Restarting…' : 'Save & Apply'}
+            </button>
+          </div>
+        </form>
+      </Card>
+
+      {/* JWT Secret */}
+      <Card icon={ShieldCheck} title="Security — JWT Secret">
+        <form onSubmit={handleSecSave} className="space-y-4">
+          {secErr && <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">{secErr}</p>}
+          {secMsg && <p className="text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-3 py-2 flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5" />{secMsg}</p>}
+          <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2.5 text-xs text-amber-400">
+            ⚠️ Rotating the JWT secret will immediately sign out all logged-in users.
+          </div>
+          <div className="flex gap-2 items-end">
+            <div className="flex-1">
+              <EnvField label="JWT Secret" envKey="JWT_SECRET" value={sec.JWT_SECRET} onChange={(v) => setSec({ JWT_SECRET: v })} secret />
+            </div>
+            <button type="button" onClick={generateJwtSecret}
+              className="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-gray-700 hover:bg-gray-600 text-gray-300 rounded-lg transition-colors mb-0.5">
+              <RotateCcw className="w-3.5 h-3.5" /> Generate
+            </button>
+          </div>
+          <div className="flex justify-end">
+            <button type="submit" disabled={secSaving || restarting} className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white rounded-lg transition-colors">
+              {secSaving || restarting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+              {restarting ? 'Restarting…' : 'Save & Apply'}
+            </button>
+          </div>
+        </form>
+      </Card>
+
+      {/* Push Notifications / VAPID */}
+      <Card icon={Bell} title="Push Notifications (VAPID)">
+        <form onSubmit={handleVapidSave} className="space-y-4">
+          {vapidErr && <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">{vapidErr}</p>}
+          {vapidMsg && <p className="text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-3 py-2 flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5" />{vapidMsg}</p>}
+          <EnvField label="VAPID Subject (mailto:)" envKey="VAPID_SUBJECT" value={vapid.VAPID_SUBJECT} onChange={(v) => setVapid((f) => ({ ...f, VAPID_SUBJECT: v }))} />
+          <EnvField label="VAPID Public Key" envKey="VAPID_PUBLIC_KEY" value={vapid.VAPID_PUBLIC_KEY} onChange={(v) => setVapid((f) => ({ ...f, VAPID_PUBLIC_KEY: v }))} />
+          <EnvField label="VAPID Private Key" envKey="VAPID_PRIVATE_KEY" value={vapid.VAPID_PRIVATE_KEY} onChange={(v) => setVapid((f) => ({ ...f, VAPID_PRIVATE_KEY: v }))} secret />
+          <p className="text-xs text-gray-500">Generate keys with: <code className="text-gray-400">npx web-push generate-vapid-keys</code></p>
+          <div className="flex justify-end">
+            <button type="submit" disabled={vapidSaving || restarting} className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white rounded-lg transition-colors">
+              {vapidSaving || restarting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+              {restarting ? 'Restarting…' : 'Save & Apply'}
+            </button>
+          </div>
+        </form>
+      </Card>
+
+      {/* Runtime Flags */}
+      <Card icon={Globe} title="Runtime Flags">
+        <form onSubmit={handleFlagsSave} className="space-y-4">
+          {flagsErr && <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">{flagsErr}</p>}
+          {flagsMsg && <p className="text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-3 py-2 flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5" />{flagsMsg}</p>}
+          <div>
+            <label className={labelCls}>NODE_ENV</label>
+            <code className="text-xs text-indigo-400 bg-gray-800 border border-gray-700 px-1.5 py-0.5 rounded ml-2">NODE_ENV</code>
+            <select value={flags.NODE_ENV} onChange={(e) => setFlags((f) => ({ ...f, NODE_ENV: e.target.value }))}
+              className="mt-1 w-full rounded-lg border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+              <option value="production">production</option>
+              <option value="development">development</option>
+              <option value="test">test</option>
+            </select>
+          </div>
+          <div>
+            <label className={labelCls}>Arena Sandbox Seed</label>
+            <code className="text-xs text-indigo-400 bg-gray-800 border border-gray-700 px-1.5 py-0.5 rounded ml-2">ARENA_SANDBOX_SEED_ENABLED</code>
+            <select value={flags.ARENA_SANDBOX_SEED_ENABLED} onChange={(e) => setFlags((f) => ({ ...f, ARENA_SANDBOX_SEED_ENABLED: e.target.value }))}
+              className="mt-1 w-full rounded-lg border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+              <option value="false">false — disabled (production default)</option>
+              <option value="true">true — enabled (dev/test only)</option>
+            </select>
+          </div>
+          <EnvField label="API URL (baked into web bundle)" envKey="NEXT_PUBLIC_API_URL" value={flags.NEXT_PUBLIC_API_URL} onChange={(v) => setFlags((f) => ({ ...f, NEXT_PUBLIC_API_URL: v }))} />
+          <p className="text-xs text-gray-500">⚠️ <code className="text-gray-400">NEXT_PUBLIC_API_URL</code> is baked into the Next.js bundle at build time. Changing it here updates the .env file but requires a web container rebuild to take effect.</p>
+          <div className="flex justify-end">
+            <button type="submit" disabled={flagsSaving || restarting} className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white rounded-lg transition-colors">
+              {flagsSaving || restarting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+              {restarting ? 'Restarting…' : 'Save & Apply'}
             </button>
           </div>
         </form>

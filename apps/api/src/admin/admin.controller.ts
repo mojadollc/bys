@@ -107,6 +107,16 @@ export class AdminController {
       'NEXT_PUBLIC_FIREBASE_PROJECT_ID', 'NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET',
       'NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID', 'NEXT_PUBLIC_FIREBASE_APP_ID',
       'SLOT_TTL_SECONDS',
+      // Email
+      'SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS', 'SMTP_FROM',
+      // Security
+      'JWT_SECRET',
+      // Push notifications
+      'VAPID_SUBJECT', 'VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY',
+      // Runtime flags
+      'NODE_ENV', 'ARENA_SANDBOX_SEED_ENABLED',
+      // Frontend
+      'NEXT_PUBLIC_API_URL',
     ];
     return Object.fromEntries(keys.map((k) => [k, process.env[k] ?? '']));
   }
@@ -134,7 +144,7 @@ export class AdminController {
 
       // 4. Upsert each key — always double-quote, escape backslashes + quotes + newlines
       // PAYMENT_PROVIDER is always written even if value is 'mock' (falsy check would skip it)
-      const alwaysWrite = new Set(['PAYMENT_PROVIDER', 'SLOT_TTL_SECONDS']);
+      const alwaysWrite = new Set(['PAYMENT_PROVIDER', 'SLOT_TTL_SECONDS', 'NODE_ENV', 'ARENA_SANDBOX_SEED_ENABLED']);
       for (const [key, value] of Object.entries(body)) {
         if (!value && !alwaysWrite.has(key)) continue;
         const safe = (value ?? '')

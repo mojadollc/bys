@@ -162,7 +162,7 @@ export default function AdminHelpPage() {
           </div>
           <div>
             <h1 className="text-2xl font-bold text-slate-900">Knowledge Base</h1>
-            <p className="text-sm text-slate-500">How to use every section of the BYS Admin Console</p>
+            <p className="text-sm text-slate-500">How to use every section of the MyLuckyWheels Admin Console</p>
           </div>
         </div>
         <button

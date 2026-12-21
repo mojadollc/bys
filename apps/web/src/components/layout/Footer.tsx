@@ -16,7 +16,7 @@ function IconTiktok() {
 
 const FOOTER_LINKS = {
   Company: [
-    { href: '/about',   label: 'About BYS' },
+    { href: '/about',   label: 'About MyLuckyWheels' },
     { href: '/trust',   label: 'Trust Center' },
     { href: '/events',  label: 'Events' },
     { href: '/contact', label: 'Contact Us' },
@@ -234,7 +234,7 @@ export function Footer() {
         <div className="mt-14 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4"
           style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
           <p className="text-white/25 text-xs">
-            © {new Date().getFullYear()} BYS — Build Your Success. All rights reserved.
+            © {new Date().getFullYear()} MyLuckyWheels. All rights reserved.
           </p>
           <div className="flex items-center gap-4 text-xs text-white/25">
             <span className="flex items-center gap-1.5">

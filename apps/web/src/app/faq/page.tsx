@@ -46,7 +46,7 @@ export default function FaqPage() {
             Frequently Asked <span className="gradient-text">Questions</span>
           </h1>
           <p className="text-dark-100 text-xl max-w-xl mb-8">
-            Everything you need to know about BYS raffles, payments, and winning.
+            Everything you need to know about MyLuckyWheels raffles, payments, and winning.
           </p>
 
           {/* Search */}

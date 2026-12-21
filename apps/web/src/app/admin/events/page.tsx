@@ -165,7 +165,7 @@ export default function AdminEventsPage() {
           <div className="grid grid-cols-2 gap-4">
             <div className="col-span-2">
               <label className="block text-xs font-medium text-slate-700 mb-1">Title <span className="text-red-500">*</span></label>
-              <input required value={form.title ?? ''} onChange={field('title')} placeholder="BYS Grand Draw Night" className={inputCls} />
+              <input required value={form.title ?? ''} onChange={field('title')} placeholder="MyLuckyWheels Grand Draw Night" className={inputCls} />
             </div>
             <div className="col-span-2">
               <label className="block text-xs font-medium text-slate-700 mb-1">Description <span className="text-red-500">*</span></label>
@@ -195,7 +195,7 @@ export default function AdminEventsPage() {
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">Location <span className="text-red-500">*</span></label>
-              <input required value={form.location ?? ''} onChange={field('location')} placeholder="BYS HQ — Live Stream" className={inputCls} />
+              <input required value={form.location ?? ''} onChange={field('location')} placeholder="MyLuckyWheels HQ — Live Stream" className={inputCls} />
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">Address</label>

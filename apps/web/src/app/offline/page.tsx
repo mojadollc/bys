@@ -13,7 +13,7 @@ export default function OfflinePage() {
         <div>
           <h1 className="text-3xl font-black text-white mb-2">You're Offline</h1>
           <p className="text-dark-100">
-            BYS Raffle requires an internet connection to load live draw data and ticket information.
+            MyLuckyWheels requires an internet connection to load live draw data and ticket information.
             Please check your connection and try again.
           </p>
         </div>

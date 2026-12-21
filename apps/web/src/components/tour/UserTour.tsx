@@ -5,7 +5,7 @@ export const USER_TOUR_KEY = 'bys_user_tour_v1';
 
 const STEPS: TourStep[] = [
   {
-    title: 'Welcome to BYS! 🎉',
+    title: 'Welcome to MyLuckyWheels! 🎉',
     body: "You're one step closer to winning your dream car! This quick tour shows you how everything works. Use the arrow keys or buttons to navigate.",
   },
   {

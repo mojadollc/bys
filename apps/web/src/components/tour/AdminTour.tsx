@@ -5,7 +5,7 @@ export const ADMIN_TOUR_KEY = 'bys_admin_tour_v1';
 
 const STEPS: TourStep[] = [
   {
-    title: 'Welcome to BYS Admin 👋',
+    title: 'Welcome to MyLuckyWheels Admin 👋',
     body: 'This quick tour will walk you through every section of the admin console. Use the arrow keys or buttons to navigate. Press Escape to skip.',
     placement: 'bottom',
   },
@@ -101,7 +101,7 @@ const STEPS: TourStep[] = [
   },
   {
     title: "You're all set! 🎉",
-    body: 'You now know your way around the BYS Admin Console. The Knowledge Base has detailed guides for every section. Good luck with your raffles!',
+    body: 'You now know your way around the MyLuckyWheels Admin Console. The Knowledge Base has detailed guides for every section. Good luck with your raffles!',
   },
 ];
 

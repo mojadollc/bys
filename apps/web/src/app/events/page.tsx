@@ -60,7 +60,7 @@ export default async function EventsPage() {
         <div className="container-bys py-16">
           <SectionHeader
             eyebrow="Events"
-            title={<>Meet BYS. <span className="gradient-text">In Person.</span></>}
+            title={<>Meet MyLuckyWheels. <span className="gradient-text">In Person.</span></>}
             subtitle="Showcases, live draws, VIP track days, and community meetups."
             dark
           />

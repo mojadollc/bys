@@ -87,7 +87,7 @@ function MessageBubble({ msg }: { msg: Message }) {
       </div>
       <div className="max-w-[80%]">
         <p className={`text-xs font-semibold mb-1 ${isAgent ? 'text-emerald-600' : 'text-indigo-500'}`}>
-          {isAgent ? 'Support Agent' : 'BYS Assistant'}
+          {isAgent ? 'Support Agent' : 'MyLuckyWheels Assistant'}
         </p>
         <div className="bg-slate-100 text-slate-800 rounded-2xl rounded-tl-sm px-4 py-2.5 text-sm leading-relaxed">
           {renderBody(msg.body)}
@@ -214,7 +214,7 @@ export function ChatWidget() {
                 <Bot className="w-4 h-4" />
               </div>
               <div>
-                <p className="text-sm font-bold">BYS Support</p>
+                <p className="text-sm font-bold">MyLuckyWheels Support</p>
                 {conv && <StatusBadge status={conv.status} />}
               </div>
             </div>
@@ -297,7 +297,7 @@ export function ChatWidget() {
                   {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                 </button>
               </div>
-              <p className="text-xs text-slate-400 text-center mt-1.5">Powered by BYS AI · Mon–Sat 9AM–6PM PHT</p>
+              <p className="text-xs text-slate-400 text-center mt-1.5">Powered by MyLuckyWheels AI · Mon–Sat 9AM–6PM PHT</p>
             </div>
           )}
 

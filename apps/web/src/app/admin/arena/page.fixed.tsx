@@ -85,7 +85,7 @@ function PublishWinnerStoryButton({
             <div className="col-span-2">
               <label className="block text-gray-400 text-xs mb-1">Winner Quote *</label>
               <input required value={form.quote} onChange={(e) => setForm((f) => ({ ...f, quote: e.target.value }))}
-                className={inp} placeholder="I never thought I'd win! BYS made my dream come true." />
+                className={inp} placeholder="I never thought I'd win! MyLuckyWheels made my dream come true." />
             </div>
             <div>
               <label className="block text-gray-400 text-xs mb-1">Photo URL (optional)</label>

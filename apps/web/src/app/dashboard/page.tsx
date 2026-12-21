@@ -40,7 +40,7 @@ export default function DashboardPage() {
             <span className="md:hidden">{user?.name?.split(' ')[0]}</span>
             <span className="hidden md:inline">Welcome back, {user?.name?.split(' ')[0]} 👋</span>
           </h1>
-          <p className="hidden md:block text-[#888888] mt-1">Here&apos;s what&apos;s happening with your BYS account.</p>
+          <p className="hidden md:block text-[#888888] mt-1">Here&apos;s what&apos;s happening with your MyLuckyWheels account.</p>
         </div>
         <button
           onClick={() => { resetTour(USER_TOUR_KEY); setShowTour(true); }}

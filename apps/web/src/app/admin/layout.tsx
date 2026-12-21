@@ -119,7 +119,7 @@ function Sidebar({ pathname, user, logout, subAdminPerms, onClose }: {
             <Shield className="w-4 h-4 text-white" />
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-white">BYS Admin</p>
+            <p className="text-sm font-semibold text-white">MyLuckyWheels Admin</p>
             <p className="text-xs text-gray-500 truncate">{user.email}</p>
           </div>
         </div>
@@ -249,7 +249,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                   <Shield className="w-4 h-4 text-white" />
                 </div>
                 <div>
-                  <p className="text-sm font-bold text-white">BYS Admin</p>
+                  <p className="text-sm font-bold text-white">MyLuckyWheels Admin</p>
                   <p className="text-xs text-gray-500">{user.email}</p>
                 </div>
               </div>

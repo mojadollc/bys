@@ -133,7 +133,7 @@ const jsonLd = {
       '@type': ['Organization', 'LocalBusiness'],
       '@id': 'https://myluckywheels.com/#organization',
       name: 'MyLuckyWheels',
-      alternateName: 'BYS Raffle',
+      alternateName: 'MyLuckyWheels Raffle',
       url: 'https://myluckywheels.com',
       logo: {
         '@type': 'ImageObject',

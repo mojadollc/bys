@@ -13,7 +13,7 @@ export function HowItWorksSection() {
       <SectionHeader
         eyebrow="How It Works"
         title={<>Four Steps to Your <span className="gradient-text">Dream Car</span></>}
-        subtitle="Simple, transparent, and fair. Here's exactly how BYS raffles work."
+        subtitle="Simple, transparent, and fair. Here's exactly how MyLuckyWheels raffles work."
         centered
       />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">

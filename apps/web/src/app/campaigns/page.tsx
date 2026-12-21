@@ -49,7 +49,7 @@ export default async function CampaignsPage() {
           <SectionHeader
             eyebrow="Campaigns"
             title={<>Extraordinary Prizes. <span className="gradient-text">Extraordinary Odds.</span></>}
-            subtitle="Each BYS campaign is a curated collection of raffles around a theme. Enter one or enter them all."
+            subtitle="Each MyLuckyWheels campaign is a curated collection of raffles around a theme. Enter one or enter them all."
             dark
           />
         </div>

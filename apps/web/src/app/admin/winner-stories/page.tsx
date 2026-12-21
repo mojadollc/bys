@@ -147,7 +147,7 @@ export default function AdminWinnerStoriesPage() {
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">Raffle Title <span className="text-red-500">*</span></label>
-              <input required value={form.raffleTitle} onChange={field('raffleTitle')} placeholder="BYS Raffle #12"
+              <input required value={form.raffleTitle} onChange={field('raffleTitle')} placeholder="MyLuckyWheels Raffle #12"
                 className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition" />
             </div>
             <div>
@@ -158,7 +158,7 @@ export default function AdminWinnerStoriesPage() {
             <div className="sm:col-span-2">
               <label className="block text-xs font-medium text-slate-700 mb-1">Winner Quote <span className="text-red-500">*</span></label>
               <textarea required value={form.quote} onChange={field('quote')} rows={2}
-                placeholder="I never thought I'd win! BYS made my dream come true."
+                placeholder="I never thought I'd win! MyLuckyWheels made my dream come true."
                 className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition resize-none" />
             </div>
             <div className="sm:col-span-2">

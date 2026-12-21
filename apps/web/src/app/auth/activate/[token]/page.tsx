@@ -54,7 +54,7 @@ export default function ActivatePage({ params }: { params: Promise<{ token: stri
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#f97316] to-[#ea6c0a] flex items-center justify-center shadow-[0_4px_12px_rgba(249,115,22,0.4)]">
               <Ticket className="w-5 h-5 text-white" />
             </div>
-            <span className="text-xl font-black text-white">BYS<span className="text-[#f97316]">.</span></span>
+            <span className="text-xl font-black text-white">MyLuckyWheels<span className="text-[#f97316]">.</span></span>
           </Link>
         </div>
 

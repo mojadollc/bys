@@ -86,7 +86,7 @@ function PublishWinnerStoryButton({
             <div className="col-span-2">
               <label className="block text-gray-400 text-xs mb-1">Winner Quote *</label>
               <input required value={form.quote} onChange={(e) => setForm((f) => ({ ...f, quote: e.target.value }))}
-                className={inp} placeholder="I never thought I'd win! BYS made my dream come true." />
+                className={inp} placeholder="I never thought I'd win! MyLuckyWheels made my dream come true." />
             </div>
             <div>
               <label className="block text-gray-400 text-xs mb-1">Photo URL (optional)</label>
@@ -369,7 +369,7 @@ function EventCard({ event, open, setOpen, onRefresh }: {
     // Auto-fill mechanic description
     const raffleName = event.raffle?.title ?? 'this raffle';
     setMechDesc(
-      `Electronic random draw conducted via the BYS Draw Arena platform. ` +
+      `Electronic random draw conducted via the MyLuckyWheels Draw Arena platform. ` +
       `All eligible paid tickets for "${raffleName}" are entered into the system. ` +
       `A cryptographically random selection is made from the verified ticket pool snapshot. ` +
       `The draw is conducted live and streamed publicly for full transparency.`
@@ -732,7 +732,7 @@ function CreateEventForm({ raffles, onCreated, onCancel }: {
         </div>
         <div>
           <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wide">Event Title *</label>
-          <input required value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} placeholder="BYS December Draw" className={inp} />
+          <input required value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} placeholder="MyLuckyWheels December Draw" className={inp} />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>

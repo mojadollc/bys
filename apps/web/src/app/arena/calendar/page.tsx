@@ -41,7 +41,7 @@ export default function ArenaCalendarPage() {
           <Calendar className="w-6 h-6 text-brand-500" />
           <h1 className="text-3xl font-black text-white">Event Calendar</h1>
         </div>
-        <p className="text-dark-100">All scheduled and past BYS draw events.</p>
+        <p className="text-dark-100">All scheduled and past MyLuckyWheels draw events.</p>
 
         {loading ? (
           <div className="flex justify-center py-20"><Loader2 className="w-8 h-8 text-brand-500 animate-spin" /></div>

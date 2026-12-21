@@ -4,9 +4,9 @@ import { Mail, Phone, MapPin, Clock, Send, CheckCircle2, MessageCircle } from 'l
 import { Button } from '@/components/ui/Button';
 
 const CONTACT_INFO = [
-  { icon: Mail,          label: 'Email',         value: 'hello@bys.ph',                href: 'mailto:hello@bys.ph' },
+  { icon: Mail,          label: 'Email',         value: 'hello@myluckywheels.com',      href: 'mailto:hello@myluckywheels.com' },
   { icon: Phone,         label: 'Phone / Viber', value: '+63 917 000 0000',            href: 'tel:+639170000000' },
-  { icon: MessageCircle, label: 'Facebook',       value: 'fb.com/BYSRaffle',            href: 'https://fb.com/BYSRaffle' },
+  { icon: MessageCircle, label: 'Facebook',       value: 'fb.com/MyLuckyWheels',         href: 'https://fb.com/MyLuckyWheels' },
   { icon: MapPin,        label: 'Address',        value: 'Quezon City, Metro Manila',   href: '#' },
   { icon: Clock,         label: 'Hours',          value: 'Mon–Sat 9am–6pm PHT',         href: '#' },
 ];

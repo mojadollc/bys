@@ -232,7 +232,7 @@ export default function AdminSupportPage() {
                   </div>
                   <div className="max-w-[70%]">
                     <p className={`text-xs font-semibold mb-1 ${isAgent ? 'text-emerald-600' : 'text-indigo-500'}`}>
-                      {isAgent ? 'You (Agent)' : 'BYS AI Bot'}
+                      {isAgent ? 'You (Agent)' : 'MyLuckyWheels AI Bot'}
                     </p>
                     <div className="bg-slate-100 text-slate-800 rounded-2xl rounded-tl-sm px-4 py-2.5 text-sm leading-relaxed">
                       {renderBody(msg.body)}

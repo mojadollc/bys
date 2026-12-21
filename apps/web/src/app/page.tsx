@@ -529,7 +529,7 @@ export default async function HomePage() {
             <Link href="/trust"
               className="inline-flex items-center gap-2 px-8 py-4 rounded-xl font-bold text-white/70 text-lg border border-white/10 hover:border-white/20 hover:text-white transition-all"
               style={{ background: 'rgba(255,255,255,0.04)' }}>
-              <Shield className="w-5 h-5" /> Why BYS?
+              <Shield className="w-5 h-5" /> Why MyLuckyWheels?
             </Link>
           </div>
 

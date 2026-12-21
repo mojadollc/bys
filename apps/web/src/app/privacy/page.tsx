@@ -56,7 +56,7 @@ const jsonLd = {
 const SECTIONS = [
   {
     title: '1. Who We Are',
-    body: 'MyLuckyWheels is operated by BYS (Build Your Success). We are committed to protecting your personal data in accordance with the Philippine Data Privacy Act of 2012 (Republic Act No. 10173).',
+    body: 'MyLuckyWheels is operated by MyLuckyWheels (Build Your Success). We are committed to protecting your personal data in accordance with the Philippine Data Privacy Act of 2012 (Republic Act No. 10173).',
   },
   {
     title: '2. Data We Collect',

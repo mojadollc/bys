@@ -27,7 +27,7 @@ const DEMO_STEPS = [
     id: 3, icon: ShieldCheck, color: 'text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/30',
     title: 'Legal Authorization',
     desc: 'A legal authorization reference number is recorded. Without this, the system hard-blocks draw execution.',
-    detail: 'Legal Auth Ref: AUTH-2025-BYS-001\nStatus: ✅ Recorded & locked',
+    detail: 'Legal Auth Ref: AUTH-2025-MLW-001\nStatus: ✅ Recorded & locked',
   },
   {
     id: 4, icon: Play, color: 'text-brand-400', bg: 'bg-brand-500/10 border-brand-500/30',
@@ -39,7 +39,7 @@ const DEMO_STEPS = [
     id: 5, icon: Trophy, color: 'text-amber-400', bg: 'bg-amber-500/10 border-amber-500/30',
     title: 'Result Published',
     desc: 'Admin publishes the result publicly. Anyone can verify the ticket pool hash matches the pre-draw snapshot.',
-    detail: `Winner: J*** D***\nTicket: #247\nAuth Ref: AUTH-2025-BYS-001\n\nVerify hash:\n${DEMO_HASH}`,
+    detail: `Winner: J*** D***\nTicket: #247\nAuth Ref: AUTH-2025-MLW-001\n\nVerify hash:\n${DEMO_HASH}`,
   },
 ];
 
@@ -71,7 +71,7 @@ function DemoArena() {
         <FlaskConical className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
         <div>
           <p className="text-amber-300 font-bold text-sm">DEMO MODE — Staff Training</p>
-          <p className="text-amber-400/70 text-xs mt-0.5">Scripted walkthrough of the BYS draw process. No real data.</p>
+          <p className="text-amber-400/70 text-xs mt-0.5">Scripted walkthrough of the MyLuckyWheels draw process. No real data.</p>
         </div>
       </div>
 
@@ -81,7 +81,7 @@ function DemoArena() {
             <Radio className="w-7 h-7 text-brand-500" />
           </div>
           <div>
-            <h2 className="text-xl font-black text-white mb-2">How a BYS Draw Works</h2>
+            <h2 className="text-xl font-black text-white mb-2">How a MyLuckyWheels Draw Works</h2>
             <p className="text-dark-100 text-sm leading-relaxed">5 gated steps — from ticket snapshot to winner verification.</p>
           </div>
           {/* Step icons — 5 col on mobile */}
@@ -220,7 +220,7 @@ function YouTubeEmbed({ videoId }: { videoId: string }) {
     <div className="relative w-full aspect-video rounded-2xl overflow-hidden bg-black border border-dark-600">
       <iframe
         src={`https://www.youtube.com/embed/${videoId}?autoplay=0&rel=0&modestbranding=1`}
-        title="BYS Live Draw"
+        title="MyLuckyWheels Live Draw"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
         allowFullScreen
         className="absolute inset-0 w-full h-full"
@@ -432,7 +432,7 @@ export default function ArenaPage() {
             {demoMode ? <FlaskConical className="w-4 h-4" /> : <Radio className="w-4 h-4 animate-pulse" />}
             {demoMode ? 'Demo Mode' : 'Live Arena'}
           </div>
-          <h1 className="text-3xl font-black text-white">BYS Draw Arena</h1>
+          <h1 className="text-3xl font-black text-white">MyLuckyWheels Draw Arena</h1>
           <p className="text-dark-200 text-sm leading-relaxed px-4">
             {demoMode
               ? 'Staff training mode — see exactly how a live draw works.'

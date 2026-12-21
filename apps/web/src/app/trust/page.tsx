@@ -69,7 +69,7 @@ const TRUST_PILLARS = [
       'SHA-256 cryptographic ticket pool hash',
       'Pre-draw snapshot published publicly',
       'Independently verifiable result',
-      'No BYS staff or family participation',
+      'No MyLuckyWheels staff or family participation',
       'Draw mechanic documented & signed',
     ],
   },
@@ -81,7 +81,7 @@ const TRUST_PILLARS = [
       'TLS 1.3 encryption in transit',
       'AES-256 encryption at rest',
       'BSP-licensed payment gateway',
-      'No card data stored on BYS servers',
+      'No card data stored on MyLuckyWheels servers',
       'Data Privacy Act of 2012 compliant',
     ],
   },
@@ -105,7 +105,7 @@ const TRUST_PILLARS = [
       '100% winner guarantee per raffle',
       'Full refund if raffle is cancelled',
       'Prize vehicle delivered within 30 days',
-      'Vehicle transfer handled by BYS',
+      'Vehicle transfer handled by MyLuckyWheels',
       'First-year insurance included',
     ],
   },
@@ -139,10 +139,10 @@ export default async function TrustPage() {
               <span className="text-brand-500 font-semibold text-sm uppercase tracking-widest">Trust Center</span>
             </div>
             <h1 className="text-5xl font-black text-white mb-4">
-              Why You Can <span className="gradient-text">Trust BYS</span>
+              Why You Can <span className="gradient-text">Trust MyLuckyWheels</span>
             </h1>
             <p className="text-white/70 text-xl leading-relaxed">
-              We built BYS on a foundation of transparency, fairness, and accountability. Here's exactly how we protect you and your money.
+              We built MyLuckyWheels on a foundation of transparency, fairness, and accountability. Here's exactly how we protect you and your money.
             </p>
           </div>
         </div>
@@ -173,7 +173,7 @@ export default async function TrustPage() {
         <SectionHeader
           eyebrow="Our Commitments"
           title="Six Pillars of Trust"
-          subtitle="Every aspect of BYS is designed to give you complete confidence."
+          subtitle="Every aspect of MyLuckyWheels is designed to give you complete confidence."
           centered
         />
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -274,7 +274,7 @@ export default async function TrustPage() {
             ))}
           </div>
           <p className="text-white/40 text-xs text-center mt-3">
-            Fees are charged by our BSP-licensed payment gateway. BYS does not earn from payment fees.
+            Fees are charged by our BSP-licensed payment gateway. MyLuckyWheels does not earn from payment fees.
           </p>
         </div>
       </Section>
@@ -322,7 +322,7 @@ export default async function TrustPage() {
             {[
               { icon: PhoneCall, label: 'Phone / Viber', value: '+63 917 000 0000' },
               { icon: FileText,  label: 'Email',         value: 'compliance@bys.ph' },
-              { icon: Users,     label: 'Facebook',      value: 'fb.com/BYSRaffle' },
+              { icon: Users,     label: 'Facebook',      value: 'fb.com/MyLuckyWheels' },
             ].map(({ icon: Icon, label, value }) => (
               <div key={label} className="bg-white/5 border border-white/10 rounded-2xl p-4 text-center">
                 <Icon className="w-5 h-5 text-brand-500 mx-auto mb-2" />

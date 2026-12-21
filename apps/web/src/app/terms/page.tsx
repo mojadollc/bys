@@ -83,7 +83,7 @@ const SECTIONS = [
   },
   {
     title: '8. Intellectual Property',
-    body: 'All content on the Platform — including logos, graphics, and text — is the property of BYS / MyLuckyWheels. You may not reproduce or distribute any content without prior written permission.',
+    body: 'All content on the Platform — including logos, graphics, and text — is the property of MyLuckyWheels. You may not reproduce or distribute any content without prior written permission.',
   },
   {
     title: '9. Limitation of Liability',

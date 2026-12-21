@@ -167,7 +167,9 @@ export default function AdminSettingsPage() {
         XENDIT_WEBHOOK_TOKEN: env.XENDIT_WEBHOOK_TOKEN || f.XENDIT_WEBHOOK_TOKEN,
         XENDIT_REDIRECT_URL:  env.XENDIT_REDIRECT_URL  || f.XENDIT_REDIRECT_URL,
       }));
-    }).catch(() => {});
+    }).catch((err: unknown) => {
+      setEnvLoadErr(err instanceof Error ? err.message : 'Failed to load env vars from API');
+    });
     authApi.getFirebaseStatus().then(setFbStatus).catch(() => {});
   }, []);
 
@@ -222,6 +224,9 @@ export default function AdminSettingsPage() {
     catch { setVerifyMsg('Failed to send. Try again.'); }
     finally { setVerifyLoading(false); }
   }
+
+  // Env load error
+  const [envLoadErr, setEnvLoadErr] = useState('');
 
   // Restart state
   const [restarting, setRestarting] = useState(false);
@@ -344,6 +349,13 @@ export default function AdminSettingsPage() {
         <h1 className="text-xl font-bold text-white">Settings</h1>
         <p className="text-sm text-gray-500 mt-0.5">Manage your profile and platform configuration</p>
       </div>
+
+      {/* Env load error banner */}
+      {envLoadErr && (
+        <div className="flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-medium bg-red-500/10 border-red-500/30 text-red-400">
+          ⚠️ Could not load env vars: {envLoadErr}
+        </div>
+      )}
 
       {/* Restart status banner */}
       {(restarting || restartMsg) && (

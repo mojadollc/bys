@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Ticket, ExternalLink, Loader2, CheckCircle2, X, Calendar, Trophy, Hash, Clock, Lock } from 'lucide-react';
@@ -9,20 +9,34 @@ import { formatDate } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 
 export default function MyTicketsPage() {
-  const [tickets, setTickets]       = useState<MyTicket[]>([]);
-  const [loading, setLoading]       = useState(true);
-  const [showBanner, setShowBanner] = useState(false);
+  const [tickets, setTickets]           = useState<MyTicket[]>([]);
+  const [loading, setLoading]           = useState(true);
+  const [showBanner, setShowBanner]     = useState(false);
   const [showPinPrompt, setShowPinPrompt] = useState(false);
+  const [showToast, setShowToast]       = useState(false);
+  const [toastTickets, setToastTickets] = useState<MyTicket[]>([]);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const searchParams = useSearchParams();
   const router       = useRouter();
   const { user }     = useAuth();
 
   useEffect(() => {
-    if (searchParams.get('payment') === 'success') {
-      setShowBanner(true);
-      router.replace('/dashboard/tickets', { scroll: false });
-    }
-  }, [searchParams, router]);
+    if (searchParams.get('payment') !== 'success') return;
+    setShowBanner(true);
+    router.replace('/dashboard/tickets', { scroll: false });
+    // Load tickets and show slide-in toast with purchased ticket numbers
+    authApi.getMyTickets().then((data) => {
+      const recent = data
+        .filter((t) => t.status === 'PAID')
+        .sort((a, b) => new Date(b.purchasedAt ?? b.createdAt).getTime() - new Date(a.purchasedAt ?? a.createdAt).getTime())
+        .slice(0, 5);
+      if (!recent.length) return;
+      setToastTickets(recent);
+      setTimeout(() => setShowToast(true), 600);
+      toastTimer.current = setTimeout(() => setShowToast(false), 6600);
+    }).catch(() => {});
+    return () => { if (toastTimer.current) clearTimeout(toastTimer.current); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Force new phone-verified users (no PIN yet) to set their PIN
   useEffect(() => {
@@ -48,6 +62,35 @@ export default function MyTicketsPage() {
       <div>
         <h1 className="text-2xl md:text-3xl font-black text-white">My Tickets</h1>
         <p className="text-[#888888] text-sm mt-0.5">All raffle tickets on your account.</p>
+      </div>
+
+      {/* Slide-in toast notification after payment */}
+      <div
+        className="fixed top-4 left-1/2 -translate-x-1/2 z-[350] w-[calc(100%-2rem)] max-w-sm transition-all duration-500"
+        style={{ transform: `translateX(-50%) translateY(${showToast ? '0' : '-120%'})`, opacity: showToast ? 1 : 0 }}
+      >
+        <div className="bg-[#0f1f0f] border border-emerald-500/40 rounded-2xl p-4 shadow-2xl flex items-start gap-3">
+          <div className="w-9 h-9 rounded-xl bg-emerald-500/20 flex items-center justify-center flex-shrink-0">
+            <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-emerald-300 font-black text-sm">Payment Confirmed! 🎉</p>
+            <p className="text-emerald-400/70 text-xs mt-0.5 mb-2">Your ticket{toastTickets.length > 1 ? 's are' : ' is'} locked in. Good luck!</p>
+            <div className="flex flex-wrap gap-1.5">
+              {toastTickets.map((t) => (
+                <span key={t.id} className="inline-flex items-center gap-1 bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-mono font-black px-2 py-0.5 rounded-lg">
+                  <Ticket className="w-3 h-3" />#{t.ticketNumber}
+                </span>
+              ))}
+            </div>
+          </div>
+          <button
+            onClick={() => { setShowToast(false); if (toastTimer.current) clearTimeout(toastTimer.current); }}
+            className="text-emerald-600/60 hover:text-emerald-400 transition-colors flex-shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       {showBanner && (

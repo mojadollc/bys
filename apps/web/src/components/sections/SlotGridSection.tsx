@@ -6,7 +6,7 @@ import { useSlotGrid } from '@/hooks/useSlotGrid';
 import { SlotGrid } from './SlotGrid';
 import { ReservationPanel } from './ReservationPanel';
 import { CheckoutConfirmModal } from '@/components/checkout/CheckoutConfirmModal';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { authApi } from '@/lib/auth/api';
 import { tokenStore } from '@/lib/auth/tokens';
 import type { RaffleMechanic } from '@bys/types';
@@ -50,6 +50,14 @@ export function SlotGridSection({ raffleId, raffleTitle, ticketPrice, mechanics 
     calcDiscount,
     toggleSlot, removeFromCart, clearCart, confirmAll, refresh,
   } = useSlotGrid(raffleId, isAuthenticated);
+
+  // Fire SLOT_CHECKED once when the grid finishes loading
+  useEffect(() => {
+    if (!loading && cells.length > 0) {
+      track('SLOT_CHECKED', { raffleId, raffleTitle });
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading]);
 
   const activeReservations = myReservations.filter((r) => r.state === 'RESERVED');
   const isExpiring = secondsLeft > 0 && secondsLeft <= 60;

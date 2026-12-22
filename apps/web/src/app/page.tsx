@@ -9,6 +9,7 @@ import type { Raffle } from '@bys/types';
 import type { ApiVehicle } from '@/lib/types/api';
 import { PricePill } from '@/components/ui/PricePill';
 import { TESTIMONIALS, TRUST_STATS } from '@/lib/data/content';
+import { PageTracker } from '@/components/ui/PageTracker';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,6 +35,7 @@ export default async function HomePage() {
 
   return (
     <div style={{ background: '#0a0a0a', color: '#f5f5f5' }}>
+      <PageTracker page="homepage" />
 
       {/* ── HERO ──────────────────────────────────────────────────────────── */}
       <section className="relative overflow-hidden" style={{ paddingTop: 'var(--nav-height)', minHeight: 'clamp(520px, 92vh, 780px)' }}>

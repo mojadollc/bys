@@ -9,6 +9,8 @@ import {
 import { authApi, type Order } from '@/lib/auth/api';
 import { Badge } from '@/components/ui/Badge';
 import { formatDate } from '@/lib/utils';
+import { useVisitorTracking } from '@/hooks/useVisitorTracking';
+import { useAuth } from '@/context/AuthContext';
 
 type BadgeVariant = 'orange' | 'green' | 'blue' | 'gray' | 'red' | 'purple';
 
@@ -100,13 +102,28 @@ export default function MyOrdersPage() {
 
   const searchParams = useSearchParams();
   const router       = useRouter();
+  const { user }     = useAuth();
+  const { track }    = useVisitorTracking(user?.id);
 
   useEffect(() => {
     if (searchParams.get('payment') === 'success') {
       setShowBanner(true);
       router.replace('/dashboard/orders', { scroll: false });
+      // Fire PURCHASE_COMPLETED — load orders first to get raffleId/slotNumbers
+      authApi.getMyOrders().then((orders) => {
+        const recentPaid = orders.filter((o) => o.status === 'PAID');
+        if (recentPaid.length > 0) {
+          const first = recentPaid[0];
+          track('PURCHASE_COMPLETED', {
+            raffleId:    first.raffleId,
+            raffleTitle: first.raffle?.title,
+            slotNumbers: recentPaid.map((o) => o.slotNumber),
+            metadata:    { orderCount: recentPaid.length },
+          });
+        }
+      }).catch(() => null);
     }
-  }, [searchParams, router]);
+  }, [searchParams, router, track]);
 
   const load = useCallback(async () => {
     setLoading(true);

@@ -35,7 +35,6 @@ const FOOTER_LINKS = {
   Legal: [
     { href: '/terms',       label: 'Terms & Conditions' },
     { href: '/privacy',     label: 'Privacy Policy' },
-    { href: '/responsible', label: 'Responsible Gaming' },
     { href: '/cookies',     label: 'Cookie Policy' },
   ],
 };

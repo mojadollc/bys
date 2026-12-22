@@ -16,7 +16,6 @@ function IconTiktok() {
 
 const FOOTER_LINKS = {
   Company: [
-    { href: '/about',   label: 'About MyLuckyWheels' },
     { href: '/trust',   label: 'Trust Center' },
     { href: '/events',  label: 'Events' },
     { href: '/contact', label: 'Contact Us' },

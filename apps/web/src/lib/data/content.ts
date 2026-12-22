@@ -40,7 +40,7 @@ export const CAMPAIGNS: Campaign[] = [
 export const EVENTS: Event[] = [
   {
     id: 'e1',
-    title: 'BYS Vehicle Showcase 2025',
+    title: 'MyLuckyWheels Vehicle Showcase 2025',
     description: 'Get up close with our entire fleet of prize vehicles. Live draw demonstrations and exclusive slot offers for attendees.',
     location: 'SM Mall of Asia Arena',
     address: 'Seaside Blvd, Pasay City, Metro Manila',
@@ -55,7 +55,7 @@ export const EVENTS: Event[] = [
     id: 'e2',
     title: 'Grand Prize Draw — Toyota Fortuner GR',
     description: 'Join us live as we draw the winner of our flagship Toyota Fortuner GR Sport raffle. Streamed on Facebook & YouTube. All slot holders welcome.',
-    location: 'BYS HQ — Live Stream',
+    location: 'MyLuckyWheels HQ — Live Stream',
     address: 'Online & In-Person, Quezon City, Metro Manila',
     date: '2025-04-01',
     time: '7:00 PM PHT',
@@ -67,7 +67,7 @@ export const EVENTS: Event[] = [
   {
     id: 'e3',
     title: 'VIP Members Night — BGC',
-    description: 'Exclusive evening for BYS Gold members. Meet the team, preview upcoming raffles, and enjoy complimentary dinner. Limited to 50 guests.',
+    description: 'Exclusive evening for MyLuckyWheels Gold members. Meet the team, preview upcoming raffles, and enjoy complimentary dinner. Limited to 50 guests.',
     location: 'Shangri-La The Fort',
     address: '30th St cor. 5th Ave, Bonifacio Global City, Taguig',
     date: '2025-03-28',
@@ -79,8 +79,8 @@ export const EVENTS: Event[] = [
   },
   {
     id: 'e4',
-    title: 'BYS Community Meetup — Cebu',
-    description: 'Meet fellow BYS members in Cebu, share your stories, and get a first look at upcoming campaigns. Complimentary merienda provided.',
+    title: 'MyLuckyWheels Community Meetup — Cebu',
+    description: 'Meet fellow MyLuckyWheels members in Cebu, share your stories, and get a first look at upcoming campaigns. Complimentary merienda provided.',
     location: 'Ayala Center Cebu',
     address: 'Cebu Business Park, Cebu City',
     date: '2025-04-12',
@@ -94,7 +94,7 @@ export const EVENTS: Event[] = [
 
 export const FAQS: FaqItem[] = [
   // How it works
-  { id: 'f1', category: 'How It Works', question: 'How does the BYS raffle work?', answer: 'Purchase one or more slots for any active raffle. Each slot is assigned a unique number. On draw day, we conduct a live random draw streamed on Facebook and YouTube. The winning slot holder receives the prize vehicle — fully registered and delivered anywhere in the Philippines.' },
+  { id: 'f1', category: 'How It Works', question: 'How does the myluckywheels raffle work?', answer: 'Purchase one or more slots for any active raffle. Each slot is assigned a unique number. On draw day, we conduct a live random draw streamed on Facebook and YouTube. The winning slot holder receives the prize vehicle — fully registered and delivered anywhere in the Philippines.' },
   { id: 'f2', category: 'How It Works', question: 'How many slots can I buy?', answer: 'You can purchase as many slots as you like for any single raffle, up to the maximum available. More slots means a higher chance of winning. There is no limit per person unless stated in the specific raffle terms.' },
   { id: 'f3', category: 'How It Works', question: 'What happens if a raffle doesn\'t sell out?', answer: 'If a raffle does not reach its minimum slot threshold by the draw date, we will either extend the draw date or issue full refunds to all slot holders. We will notify all participants via SMS and email at least 7 days in advance.' },
   { id: 'f4', category: 'How It Works', question: 'How is the winner selected?', answer: 'Winners are selected via a live random draw streamed publicly on Facebook and YouTube. An independent witness is present at every draw. All slot numbers are entered into the verified pool and one is selected at random. The full process is documented and published.' },
@@ -114,9 +114,9 @@ export const FAQ_CATEGORIES = [...new Set(FAQS.map((f) => f.category))];
 
 export const TESTIMONIALS: Testimonial[] = [
   { id: 't1', name: 'Rodel Santos', location: 'Quezon City, Metro Manila', avatar: 'https://i.pravatar.cc/80?img=11', rating: 5, text: "I couldn't believe it when they called me. I only bought 3 slots and won a Toyota Fortuner! The process was so fast — the vehicle was delivered to us within 3 weeks.", vehicle: 'Toyota Fortuner LTD', date: '2024-11-15' },
-  { id: 't2', name: 'Maria Cristina Reyes', location: 'Cebu City, Cebu', avatar: 'https://i.pravatar.cc/80?img=5', rating: 5, text: 'I watched the live draw on Facebook and saw my slot number come up. The BYS team called right away. The whole process is so transparent — completely legit!', vehicle: 'Honda CR-V Turbo', date: '2024-10-03' },
+  { id: 't2', name: 'Maria Cristina Reyes', location: 'Cebu City, Cebu', avatar: 'https://i.pravatar.cc/80?img=5', rating: 5, text: 'I watched the live draw on Facebook and saw my slot number come up. The MyLuckyWheels team called right away. The whole process is so transparent — completely legit!', vehicle: 'Honda CR-V Turbo', date: '2024-10-03' },
   { id: 't3', name: 'Jun Dela Cruz', location: 'Davao City, Davao del Sur', avatar: 'https://i.pravatar.cc/80?img=15', rating: 5, text: "I've joined 4 times and won on my 2nd try. The platform is easy to use, the draw is fair, and the customer service is excellent. Highly recommend to everyone!", vehicle: 'Mitsubishi Montero Sport', date: '2024-09-20' },
-  { id: 't4', name: 'Ana Liza Bautista', location: 'Iloilo City, Iloilo', avatar: 'https://i.pravatar.cc/80?img=9', rating: 5, text: 'I was worried about delivery since we are far from Manila but BYS handled everything — registration, insurance, and delivery right to our door. No extra charges!', vehicle: 'Ford Ranger Wildtrak', date: '2024-08-14' },
+  { id: 't4', name: 'Ana Liza Bautista', location: 'Iloilo City, Iloilo', avatar: 'https://i.pravatar.cc/80?img=9', rating: 5, text: 'I was worried about delivery since we are far from Manila but MyLuckyWheels handled everything — registration, insurance, and delivery right to our door. No extra charges!', vehicle: 'Ford Ranger Wildtrak', date: '2024-08-14' },
 ];
 
 export const TRUST_STATS: TrustStat[] = [

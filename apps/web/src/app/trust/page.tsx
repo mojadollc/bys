@@ -321,7 +321,7 @@ export default async function TrustPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
             {[
               { icon: PhoneCall, label: 'Phone / Viber', value: '+63 917 000 0000' },
-              { icon: FileText,  label: 'Email',         value: 'compliance@bys.ph' },
+              { icon: FileText,  label: 'Email',         value: 'compliance@myluckywheels.com' },
               { icon: Users,     label: 'Facebook',      value: 'fb.com/MyLuckyWheels' },
             ].map(({ icon: Icon, label, value }) => (
               <div key={label} className="bg-white/5 border border-white/10 rounded-2xl p-4 text-center">

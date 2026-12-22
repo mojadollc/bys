@@ -4,7 +4,7 @@ const STEPS = [
   { step: '01', title: 'Choose a Raffle', desc: 'Browse our active raffles and select the prize vehicle you want to win. Each raffle has a fixed number of tickets.' },
   { step: '02', title: 'Buy Your Tickets', desc: 'Purchase one or more tickets securely. Each ticket gets a unique number. More tickets = better odds.' },
   { step: '03', title: 'Watch the Live Draw', desc: 'On draw day, we conduct a certified live draw streamed publicly. Every ticket number is entered into the system.' },
-  { step: '04', title: 'Collect Your Car', desc: 'If your number is drawn, we contact you immediately and arrange full delivery of your prize vehicle to your door.' },
+  { step: '04', title: 'Collect Your Car', desc: 'Win and Get your Dream Car Prize!' },
 ];
 
 export function HowItWorksSection() {

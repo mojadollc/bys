@@ -3,14 +3,18 @@ import { useEffect, useState } from 'react';
 import { Bell } from 'lucide-react';
 import { useVisitorTracking } from '@/hooks/useVisitorTracking';
 import { LeadCaptureModal } from '@/components/ui/LeadCaptureModal';
+import { ExitIntentModal } from '@/components/ui/ExitIntentModal';
 import { useAuth } from '@/context/AuthContext';
 
 interface Props {
   raffleId: string;
   raffleTitle: string;
+  ticketPrice: number;
+  raffleImage?: string;
+  selectedSlots?: number[];
 }
 
-export function RaffleTracker({ raffleId, raffleTitle }: Props) {
+export function RaffleTracker({ raffleId, raffleTitle, ticketPrice, raffleImage, selectedSlots = [] }: Props) {
   const { user } = useAuth();
   const { track } = useVisitorTracking(user?.id);
   const [showLead, setShowLead] = useState(false);
@@ -31,15 +35,27 @@ export function RaffleTracker({ raffleId, raffleTitle }: Props) {
         Get updates
       </button>
 
+      {/* Manual lead capture (Get updates button) */}
       {showLead && (
         <LeadCaptureModal
           raffleId={raffleId}
           raffleTitle={raffleTitle}
+          slotNumbers={selectedSlots}
           userId={user?.id}
           onClose={() => setShowLead(false)}
           mode="notify"
         />
       )}
+
+      {/* Exit-intent popup — fires automatically when user tries to leave */}
+      <ExitIntentModal
+        raffleId={raffleId}
+        raffleTitle={raffleTitle}
+        ticketPrice={ticketPrice}
+        raffleImage={raffleImage}
+        userId={user?.id}
+        selectedSlots={selectedSlots}
+      />
     </>
   );
 }

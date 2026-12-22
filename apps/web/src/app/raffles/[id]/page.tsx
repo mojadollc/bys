@@ -149,7 +149,12 @@ export default async function RaffleDetailPage({ params }: { params: { id: strin
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-0.5">
                 <Badge label={raffle.status} variant={raffle.status === 'ACTIVE' ? 'green' : 'gray'} />
-                <RaffleTracker raffleId={raffle.id} raffleTitle={raffle.title} />
+                <RaffleTracker
+                  raffleId={raffle.id}
+                  raffleTitle={raffle.title}
+                  ticketPrice={Number(raffle.ticketPrice)}
+                  raffleImage={raffle.imageUrl || vehicle?.imageUrls?.[0]}
+                />
               </div>
               <h1 className="text-white font-black text-base leading-tight truncate">{raffle.title}</h1>
             </div>

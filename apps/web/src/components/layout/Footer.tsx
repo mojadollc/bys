@@ -41,7 +41,7 @@ const FOOTER_LINKS = {
 };
 
 const SOCIALS = [
-  { href: 'https://facebook.com',  Icon: IconFacebook,  label: 'Facebook',  color: '#3A86FF' },
+  { href: 'https://www.facebook.com/myluckywheels',  Icon: IconFacebook,  label: 'Facebook',  color: '#3A86FF' },
   { href: 'https://youtube.com',   Icon: IconYoutube,   label: 'YouTube',   color: '#FF006E' },
   { href: 'https://instagram.com', Icon: IconInstagram, label: 'Instagram', color: '#FB5607' },
   { href: 'https://tiktok.com',    Icon: IconTiktok,    label: 'TikTok',    color: '#FFBE0B' },

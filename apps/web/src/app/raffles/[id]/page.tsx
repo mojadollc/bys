@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/Badge';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Countdown } from '@/components/ui/Countdown';
 import { SlotGridSection } from '@/components/sections/SlotGridSection';
+import { RaffleTracker } from '@/components/sections/RaffleTracker';
 import { formatDate } from '@/lib/utils';
 
 function formatPrice(amount: number | string) {
@@ -148,6 +149,7 @@ export default async function RaffleDetailPage({ params }: { params: { id: strin
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-0.5">
                 <Badge label={raffle.status} variant={raffle.status === 'ACTIVE' ? 'green' : 'gray'} />
+                <RaffleTracker raffleId={raffle.id} raffleTitle={raffle.title} />
               </div>
               <h1 className="text-white font-black text-base leading-tight truncate">{raffle.title}</h1>
             </div>

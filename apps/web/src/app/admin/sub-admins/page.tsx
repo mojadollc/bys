@@ -30,9 +30,11 @@ const PERMISSION_GROUPS = [
   {
     label: 'Operations',
     items: [
-      { key: 'arena',  label: 'Draw Arena', desc: 'Run live draws & manage draw events' },
-      { key: 'fraud',  label: 'Fraud Queue', desc: 'Review & resolve fraud flags' },
-      { key: 'audit',  label: 'Audit Log',   desc: 'View audit trail' },
+      { key: 'analytics', label: 'Analytics',  desc: 'View page view analytics' },
+      { key: 'visitors',  label: 'Visitors',   desc: 'View visitor intelligence & leads' },
+      { key: 'arena',     label: 'Draw Arena', desc: 'Run live draws & manage draw events' },
+      { key: 'fraud',     label: 'Fraud Queue', desc: 'Review & resolve fraud flags' },
+      { key: 'audit',     label: 'Audit Log',   desc: 'View audit trail' },
     ],
   },
   {

@@ -159,6 +159,10 @@ export const adminApi = {
   getAnalyticsSummary: (days = 30) =>
     adminFetch<AnalyticsSummary>(`/analytics/summary?days=${days}`),
 
+  // ── Visitor Intelligence ────────────────────────────────────────────────────
+  getVisitorFunnel:      (days = 30) => adminFetch<VisitorFunnel>(`/tracking/funnel?days=${days}`),
+  getAbandonedCheckouts: (days = 30) => adminFetch<AbandonedCheckout[]>(`/tracking/abandoned?days=${days}`),
+
   // ── Events ─────────────────────────────────────────────────────────────────
   listAdminEvents:  () => adminFetch<SiteEvent[]>('/admin/events'),
   createEvent:      (data: Partial<SiteEvent>) => adminFetch<SiteEvent>('/admin/events', { method: 'POST', body: JSON.stringify(data) }),
@@ -522,4 +526,36 @@ export interface WinnerStory {
   sortOrder: number;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface VisitorFunnel {
+  days: number;
+  sessions: number;
+  raffleViews: number;
+  slotChecks: number;
+  checkoutStarts: number;
+  checkoutAbandoned: number;
+  purchases: number;
+  leads: number;
+  leadsAbandoned: number;
+  leadsConverted: number;
+  topRaffles: Array<{ raffleId: string | null; raffleTitle: string | null; views: number }>;
+  recentLeads: Array<{
+    id: string; name: string; email: string; phone: string;
+    raffleId: string | null; raffleTitle: string | null;
+    slotNumbers: number[]; consentGiven: boolean; source: string;
+    convertedAt: string | null; createdAt: string;
+    session: { country: string; device: string; utmSource: string } | null;
+  }>;
+}
+
+export interface AbandonedCheckout {
+  sessionId: string;
+  raffleId: string | null;
+  raffleTitle: string | null;
+  slotNumbers: number[];
+  abandonedAt: string;
+  country: string;
+  device: string;
+  lead: { name: string; email: string; phone: string } | null;
 }

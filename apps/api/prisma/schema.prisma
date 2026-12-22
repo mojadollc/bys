@@ -810,6 +810,84 @@ model WinnerStory {
   @@map("winner_stories")
 }
 
+// ─── Visitor Intelligence ────────────────────────────────────────────────────
+
+enum VisitorEventType {
+  PAGE_VIEW
+  RAFFLE_VIEW
+  SLOT_CHECKED
+  SLOT_SELECTED
+  CHECKOUT_STARTED
+  CHECKOUT_ABANDONED
+  PURCHASE_COMPLETED
+  LEAD_CAPTURED
+}
+
+model VisitorSession {
+  id          String   @id @default(uuid())
+  visitorId   String   // anonymous cookie-based ID
+  userId      String?  // set when visitor logs in
+  ip          String   @default("")
+  country     String   @default("")
+  city        String   @default("")
+  device      String   @default("")  // mobile | tablet | desktop
+  referrer    String   @default("")
+  utmSource   String   @default("")
+  utmMedium   String   @default("")
+  utmCampaign String   @default("")
+  lastSeenAt  DateTime @default(now())
+  createdAt   DateTime @default(now())
+  events      VisitorEvent[]
+  leads       CustomerLead[]
+
+  @@index([visitorId])
+  @@index([userId])
+  @@index([createdAt])
+  @@map("visitor_sessions")
+}
+
+model VisitorEvent {
+  id          String           @id @default(uuid())
+  sessionId   String
+  type        VisitorEventType
+  raffleId    String?          // raffle context if applicable
+  raffleTitle String?          // denormalized for easy display
+  slotNumbers Int[]            @default([])  // slots viewed/selected
+  metadata    Json?            // extra context
+  createdAt   DateTime         @default(now())
+  session     VisitorSession   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@index([type])
+  @@index([raffleId])
+  @@index([createdAt])
+  @@map("visitor_events")
+}
+
+model CustomerLead {
+  id          String         @id @default(uuid())
+  sessionId   String
+  name        String
+  email       String         @default("")
+  phone       String         @default("")
+  raffleId    String?        // raffle they were interested in
+  raffleTitle String?        // denormalized
+  slotNumbers Int[]          @default([])  // slots they had selected
+  consentGiven Boolean       @default(false)
+  source      String         @default("lead_form")  // lead_form | checkout | slot_select
+  convertedAt DateTime?      // set when they complete a purchase
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  session     VisitorSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@index([raffleId])
+  @@index([email])
+  @@index([phone])
+  @@index([createdAt])
+  @@map("customer_leads")
+}
+
 // ─── Page Views ──────────────────────────────────────────────────────────────
 
 model PageView {

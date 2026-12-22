@@ -11,6 +11,8 @@ import { authApi } from '@/lib/auth/api';
 import { tokenStore } from '@/lib/auth/tokens';
 import type { RaffleMechanic } from '@bys/types';
 import { cn } from '@/lib/utils';
+import { useVisitorTracking } from '@/hooks/useVisitorTracking';
+import { LeadCaptureModal } from '@/components/ui/LeadCaptureModal';
 
 const STANDARD_MECHANICS: RaffleMechanic[] = [
   { step: '1', title: 'Pick your slot(s)', description: 'Choose one or more available slot numbers from the grid. Each slot is unique — no two buyers share the same number.' },
@@ -37,6 +39,9 @@ export function SlotGridSection({ raffleId, raffleTitle, ticketPrice, mechanics 
   const [showMobileCheckout, setShowMobileCheckout] = useState(false);
   const [mobilePaying, setMobilePaying]             = useState(false);
   const [mobileError, setMobileError]               = useState('');
+  const [showLeadModal, setShowLeadModal]            = useState(false);
+
+  const { track, getVisitorId } = useVisitorTracking(user?.id);
 
   const {
     cells, loading, error,
@@ -73,6 +78,25 @@ export function SlotGridSection({ raffleId, raffleTitle, ticketPrice, mechanics 
     setMobileError('');
     setMobilePaying(true);
     setShowMobileCheckout(false);
+
+    // Track checkout start + capture lead if contact info provided
+    track('CHECKOUT_STARTED', { raffleId, raffleTitle, slotNumbers: pendingInCart });
+    if (name && (email || phone) && !isAuthenticated) {
+      // Guest provided contact info — capture as lead
+      const vid = getVisitorId();
+      if (vid) {
+        fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api'}/tracking/lead`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            visitorId: vid, name, email: email ?? '', phone: phone ?? '',
+            raffleId, raffleTitle, slotNumbers: pendingInCart,
+            consentGiven: true, source: 'checkout',
+          }),
+        }).catch(() => null);
+      }
+    }
+
     try {
       if (!isAuthenticated && name && phone && idToken) {
         // OTP verified — create/login as phone-verified user
@@ -135,7 +159,10 @@ export function SlotGridSection({ raffleId, raffleTitle, ticketPrice, mechanics 
           <SlotGrid
             cells={cells}
             loading={loading}
-            onToggleSlot={toggleSlot}
+            onToggleSlot={(slot) => {
+              toggleSlot(slot);
+              track('SLOT_SELECTED', { raffleId, raffleTitle, slotNumbers: [slot] });
+            }}
             onRefresh={refresh}
             cart={cart}
             ticketPrice={ticketPrice}
@@ -288,8 +315,22 @@ export function SlotGridSection({ raffleId, raffleTitle, ticketPrice, mechanics 
           isGuest={!isAuthenticated || !!user?.isGuest}
           secondsLeft={secondsLeft}
           onConfirm={handleMobilePay}
-          onClose={() => setShowMobileCheckout(false)}
+          onClose={() => {
+            setShowMobileCheckout(false);
+            track('CHECKOUT_ABANDONED', { raffleId, raffleTitle, slotNumbers: pendingInCart });
+          }}
           loading={mobilePaying}
+        />
+      )}
+
+      {showLeadModal && (
+        <LeadCaptureModal
+          raffleId={raffleId}
+          raffleTitle={raffleTitle}
+          slotNumbers={cart}
+          userId={user?.id}
+          onClose={() => setShowLeadModal(false)}
+          mode="notify"
         />
       )}
     </div>

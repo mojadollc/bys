@@ -19,6 +19,7 @@ import { EventModule } from './event/event.module';
 import { SupportModule } from './support/support.module';
 import { BlogModule } from './blog/blog.module';
 import { AnalyticsModule } from './analytics/analytics.module';
+import { TrackingModule } from './tracking/tracking.module';
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { AnalyticsModule } from './analytics/analytics.module';
     SupportModule,
     BlogModule,
     AnalyticsModule,
+    TrackingModule,
   ],
 })
 export class AppModule {}

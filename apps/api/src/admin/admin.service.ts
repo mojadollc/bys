@@ -182,10 +182,10 @@ export class AdminService {
   // ── Order oversight ───────────────────────────────────────────────────────────
 
   listOrders(status?: string) {
-    return this.prisma.order.findMany({
-      where: status ? { status: status as never } : undefined,
+    return (this.prisma.order as any).findMany({
+      where: status ? { status } : undefined,
       include: {
-        user:   { select: { id: true, name: true, email: true } },
+        user:   { select: { id: true, name: true, email: true, phone: true, lastIp: true, lastCity: true, lastCountry: true } },
         raffle: { select: { id: true, title: true } },
         paymentAttempts: { orderBy: { createdAt: 'desc' }, take: 1 },
         refunds: { orderBy: { createdAt: 'desc' }, take: 1 },

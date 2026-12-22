@@ -284,10 +284,13 @@ export interface AdminUserDetail extends AdminUser {
 
 export interface AdminOrder {
   id: string; userId: string; raffleId: string; slotNumber: number;
-  amountCents: number; currency: string; status: string;
-  createdAt: string;
-  user?: { id: string; name: string; email: string };
+  amountCents: number; feeCents: number; currency: string; status: string;
+  idempotencyKey: string; providerOrderId: string | null;
+  paidAt: string | null; cancelledAt: string | null; createdAt: string; updatedAt: string;
+  user?: { id: string; name: string; email: string; phone: string | null; lastIp: string | null; lastCity: string | null; lastCountry: string | null };
   raffle?: { id: string; title: string };
+  paymentAttempts?: Array<{ id: string; providerRef: string | null; status: string; amountCents: number; createdAt: string }>;
+  refunds?: Array<{ id: string; amountCents: number; reason: string; status: string; createdAt: string }>;
 }
 
 export interface AdminRaffle {

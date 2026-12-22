@@ -28,7 +28,7 @@ const FOOTER_LINKS = {
   ],
   Community: [
     { href: '/blog',              label: 'Blog' },
-    { href: '/blog?tag=winners',  label: 'Winner Stories' },
+    { href: '/winners',           label: 'Winner Stories' },
   ],
   Legal: [
     { href: '/terms',       label: 'Terms & Conditions' },

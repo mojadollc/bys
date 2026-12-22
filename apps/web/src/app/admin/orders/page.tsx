@@ -214,12 +214,72 @@ function OrderRow({ o, onRefund, acting }: {
   );
 }
 
+const PAGE_SIZES = [10, 25, 50, 100];
+
+function Pagination({ page, totalPages, onPage }: {
+  page: number; totalPages: number; onPage: (p: number) => void;
+}) {
+  if (totalPages <= 1) return null;
+
+  // Build page number list with ellipsis
+  const pages: (number | '…')[] = [];
+  if (totalPages <= 7) {
+    for (let i = 1; i <= totalPages; i++) pages.push(i);
+  } else {
+    pages.push(1);
+    if (page > 3) pages.push('…');
+    for (let i = Math.max(2, page - 1); i <= Math.min(totalPages - 1, page + 1); i++) pages.push(i);
+    if (page < totalPages - 2) pages.push('…');
+    pages.push(totalPages);
+  }
+
+  return (
+    <div className="flex items-center justify-center gap-1 flex-wrap">
+      <button
+        onClick={() => onPage(page - 1)}
+        disabled={page === 1}
+        className="px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-200 text-slate-600 hover:border-slate-300 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+      >
+        ← Prev
+      </button>
+
+      {pages.map((p, i) =>
+        p === '…' ? (
+          <span key={`ellipsis-${i}`} className="px-2 text-slate-400 text-xs">…</span>
+        ) : (
+          <button
+            key={p}
+            onClick={() => onPage(p as number)}
+            className={`w-8 h-8 rounded-lg text-xs font-medium transition-colors ${
+              p === page
+                ? 'bg-indigo-600 text-white'
+                : 'bg-white border border-slate-200 text-slate-600 hover:border-slate-300 hover:text-slate-900'
+            }`}
+          >
+            {p}
+          </button>
+        )
+      )}
+
+      <button
+        onClick={() => onPage(page + 1)}
+        disabled={page === totalPages}
+        className="px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-200 text-slate-600 hover:border-slate-300 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+      >
+        Next →
+      </button>
+    </div>
+  );
+}
+
 export default function AdminOrdersPage() {
-  const [orders, setOrders]   = useState<AdminOrder[]>([]);
-  const [filter, setFilter]   = useState('');
-  const [loading, setLoading] = useState(true);
-  const [acting, setActing]   = useState<string | null>(null);
-  const [error, setError]     = useState('');
+  const [orders, setOrders]     = useState<AdminOrder[]>([]);
+  const [filter, setFilter]     = useState('');
+  const [loading, setLoading]   = useState(true);
+  const [acting, setActing]     = useState<string | null>(null);
+  const [error, setError]       = useState('');
+  const [page, setPage]         = useState(1);
+  const [pageSize, setPageSize] = useState(25);
 
   async function load(s?: string) {
     setLoading(true);
@@ -229,6 +289,14 @@ export default function AdminOrdersPage() {
   }
 
   useEffect(() => { load(); }, []);
+
+  // Reset to page 1 when filter or page size changes
+  function applyFilter(s: string) {
+    setFilter(s); setPage(1); load(s || undefined);
+  }
+  function applyPageSize(n: number) {
+    setPageSize(n); setPage(1);
+  }
 
   async function handleRefund(o: AdminOrder) {
     const reason = prompt('Refund reason:');
@@ -241,6 +309,12 @@ export default function AdminOrdersPage() {
 
   const totalRevenue = orders.filter((o) => o.status === 'PAID')
     .reduce((s, o) => s + o.amountCents + (o.feeCents ?? 0), 0);
+
+  const totalPages  = Math.max(1, Math.ceil(orders.length / pageSize));
+  const safePage    = Math.min(page, totalPages);
+  const pageOrders  = orders.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const start       = orders.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
+  const end         = Math.min(safePage * pageSize, orders.length);
 
   return (
     <div className="space-y-6">
@@ -256,17 +330,35 @@ export default function AdminOrdersPage() {
         </button>
       </div>
 
-      <div className="flex gap-1.5 flex-wrap">
-        {FILTERS.map((s) => (
-          <button key={s} onClick={() => { setFilter(s); load(s || undefined); }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-              filter === s
-                ? 'bg-indigo-600 text-white'
-                : 'bg-white border border-slate-200 text-slate-600 hover:border-slate-300 hover:text-slate-900'
-            }`}>
-            {s || 'All'}
-          </button>
-        ))}
+      <div className="flex items-center gap-3 flex-wrap">
+        {/* Status filters */}
+        <div className="flex gap-1.5 flex-wrap">
+          {FILTERS.map((s) => (
+            <button key={s} onClick={() => applyFilter(s)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                filter === s
+                  ? 'bg-indigo-600 text-white'
+                  : 'bg-white border border-slate-200 text-slate-600 hover:border-slate-300 hover:text-slate-900'
+              }`}>
+              {s || 'All'}
+            </button>
+          ))}
+        </div>
+
+        {/* Page size selector */}
+        <div className="flex items-center gap-1.5 ml-auto">
+          <span className="text-xs text-slate-500">Show</span>
+          {PAGE_SIZES.map((n) => (
+            <button key={n} onClick={() => applyPageSize(n)}
+              className={`w-10 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                pageSize === n
+                  ? 'bg-indigo-600 text-white'
+                  : 'bg-white border border-slate-200 text-slate-600 hover:border-slate-300'
+              }`}>
+              {n}
+            </button>
+          ))}
+        </div>
       </div>
 
       {error && <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3">{error}</div>}
@@ -279,15 +371,31 @@ export default function AdminOrdersPage() {
           <p className="text-slate-500 text-sm">No orders found</p>
         </div>
       ) : (
-        <div>
-          {orders.map((o) => (
-            <OrderRow
-              key={o.id}
-              o={o}
-              onRefund={handleRefund}
-              acting={acting === o.id}
-            />
-          ))}
+        <div className="space-y-4">
+          {/* Range info */}
+          <p className="text-xs text-slate-500">
+            Showing {start}–{end} of {orders.length} orders
+          </p>
+
+          <div>
+            {pageOrders.map((o) => (
+              <OrderRow
+                key={o.id}
+                o={o}
+                onRefund={handleRefund}
+                acting={acting === o.id}
+              />
+            ))}
+          </div>
+
+          <Pagination page={safePage} totalPages={totalPages} onPage={setPage} />
+
+          {/* Bottom range info */}
+          {totalPages > 1 && (
+            <p className="text-xs text-slate-400 text-center">
+              Page {safePage} of {totalPages}
+            </p>
+          )}
         </div>
       )}
     </div>

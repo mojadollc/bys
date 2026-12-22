@@ -6,8 +6,9 @@ import { adminApi } from '@/lib/auth/admin-api';
 import {
   Eye, EyeOff, Save, Lock, User, CheckCircle2, Mail,
   Settings, CreditCard, Copy, ExternalLink, Cloud, Loader2, Check, RefreshCw, Flame, Timer,
-  Bell, ShieldCheck, Globe, RotateCcw,
+  Bell, ShieldCheck, Globe, RotateCcw, KeyRound,
 } from 'lucide-react';
+import { tokenStore, decodeJwt } from '@/lib/auth/tokens';
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? 'https://bys.beegoo.app/api';
 
@@ -345,12 +346,44 @@ export default function AdminSettingsPage() {
     finally { setSlotTtlSaving(false); }
   }
 
+  const rawToken = tokenStore.getAccess();
+  const decoded = rawToken ? decodeJwt(rawToken) : null;
+
   return (
     <div className="space-y-6 max-w-2xl">
       <div>
         <h1 className="text-xl font-bold text-white">Settings</h1>
         <p className="text-sm text-gray-500 mt-0.5">Manage your profile and platform configuration</p>
       </div>
+
+      {/* Session Token Inspector */}
+      <Card icon={KeyRound} title="Session Token Inspector">
+        {decoded ? (
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 gap-2">
+              {([
+                { label: 'User ID',   value: String(decoded.sub ?? '—') },
+                { label: 'Email',     value: String(decoded.email ?? '—') },
+                { label: 'Phone',     value: user?.phone ?? '—' },
+                { label: 'Role',      value: String(decoded.role ?? '—') },
+                { label: 'Issued',    value: decoded.iat ? new Date((decoded.iat as number) * 1000).toLocaleString() : '—' },
+                { label: 'Expires',   value: decoded.exp ? new Date((decoded.exp as number) * 1000).toLocaleString() : '—' },
+              ] as { label: string; value: string }[]).map(({ label, value }) => (
+                <div key={label} className="flex items-center justify-between bg-gray-800 border border-gray-700 rounded-lg px-3 py-2">
+                  <span className="text-xs text-gray-500 w-20 flex-shrink-0">{label}</span>
+                  <span className="text-xs font-mono text-white truncate flex-1 text-right">{value}</span>
+                </div>
+              ))}
+            </div>
+            <details className="group">
+              <summary className="text-xs text-indigo-400 cursor-pointer hover:text-indigo-300 select-none">Raw token payload ▾</summary>
+              <pre className="mt-2 text-[11px] font-mono text-gray-400 bg-gray-800 border border-gray-700 rounded-lg p-3 overflow-x-auto whitespace-pre-wrap break-all">{JSON.stringify(decoded, null, 2)}</pre>
+            </details>
+          </div>
+        ) : (
+          <p className="text-xs text-gray-500">No active session token found.</p>
+        )}
+      </Card>
 
       {/* Env load error banner */}
       {envLoadErr && isFullAdmin && (

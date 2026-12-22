@@ -98,7 +98,7 @@ export default function ContactPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div>
                     <label className="block text-dark-200 text-sm mb-1.5">Phone / Viber (optional)</label>
-                    <input name="phone" type="tel" value={form.phone} onChange={handleChange} placeholder="+63 9XX XXX XXXX" className="input" />
+                    <input name="phone" type="tel" inputMode="numeric" maxLength={11} pattern="09[0-9]{9}" value={form.phone} onChange={handleChange} placeholder="09000000000" className="input" />
                   </div>
                   <div>
                     <label className="block text-dark-200 text-sm mb-1.5">Subject *</label>

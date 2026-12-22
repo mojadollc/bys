@@ -9,7 +9,7 @@ import Link from 'next/link';
 type Step = 'input' | 'otp' | 'done';
 
 const COUNTRIES = [
-  { code: 'PH', label: '🇵🇭 +63', prefix: '+63', placeholder: '09XX XXX XXXX' },
+  { code: 'PH', label: '🇵🇭 +63', prefix: '+63', placeholder: '09000000000' },
   { code: 'CA', label: '🇨🇦 +1',  prefix: '+1',  placeholder: '(XXX) XXX-XXXX' },
 ] as const;
 
@@ -138,6 +138,9 @@ export default function VerifyPhonePage() {
               </select>
               <input
                 type="tel"
+                inputMode="numeric"
+                maxLength={country.code === 'PH' ? 11 : 14}
+                pattern={country.code === 'PH' ? '09[0-9]{9}' : undefined}
                 required
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
@@ -147,7 +150,7 @@ export default function VerifyPhonePage() {
             </div>
             <p className="text-dark-400 text-xs mt-1">
               {country.code === 'PH'
-                ? 'Enter as 09XX XXX XXXX or +639XX XXX XXXX'
+                ? 'Enter as 09000000000'
                 : 'Enter as (XXX) XXX-XXXX or +1XXXXXXXXXX'}
             </p>
           </div>

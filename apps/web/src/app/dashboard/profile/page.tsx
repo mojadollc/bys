@@ -196,7 +196,7 @@ export default function ProfilePage() {
             </label>
             {user?.phone ? (
               <div className="relative">
-                <input type="tel" value={form.phone} onChange={set('phone')} className="input w-full" />
+                <input type="tel" inputMode="numeric" maxLength={11} pattern="09[0-9]{9}" placeholder="09000000000" value={form.phone} onChange={set('phone')} className="input w-full" />
                 <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-400" />
               </div>
             ) : (

@@ -251,7 +251,7 @@ export function CheckoutConfirmModal({
               </div>
               <div className="relative">
                 <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-                <input required type="tel" placeholder="Mobile number (e.g. 09171234567)" value={phone}
+                <input required type="tel" inputMode="numeric" maxLength={11} pattern="09[0-9]{9}" placeholder="09000000000" value={phone}
                   onChange={(e) => setPhone(e.target.value)} className={`${inp} pl-10`} />
               </div>
               {otpError && <p className="text-red-500 text-xs">{otpError}</p>}

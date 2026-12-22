@@ -200,7 +200,76 @@ export class TrackingService {
     };
   }
 
-  // ── Admin: abandoned checkouts ────────────────────────────────────────────────
+  // ── Admin: per-visitor session list with full journey ──────────────────────
+
+  async getSessionList(days = 30) {
+    const since = new Date(Date.now() - days * 86_400_000);
+
+    const sessions = await (this.prisma as any).visitorSession.findMany({
+      where: { createdAt: { gte: since } },
+      orderBy: { lastSeenAt: 'desc' },
+      take: 200,
+      include: {
+        events: { orderBy: { createdAt: 'asc' } },
+        leads:  { orderBy: { createdAt: 'desc' }, take: 1 },
+      },
+    }) as Array<{
+      id: string; visitorId: string; userId: string | null;
+      ip: string; country: string; city: string; device: string;
+      referrer: string; utmSource: string; utmMedium: string; utmCampaign: string;
+      lastSeenAt: Date; createdAt: Date;
+      events: Array<{ id: string; type: string; raffleId: string | null; raffleTitle: string | null; slotNumbers: number[]; metadata: unknown; createdAt: Date }>;
+      leads:  Array<{ id: string; name: string; email: string; phone: string; raffleId: string | null; raffleTitle: string | null; slotNumbers: number[]; source: string; convertedAt: Date | null; createdAt: Date }>;
+    }>;
+
+    return sessions.map((s) => {
+      const types = new Set(s.events.map((e) => e.type));
+      const lead  = s.leads[0] ?? null;
+      const lastEvent = s.events[s.events.length - 1];
+      return {
+        sessionId:   s.id,
+        userId:      s.userId,
+        country:     s.country,
+        city:        s.city,
+        device:      s.device,
+        referrer:    s.referrer,
+        utmSource:   s.utmSource,
+        firstSeenAt: s.createdAt,
+        lastSeenAt:  s.lastSeenAt,
+        eventCount:  s.events.length,
+        // Journey flags
+        visitedHome:       types.has('PAGE_VIEW'),
+        viewedRaffle:      types.has('RAFFLE_VIEW'),
+        checkedSlots:      types.has('SLOT_CHECKED'),
+        selectedSlot:      types.has('SLOT_SELECTED'),
+        startedCheckout:   types.has('CHECKOUT_STARTED'),
+        abandoned:         types.has('CHECKOUT_ABANDONED') && !types.has('PURCHASE_COMPLETED'),
+        purchased:         types.has('PURCHASE_COMPLETED'),
+        capturedLead:      types.has('LEAD_CAPTURED'),
+        // Last raffle they interacted with
+        lastRaffleId:    lastEvent?.raffleId ?? null,
+        lastRaffleTitle: lastEvent?.raffleTitle ?? null,
+        // All slot numbers they touched
+        allSlots: [...new Set(s.events.flatMap((e) => e.slotNumbers))],
+        // Events timeline
+        events: s.events.map((e) => ({
+          type:        e.type,
+          raffleTitle: e.raffleTitle,
+          slotNumbers: e.slotNumbers,
+          metadata:    e.metadata,
+          at:          e.createdAt,
+        })),
+        // Lead info if captured
+        lead: lead ? {
+          name:        lead.name,
+          email:       lead.email,
+          phone:       lead.phone,
+          source:      lead.source,
+          convertedAt: lead.convertedAt,
+        } : null,
+      };
+    });
+  }
 
   async getAbandonedCheckouts(days = 30) {
     const since = new Date(Date.now() - days * 86_400_000);

@@ -113,4 +113,11 @@ export class TrackingController {
   getAbandoned(@Query('days') days?: string) {
     return this.svc.getAbandonedCheckouts(days ? Math.min(+days, 365) : 30);
   }
+
+  /** Admin: per-visitor session list with full journey */
+  @Get('sessions')
+  @UseGuards(AdminOrSubAdminGuard)
+  getSessions(@Query('days') days?: string) {
+    return this.svc.getSessionList(days ? Math.min(+days, 365) : 30);
+  }
 }

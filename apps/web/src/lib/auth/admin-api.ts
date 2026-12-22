@@ -162,6 +162,7 @@ export const adminApi = {
   // ── Visitor Intelligence ────────────────────────────────────────────────────
   getVisitorFunnel:      (days = 30) => adminFetch<VisitorFunnel>(`/tracking/funnel?days=${days}`),
   getAbandonedCheckouts: (days = 30) => adminFetch<AbandonedCheckout[]>(`/tracking/abandoned?days=${days}`),
+  getVisitorSessions:    (days = 30) => adminFetch<VisitorSession[]>(`/tracking/sessions?days=${days}`),
 
   // ── Events ─────────────────────────────────────────────────────────────────
   listAdminEvents:  () => adminFetch<SiteEvent[]>('/admin/events'),
@@ -558,4 +559,42 @@ export interface AbandonedCheckout {
   country: string;
   device: string;
   lead: { name: string; email: string; phone: string } | null;
+}
+
+export interface VisitorSession {
+  sessionId: string;
+  userId: string | null;
+  country: string;
+  city: string;
+  device: string;
+  referrer: string;
+  utmSource: string;
+  firstSeenAt: string;
+  lastSeenAt: string;
+  eventCount: number;
+  visitedHome: boolean;
+  viewedRaffle: boolean;
+  checkedSlots: boolean;
+  selectedSlot: boolean;
+  startedCheckout: boolean;
+  abandoned: boolean;
+  purchased: boolean;
+  capturedLead: boolean;
+  lastRaffleId: string | null;
+  lastRaffleTitle: string | null;
+  allSlots: number[];
+  events: Array<{
+    type: string;
+    raffleTitle: string | null;
+    slotNumbers: number[];
+    metadata: unknown;
+    at: string;
+  }>;
+  lead: {
+    name: string;
+    email: string;
+    phone: string;
+    source: string;
+    convertedAt: string | null;
+  } | null;
 }

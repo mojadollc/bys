@@ -40,8 +40,8 @@ module.exports = {
         },
       },
       fontFamily: {
-        sans:    ['Uber Move', 'system-ui', 'sans-serif'],
-        display: ['Uber Move', 'system-ui', 'sans-serif'],
+        sans:    ['Mona Sans', 'Helvetica Neue', 'Helvetica', 'Arial', 'sans-serif'],
+        display: ['Mona Sans', 'Helvetica Neue', 'Helvetica', 'Arial', 'sans-serif'],
       },
       fontSize: {
         '2xs': ['0.625rem', { lineHeight: '1rem' }],

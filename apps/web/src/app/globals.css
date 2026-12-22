@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Uber Move — self-hosted */
+/* Uber Move — self-hosted (kept for legacy, Mona Sans is now primary) */
 @font-face {
   font-family: 'Uber Move';
   src: url('/fonts/UberMoveMedium.woff2') format('woff2');
@@ -17,6 +17,9 @@
   font-style: normal;
   font-display: swap;
 }
+
+/* Mona Sans — variable font from Google Fonts */
+@import url('https://fonts.googleapis.com/css2?family=Mona+Sans:ital,wdth,wght@0,75..125,200..900;1,75..125,200..900&display=swap');
 
 @layer base {
   :root {

@@ -100,7 +100,7 @@ const SECTIONS = [
   },
   {
     title: '12. Contact & DPO',
-    body: 'For privacy-related concerns, contact our Data Protection Officer at privacy@myluckywheels.com or write to us at our registered business address.',
+    body: 'For privacy-related concerns, contact our Data Protection Officer at privacy@myluckywheels.com.',
   },
 ];
 

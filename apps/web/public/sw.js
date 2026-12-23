@@ -7,7 +7,7 @@
  *   - Push notifications: show notification with action buttons
  */
 
-const CACHE_VERSION = 'bys-v6';
+const CACHE_VERSION = 'bys-v7';
 const STATIC_CACHE  = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 

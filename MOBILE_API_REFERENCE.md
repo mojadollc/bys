@@ -1,4 +1,4 @@
-# BYS Raffle — Mobile API Reference (Android)
+# BYS Raffle — Customer Mobile API Reference (Android)
 
 **Base URL:** `https://myluckywheels.com/api`
 
@@ -25,27 +25,28 @@ Content-Type: application/json
 | POST | `/api/auth/forgot-password` | ❌ | Send password reset email |
 | POST | `/api/auth/reset-password` | ❌ | Reset password with token |
 | POST | `/api/auth/change-password` | ✅ | Change password (logged in) |
-| GET  | `/api/auth/firebase/status` | ✅ | Check Firebase config status |
 | POST | `/api/auth/firebase/verify-email` | ✅ | Verify email via Firebase token |
 | POST | `/api/auth/firebase/verify-phone` | ✅ | Verify phone via Firebase token |
 | POST | `/api/auth/phone/check` | ❌ | Check if phone number is registered |
-| POST | `/api/auth/phone/verify-otp` | ❌ | Verify phone OTP → returns tokens |
+| POST | `/api/auth/phone/verify-otp` | ❌ | Verify Firebase phone OTP → returns tokens |
 | POST | `/api/auth/phone/login` | ❌ | Login with phone + PIN |
-| POST | `/api/auth/phone/set-pin` | ✅ | Set PIN for phone login |
-| POST | `/api/auth/phone/reset-pin` | ❌ | Reset PIN via OTP |
-| POST | `/api/auth/fcm/token` | ✅ | Save FCM device token for push notifications |
+| POST | `/api/auth/phone/set-pin` | ✅ | Set 4-digit PIN |
+| POST | `/api/auth/phone/reset-pin` | ❌ | Reset PIN via Firebase OTP |
+| POST | `/api/auth/fcm/token` | ✅ | Register FCM device token for push notifications |
 
 ### Register
 ```json
 POST /api/auth/register
 {
-  "name": "John Doe",
+  "name": "Juan dela Cruz",
   "email": "user@example.com",
-  "password": "SecurePass123!"
+  "password": "SecurePass123!",
+  "referralCode": "optional"
 }
+// Response: { "accessToken": "...", "refreshToken": "...", "user": { ... } }
 ```
 
-### Login
+### Login (Email + Password)
 ```json
 POST /api/auth/login
 {
@@ -55,42 +56,100 @@ POST /api/auth/login
 // Response: { "accessToken": "...", "refreshToken": "...", "user": { ... } }
 ```
 
+### Guest Login
+```json
+POST /api/auth/guest
+{
+  "name": "Guest User",
+  "email": "optional@example.com",
+  "phone": "optional"
+}
+// Response: { "accessToken": "...", "refreshToken": "...", "user": { ... } }
+```
+
 ### Refresh Token
 ```json
 POST /api/auth/refresh
 { "refreshToken": "<refreshToken>" }
+// Response: { "accessToken": "...", "refreshToken": "..." }
 ```
 
-### Phone OTP Login
+### Logout
+```json
+POST /api/auth/logout
+{ "refreshToken": "<refreshToken>" }
+```
+
+### Phone Check
+```json
+POST /api/auth/phone/check
+{ "phone": "09171234567" }
+// Response: { "exists": true/false }
+```
+
+### Phone OTP Verify (Firebase flow)
+> Firebase handles the OTP on the client. Pass the resulting Firebase ID token here.
 ```json
 POST /api/auth/phone/verify-otp
-{ "phone": "+639171234567", "otp": "123456" }
+{
+  "idToken": "<firebase_id_token>",
+  "name": "Juan dela Cruz",
+  "referralCode": "optional"
+}
 // Response: { "accessToken": "...", "refreshToken": "...", "user": { ... } }
+```
+
+### Phone PIN Login
+```json
+POST /api/auth/phone/login
+{
+  "phone": "09171234567",
+  "pin": "1234"
+}
+// Response: { "accessToken": "...", "refreshToken": "...", "user": { ... } }
+```
+
+### Set PIN
+```json
+POST /api/auth/phone/set-pin
+{ "pin": "1234" }
+```
+
+### Reset PIN (Firebase OTP required)
+```json
+POST /api/auth/phone/reset-pin
+{
+  "idToken": "<firebase_id_token>",
+  "newPin": "5678"
+}
 ```
 
 ### Save FCM Token
 ```json
 POST /api/auth/fcm/token
-{ "token": "<fcm_device_token>" }
+{
+  "token": "<fcm_device_token>",
+  "userAgent": "MyApp/1.0 Android/14"
+}
 ```
 
 ---
 
-## 👤 User Profile — `/api/users`
+## 👤 User Profile — `/api/users/me`
 
 | Method | URL | Auth | Description |
 |--------|-----|------|-------------|
-| GET  | `/api/users/me/profile` | ✅ | Get own profile |
-| PATCH | `/api/users/me/profile` | ✅ | Update name, avatar, etc. |
+| GET   | `/api/users/me/profile` | ✅ | Get own profile |
+| PATCH | `/api/users/me/profile` | ✅ | Update profile |
 | PATCH | `/api/users/me/security` | ✅ | Update security settings |
-| GET  | `/api/users/me/dashboard` | ✅ | Dashboard summary (tickets, wins, rewards) |
-| GET  | `/api/users/me/tickets` | ✅ | All my tickets |
+| GET   | `/api/users/me/dashboard` | ✅ | Dashboard summary (tickets, wins, rewards) |
+| GET   | `/api/users/me/tickets` | ✅ | All my tickets |
 
 ### Update Profile
 ```json
 PATCH /api/users/me/profile
 {
-  "name": "John Doe",
+  "name": "Juan dela Cruz",
   "phone": "+639171234567"
 }
 ```
@@ -110,7 +169,7 @@ PATCH /api/users/me/profile
 
 | Method | URL | Auth | Description |
 |--------|-----|------|-------------|
-| GET    | `/api/slots/grid/:raffleId` | ❌/✅ | Get slot grid (availability map) |
+| GET    | `/api/slots/grid/:raffleId` | ❌/✅ | Slot availability grid (pass token to see your own reserved slots) |
 | POST   | `/api/slots/reserve` | ✅ | Reserve a single slot |
 | POST   | `/api/slots/reserve-many` | ✅ | Reserve multiple slots atomically |
 | DELETE | `/api/slots/release` | ✅ | Release a reservation |
@@ -140,13 +199,13 @@ DELETE /api/slots/release
 
 | Method | URL | Auth | Description |
 |--------|-----|------|-------------|
-| GET  | `/api/orders/fees` | ❌ | Get fee breakdown info |
+| GET  | `/api/orders/fees` | ❌ | Get fee breakdown |
 | GET  | `/api/orders/discounts` | ❌ | Get all active discount rules |
 | GET  | `/api/orders/discounts/:raffleId` | ❌ | Get discounts for a specific raffle |
 | POST | `/api/orders` | ✅ | Create order → returns HitPay payment URL |
 | GET  | `/api/orders/my/history` | ✅ | My order history |
-| GET  | `/api/orders/:id` | ✅ | Get single order |
-| POST | `/api/orders/:id/payment-url` | ✅ | Re-fetch payment URL for pending order |
+| GET  | `/api/orders/:id` | ✅ | Get single order details |
+| POST | `/api/orders/:id/payment-url` | ✅ | Re-fetch payment URL for a pending order |
 | POST | `/api/orders/refund` | ✅ | Request a refund |
 
 ### Create Order (Checkout)
@@ -155,18 +214,28 @@ POST /api/orders
 {
   "raffleId": "<uuid>",
   "slotNumbers": [42, 43, 44],
-  "discountCode": "SAVE10"
+  "idempotencyKey": "order-<uuid-or-unique-string>"
 }
 // Response: { "orderId": "...", "paymentUrl": "https://hit.pay/...", "totalCents": 150000 }
 ```
 
-> After creating an order, open `paymentUrl` in an in-app browser / WebView.
-> HitPay will redirect to `https://myluckywheels.com/dashboard/tickets?payment=success` on completion.
+> ⚠️ `idempotencyKey` is required — min 8 chars, max 128. Use a UUID generated on the client per checkout attempt.
+> Open `paymentUrl` in a Chrome Custom Tab or WebView.
+> HitPay redirects to `https://myluckywheels.com/dashboard/tickets?payment=success` on completion — intercept this URL to close the tab.
 
-### Re-fetch Payment URL
+### Re-fetch Payment URL (user closed tab)
 ```json
 POST /api/orders/:id/payment-url
 // Response: { "paymentUrl": "https://hit.pay/..." }
+```
+
+### Request Refund
+```json
+POST /api/orders/refund
+{
+  "orderId": "<uuid>",
+  "reason": "Changed my mind"
+}
 ```
 
 ---
@@ -175,9 +244,9 @@ POST /api/orders/:id/payment-url
 
 | Method | URL | Auth | Description |
 |--------|-----|------|-------------|
-| GET | `/api/tickets/raffle/:raffleId` | ❌ | All tickets for a raffle |
+| GET | `/api/tickets/raffle/:raffleId` | ❌ | All paid tickets for a raffle |
 
-> Your own tickets are available via `GET /api/users/me/tickets`
+> Your own tickets → `GET /api/users/me/tickets`
 
 ---
 
@@ -186,7 +255,7 @@ POST /api/orders/:id/payment-url
 | Method | URL | Auth | Description |
 |--------|-----|------|-------------|
 | GET    | `/api/notifications` | ✅ | Get all notifications |
-| GET    | `/api/notifications/unread-count` | ✅ | Get unread count badge |
+| GET    | `/api/notifications/unread-count` | ✅ | Unread count (for badge) |
 | PATCH  | `/api/notifications/read-all` | ✅ | Mark all as read |
 | PATCH  | `/api/notifications/:id/read` | ✅ | Mark single notification as read |
 | DELETE | `/api/notifications/:id` | ✅ | Delete a notification |
@@ -200,12 +269,12 @@ POST /api/orders/:id/payment-url
 | GET | `/api/arena/events` | ❌ | List all draw events |
 | GET | `/api/arena/events/raffle/:raffleId` | ❌ | Get draw event for a raffle |
 | GET | `/api/arena/events/:id` | ❌ | Get single draw event |
-| GET | `/api/arena/events/:id/live-draw` | ❌ | Live draw state (poll this during draw) |
+| GET | `/api/arena/events/:id/live-draw` | ❌ | Live draw state — poll every 3s during draw |
 | GET | `/api/arena/events/:id/activity-log` | ❌ | Draw activity log |
 | GET | `/api/arena/events/:id/history` | ❌ | Draw history |
 | GET | `/api/arena/results/:raffleId` | ❌ | Public draw result / winner |
-| GET | `/api/arena/snapshots/:snapshotId/verify` | ❌ | Verify snapshot hash |
-| GET | `/api/arena/snapshots/:snapshotId/tickets` | ❌ | Tickets in snapshot |
+| GET | `/api/arena/snapshots/:snapshotId/verify?hash=<hash>` | ❌ | Verify snapshot integrity |
+| GET | `/api/arena/snapshots/:snapshotId/tickets` | ❌ | Tickets included in snapshot |
 | POST | `/api/arena/claims` | ✅ | Submit winner claim |
 | GET  | `/api/arena/claims/mine` | ✅ | Get my claim status |
 
@@ -214,7 +283,7 @@ POST /api/orders/:id/payment-url
 POST /api/arena/claims
 {
   "drawId": "<uuid>",
-  "fullName": "John Doe",
+  "fullName": "Juan dela Cruz",
   "contactEmail": "user@example.com",
   "contactPhone": "+639171234567",
   "idDocRef": "PSN-123456789",
@@ -224,7 +293,7 @@ POST /api/arena/claims
 
 ---
 
-## 🔗 Referrals — `/api/referrals`
+## 🔗 Referrals — `/api/referrals` & `/api/referral-links`
 
 | Method | URL | Auth | Description |
 |--------|-----|------|-------------|
@@ -232,7 +301,7 @@ POST /api/arena/claims
 | GET | `/api/referrals/rewards` | ✅ | My referral rewards |
 | GET | `/api/referrals/rewards/summary` | ✅ | Referral rewards summary |
 | GET | `/api/referral-links/my` | ✅ | Get/create my referral link + QR code |
-| GET | `/api/referral-links/click/:slug` | ❌ | Record referral click (use on app open with deep link) |
+| GET | `/api/referral-links/click/:slug` | ❌ | Record referral click (call on deep link open) |
 
 ---
 
@@ -253,7 +322,7 @@ POST /api/arena/claims
 
 ---
 
-## 🚗 Vehicles & Campaigns — Public
+## 🚗 Vehicles, Campaigns & Winner Stories
 
 | Method | URL | Auth | Description |
 |--------|-----|------|-------------|
@@ -265,14 +334,14 @@ POST /api/arena/claims
 
 ---
 
-## 💬 Support Chat — `/api/support`
+## 💬 Support Chat — `/api/support/conversation`
 
 | Method | URL | Auth | Description |
 |--------|-----|------|-------------|
-| GET  | `/api/support/conversation` | ✅ | Get or create support conversation |
-| POST | `/api/support/conversation/message` | ✅ | Send a message |
-| POST | `/api/support/conversation/request-human` | ✅ | Request human agent |
-| POST | `/api/support/conversation/close` | ✅ | Close conversation |
+| GET   | `/api/support/conversation` | ✅ | Get or create support conversation |
+| POST  | `/api/support/conversation/message` | ✅ | Send a message |
+| POST  | `/api/support/conversation/request-human` | ✅ | Request human agent |
+| POST  | `/api/support/conversation/close` | ✅ | Close conversation |
 | PATCH | `/api/support/conversation/read` | ✅ | Mark messages as read |
 
 ### Send Message
@@ -283,12 +352,14 @@ POST /api/support/conversation/message
 
 ---
 
-## 📊 Analytics — `/api/analytics`
+## 📊 Analytics & Tracking
 
 | Method | URL | Auth | Description |
 |--------|-----|------|-------------|
-| POST | `/api/analytics/track` | ❌ | Track page/screen view |
+| POST | `/api/analytics/track` | ❌ | Track screen view |
 | GET  | `/api/analytics/public-stats` | ❌ | Live member + ticket counts |
+| POST | `/api/tracking/event` | ❌ | Track user action event |
+| POST | `/api/tracking/lead` | ❌ | Submit lead capture form |
 
 ### Track Screen View
 ```json
@@ -296,16 +367,7 @@ POST /api/analytics/track
 { "path": "/raffle/123", "referrer": "" }
 ```
 
----
-
-## 📡 Tracking — `/api/tracking`
-
-| Method | URL | Auth | Description |
-|--------|-----|------|-------------|
-| POST | `/api/tracking/event` | ❌ | Track user action event |
-| POST | `/api/tracking/lead` | ❌ | Submit lead capture form |
-
-### Track Event
+### Track User Action
 ```json
 POST /api/tracking/event
 {
@@ -316,18 +378,6 @@ POST /api/tracking/event
   "slotNumbers": [42]
 }
 ```
-
----
-
-## 🔔 Web Push — `/api/push`
-
-| Method | URL | Auth | Description |
-|--------|-----|------|-------------|
-| GET    | `/api/push/vapid-public-key` | ❌ | Get VAPID public key |
-| POST   | `/api/push/subscribe` | ✅ | Subscribe to push notifications |
-| DELETE | `/api/push/unsubscribe` | ✅ | Unsubscribe from push notifications |
-
-> For Android, prefer FCM via `POST /api/auth/fcm/token` instead of Web Push.
 
 ---
 
@@ -344,58 +394,79 @@ POST /api/tracking/event
 
 ---
 
-## 🔄 Typical Mobile Flow
+## 🔄 Complete Customer App Flow
 
 ```
 1. App launch
-   → POST /api/analytics/track  (screen view)
-   → GET  /api/analytics/public-stats  (show live member count)
+   → POST /api/analytics/track          (screen view)
+   → GET  /api/analytics/public-stats   (live member/ticket count on home)
 
 2. Auth
-   → POST /api/auth/login  OR  POST /api/auth/phone/verify-otp
-   → Store accessToken + refreshToken securely (Keystore)
-   → POST /api/auth/fcm/token  (register device for push)
+   Option A — Email/Password:
+     → POST /api/auth/register  OR  POST /api/auth/login
+   Option B — Phone OTP (Firebase):
+     → POST /api/auth/phone/check        (check if registered)
+     → Firebase SDK sends OTP → user enters code → Firebase returns idToken
+     → POST /api/auth/phone/verify-otp   (exchange idToken for app tokens)
+   Option C — Phone + PIN (returning user):
+     → POST /api/auth/phone/login
+   Option D — Guest:
+     → POST /api/auth/guest
+     → POST /api/auth/upgrade-guest      (when user wants to register later)
+
+   After any login:
+     → Store accessToken + refreshToken in Android Keystore
+     → POST /api/auth/fcm/token          (register device for push)
 
 3. Home screen
-   → GET /api/raffles  (list active raffles)
-   → GET /api/arena/events  (upcoming draws)
+   → GET /api/raffles                    (active raffles list)
+   → GET /api/arena/events               (upcoming draws)
+   → GET /api/winner-stories             (social proof)
 
 4. Raffle detail
    → GET /api/raffles/:id
-   → GET /api/slots/grid/:raffleId  (show slot availability)
+   → GET /api/slots/grid/:raffleId       (slot availability map)
+   → GET /api/orders/fees                (show fee breakdown before checkout)
+   → GET /api/orders/discounts/:raffleId (show applicable discounts)
 
 5. Purchase flow
-   → POST /api/slots/reserve-many  (lock selected slots)
-   → GET  /api/orders/fees  (show fee breakdown)
-   → POST /api/orders  (create order → get paymentUrl)
-   → Open paymentUrl in WebView / Custom Tab
-   → On redirect to /dashboard/tickets?payment=success → close WebView
-   → GET  /api/orders/my/history  (confirm order status)
+   → POST /api/slots/reserve-many        (lock selected slots)
+   → POST /api/orders                    (create order → get paymentUrl)
+   → Open paymentUrl in Chrome Custom Tab
+   → Intercept redirect to /dashboard/tickets?payment=success → close tab
+   → GET  /api/orders/my/history         (confirm PAID status)
 
-6. My tickets
-   → GET /api/users/me/tickets
-   → GET /api/users/me/dashboard
+6. My account
+   → GET /api/users/me/profile
+   → GET /api/users/me/dashboard         (summary: tickets, wins, rewards)
+   → GET /api/users/me/tickets           (all my tickets)
+   → GET /api/orders/my/history          (order history)
 
-7. Live draw
+7. Live draw screen
    → GET /api/arena/events/raffle/:raffleId
-   → Poll GET /api/arena/events/:id/live-draw  every 3s during draw
-   → GET /api/arena/results/:raffleId  (after draw completes)
+   → Poll GET /api/arena/events/:id/live-draw  every 3s while LIVE
+   → GET /api/arena/results/:raffleId    (after draw completes)
+   → POST /api/arena/claims              (if I won, submit claim)
 
 8. Notifications
-   → GET /api/notifications/unread-count  (badge)
-   → GET /api/notifications  (inbox)
+   → GET /api/notifications/unread-count (badge on app icon / tab)
+   → GET /api/notifications              (inbox list)
    → PATCH /api/notifications/:id/read
+   → PATCH /api/notifications/read-all
 
-9. Token refresh
-   → On 401 response → POST /api/auth/refresh
-   → Retry original request with new accessToken
+9. Referrals
+   → GET /api/referral-links/my          (share my referral link/QR)
+   → GET /api/referrals/rewards/summary  (my reward points)
+
+10. Token refresh (interceptor)
+    → On any 401 response → POST /api/auth/refresh
+    → Retry original request with new accessToken
+    → On refresh failure → force logout → redirect to login
 ```
 
 ---
 
 ## ⚠️ Error Responses
-
-All errors follow NestJS standard format:
 
 ```json
 {
@@ -405,11 +476,11 @@ All errors follow NestJS standard format:
 }
 ```
 
-| Status | Meaning |
-|--------|---------|
-| 400 | Bad request / validation error |
-| 401 | Unauthorized — refresh token or re-login |
-| 403 | Forbidden — insufficient permissions |
-| 404 | Resource not found |
-| 409 | Conflict (e.g. slot already taken) |
-| 500 | Server error |
+| Status | Meaning | Action |
+|--------|---------|--------|
+| 400 | Validation error / bad input | Show error message |
+| 401 | Token expired or invalid | Refresh token → retry |
+| 403 | Not allowed | Show "access denied" |
+| 404 | Not found | Show empty state |
+| 409 | Conflict (slot taken, duplicate order) | Prompt user to pick another slot |
+| 500 | Server error | Show generic error + retry button |

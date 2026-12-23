@@ -93,10 +93,10 @@ export function Navbar() {
                 priority
               />
             </div>
-            {/* Mobile logo — icon only */}
+            {/* Mobile logo — prize wheel icon */}
             <div className="md:hidden">
               <Image
-                src="/logo-mobile.png"
+                src="/icons/logo-icon.png"
                 alt="MyLuckyWheels"
                 width={44}
                 height={44}

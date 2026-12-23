@@ -29,8 +29,7 @@ export function PWAProvider() {
   return null;
 }
 
-const DISMISS_KEY = 'bys-pwa-dismissed-at';
-const COOLDOWN_MS = 1000 * 60 * 60 * 3; // re-show every 3 hours until installed
+const INSTALLED_KEY = 'bys-pwa-installed';
 
 let _deferredPrompt: BeforeInstallPromptEvent | null = null;
 
@@ -45,56 +44,62 @@ export function PWAInstallBanner({ children }: { children?: React.ReactNode }) {
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    // Already running as installed PWA — don't show
+    // Already running as installed PWA — never show again
     if (
       window.matchMedia('(display-mode: standalone)').matches ||
       window.matchMedia('(display-mode: minimal-ui)').matches ||
-      (navigator as unknown as { standalone?: boolean }).standalone === true
+      (navigator as unknown as { standalone?: boolean }).standalone === true ||
+      localStorage.getItem(INSTALLED_KEY) === 'true'
     ) { setIsInstalled(true); return; }
 
     // iOS Safari — no beforeinstallprompt, show manual steps
     const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) &&
       !(window as unknown as { MSStream?: unknown }).MSStream;
     if (ios) {
-      setIsIOS(true); setCanInstall(true); scheduleAutoShow(); return;
+      setIsIOS(true);
+      setCanInstall(true);
+      // Show on every load after 2s until installed
+      setTimeout(() => setVisible(true), 2000);
+      return;
     }
 
-    // Chrome / Edge / Samsung Internet on Android + Desktop
+    // Android / Desktop Chrome — show on every page load after 2s
+    // regardless of whether beforeinstallprompt has fired yet
+    setCanInstall(true);
+    setTimeout(() => setVisible(true), 2000);
+
     const handler = (e: Event) => {
       e.preventDefault();
       _deferredPrompt = e as BeforeInstallPromptEvent;
-      setCanInstall(true);
-      scheduleAutoShow();
     };
     window.addEventListener('beforeinstallprompt', handler);
     window.addEventListener('appinstalled', () => {
+      localStorage.setItem(INSTALLED_KEY, 'true');
       setIsInstalled(true); setCanInstall(false); setVisible(false); _deferredPrompt = null;
     });
     return () => window.removeEventListener('beforeinstallprompt', handler);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  function scheduleAutoShow() {
-    const dismissedAt = localStorage.getItem(DISMISS_KEY);
-    if (dismissedAt && Date.now() - Number(dismissedAt) < COOLDOWN_MS) return;
-    setTimeout(() => setVisible(true), 3000);
-  }
-
   const openModal = useCallback(() => { setShowSteps(false); setVisible(true); }, []);
 
-  function dismiss() {
-    localStorage.setItem(DISMISS_KEY, String(Date.now()));
-    setVisible(false);
-  }
+  // "Maybe later" — only hides for this session, reappears on next refresh
+  function dismiss() { setVisible(false); }
 
   async function handleInstall() {
     if (isIOS) { setShowSteps(true); return; }
-    if (!_deferredPrompt) return;
+    if (!_deferredPrompt) {
+      // beforeinstallprompt not fired yet — show steps as fallback
+      setShowSteps(true); return;
+    }
     setInstalling(true);
     await _deferredPrompt.prompt();
     const { outcome } = await _deferredPrompt.userChoice;
     _deferredPrompt = null;
     setInstalling(false);
-    if (outcome === 'accepted') { setIsInstalled(true); setVisible(false); }
+    if (outcome === 'accepted') {
+      localStorage.setItem(INSTALLED_KEY, 'true');
+      setIsInstalled(true); setVisible(false);
+    }
     setCanInstall(false);
   }
 
@@ -104,7 +109,7 @@ export function PWAInstallBanner({ children }: { children?: React.ReactNode }) {
       {visible && !isInstalled && (
         <div
           className="fixed inset-0 z-[450] flex items-center justify-center bg-black/75 backdrop-blur-sm px-4"
-          onClick={(e) => e.stopPropagation()}
+          onClick={dismiss}
           role="dialog"
           aria-modal="true"
           aria-label="Install MyLuckyWheels app"
@@ -115,8 +120,15 @@ export function PWAInstallBanner({ children }: { children?: React.ReactNode }) {
           >
             {/* Header */}
             <div className="bg-gradient-to-r from-[#ea6c0a] to-[#f97316] px-6 pt-6 pb-7 flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl overflow-hidden bg-white/20 flex-shrink-0 shadow-md flex items-center justify-center">
-                <Image src="/icons/icon-192.png" alt="MyLuckyWheels" width={56} height={56} className="w-full h-full object-contain" unoptimized />
+              <div className="w-16 h-16 rounded-2xl overflow-hidden bg-white flex-shrink-0 shadow-md flex items-center justify-center p-1">
+                <Image
+                  src="/icons/icon-192.png"
+                  alt="MyLuckyWheels"
+                  width={56}
+                  height={56}
+                  className="w-full h-full object-contain"
+                  unoptimized
+                />
               </div>
               <div>
                 <p className="text-white font-black text-lg leading-tight">MyLuckyWheels</p>
@@ -139,13 +151,19 @@ export function PWAInstallBanner({ children }: { children?: React.ReactNode }) {
               ))}
             </div>
 
-            {/* iOS steps */}
-            {isIOS && showSteps && (
+            {/* iOS / fallback steps */}
+            {showSteps && (
               <div className="px-6 pb-4 space-y-2 border-t border-white/10 pt-4">
-                {[
-                  { icon: Share, text: 'Tap the Share button in Safari' },
-                  { icon: Plus,  text: 'Tap "Add to Home Screen"' },
-                ].map(({ icon: Icon, text }, i) => (
+                {(isIOS
+                  ? [
+                      { icon: Share, text: 'Tap the Share button in Safari' },
+                      { icon: Plus,  text: 'Tap "Add to Home Screen"' },
+                    ]
+                  : [
+                      { icon: Share, text: 'Tap the browser menu (⋮)' },
+                      { icon: Plus,  text: 'Tap "Add to Home Screen" or "Install App"' },
+                    ]
+                ).map(({ icon: Icon, text }, i) => (
                   <div key={i} className="flex items-center gap-3">
                     <div className="w-7 h-7 rounded-full bg-orange-500/20 flex items-center justify-center flex-shrink-0">
                       <Icon className="w-3.5 h-3.5 text-[#f97316]" />

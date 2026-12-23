@@ -14,7 +14,7 @@ function fmtTime(iso: string) {
 }
 
 // ── Brand colors ──────────────────────────────────────────────────────────────
-const BRAND = { gold: '#F0AE02', orange: '#E6603A', pink: '#FF2878', blue: '#3997FF', purple: '#8338EC', yellow: '#FFBE0B' };
+const BRAND = { gold: '#FFBE0B', orange: '#FB5607', pink: '#FF006E', blue: '#3A86FF', purple: '#8338EC', yellow: '#FFBE0B' };
 
 // ── Activity Log ──────────────────────────────────────────────────────────────
 
@@ -108,16 +108,16 @@ function padTicket(n: number, max: number) {
 }
 
 const SEG_COLORS = [
-  '#06B6D4', '#22C55E', '#0EA5E9', '#06B6D4',
-  '#16A34A', '#22C55E', '#0284C7', '#0EA5E9',
-  '#06B6D4', '#22C55E', '#0EA5E9', '#06B6D4',
-  '#16A34A', '#22C55E', '#0284C7', '#0EA5E9',
+  '#FB5607', '#8338EC', '#FFBE0B', '#FF006E',
+  '#FB5607', '#3A86FF', '#FFBE0B', '#8338EC',
+  '#FB5607', '#8338EC', '#FFBE0B', '#FF006E',
+  '#FB5607', '#3A86FF', '#FFBE0B', '#8338EC',
 ];
 const SEG_TEXT_COLORS = [
-  '#ffffff', '#064E3B', '#ffffff', '#ffffff',
-  '#ffffff', '#064E3B', '#ffffff', '#ffffff',
-  '#ffffff', '#064E3B', '#ffffff', '#ffffff',
-  '#ffffff', '#064E3B', '#ffffff', '#ffffff',
+  '#ffffff', '#ffffff', '#0a0a0a', '#ffffff',
+  '#ffffff', '#ffffff', '#0a0a0a', '#ffffff',
+  '#ffffff', '#ffffff', '#0a0a0a', '#ffffff',
+  '#ffffff', '#ffffff', '#0a0a0a', '#ffffff',
 ];
 
 // Build 16 unique random ticket numbers sampled from the full range [1..maxTicket]
@@ -445,12 +445,12 @@ function RouletteWheel({
   const victoryFlash = !running && landingNum !== null;
 
   // Idle glow cycles through brand colors
-  const IDLE_GLOW_COLORS = ['#06B6D4', '#22C55E', '#0EA5E9', '#16A34A', '#0284C7'];
-  const idleGlowColor = IDLE_GLOW_COLORS[Math.floor(studTick / 3) % IDLE_GLOW_COLORS.length] ?? '#06B6D4';
+  const IDLE_GLOW_COLORS = ['#FB5607', '#8338EC', '#FFBE0B', '#FF006E', '#3A86FF'];
+  const idleGlowColor = IDLE_GLOW_COLORS[Math.floor(studTick / 3) % IDLE_GLOW_COLORS.length] ?? '#FB5607';
 
   const renderAngle = idle ? idleAngle : displayAngle;
   const sd = slowdown;
-  const glowColor = idle ? idleGlowColor : (running ? (sd > 0.7 ? '#16A34A' : sd > 0.3 ? '#0EA5E9' : '#22C55E') : '#06B6D4');
+  const glowColor = idle ? idleGlowColor : (running ? (sd > 0.7 ? '#FF006E' : sd > 0.3 ? '#8338EC' : '#FB5607') : '#FFBE0B');
   const glowBlur = idle ? 22 : (running ? Math.round(40 + sd * 80) : 30) + (glowPulse ? 30 : 0);
   const glowSpread = idle ? 5 : (running ? Math.round(12 + sd * 28) : 8) + (glowPulse ? 10 : 0);
   const glowOpacity = idle ? 0.20 : (running ? 0.3 + sd * 0.5 : 0.18) + (glowPulse ? 0.25 : 0);
@@ -475,8 +475,8 @@ function RouletteWheel({
             transition: glowPulse ? 'none' : 'box-shadow 0.3s ease, opacity 0.3s ease',
           }} />
         <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox={`0 0 ${CANVAS} ${CANVAS}`}>
-          <circle cx={CCX} cy={CCY} r={RIM + 18} fill="#0E7490" />
-          <circle cx={CCX} cy={CCY} r={RIM + 18} fill="none" stroke="#0284C7" strokeWidth="2" />
+          <circle cx={CCX} cy={CCY} r={RIM + 18} fill="#1a0a2e" />
+          <circle cx={CCX} cy={CCY} r={RIM + 18} fill="none" stroke="#8338EC" strokeWidth="2" />
           {Array.from({ length: 20 }).map((_, i) => {
             const a = (i / 20) * TWO_PI - Math.PI / 2;
             const sr = RIM + 9; const sx = CCX + sr * Math.cos(a); const sy = CCY + sr * Math.sin(a);
@@ -488,13 +488,13 @@ function RouletteWheel({
                 : chaseGap === 0
                   ? true
                   : chasePos % chaseGap !== 0;
-            const STUD_COLORS = ['#22C55E', '#06B6D4', '#0EA5E9', '#16A34A', '#0284C7'];
+            const STUD_COLORS = ['#FB5607', '#8338EC', '#FFBE0B', '#FF006E', '#3A86FF'];
             const litColor = idle
-              ? STUD_COLORS[(i + Math.floor(studTick / 2)) % STUD_COLORS.length] ?? '#22C55E'
-              : victoryFlash ? '#22C55E' : STUD_COLORS[(i + chaseOffset) % STUD_COLORS.length] ?? '#22C55E';
+              ? STUD_COLORS[(i + Math.floor(studTick / 2)) % STUD_COLORS.length] ?? '#FB5607'
+              : victoryFlash ? '#FFBE0B' : STUD_COLORS[(i + chaseOffset) % STUD_COLORS.length] ?? '#FB5607';
             return (
               <circle key={i} cx={sx} cy={sy} r={5.5}
-                fill={isLit ? litColor : '#083344'} opacity={isLit ? 1 : 0.35}
+                fill={isLit ? litColor : '#1a0a2e'} opacity={isLit ? 1 : 0.35}
                 style={isLit ? { filter: `drop-shadow(0 0 7px ${litColor}) drop-shadow(0 0 3px ${litColor})` } : undefined} />
             );
           })}
@@ -503,9 +503,9 @@ function RouletteWheel({
           style={{ transform: `rotate(${renderAngle}rad)`, willChange: 'transform' }}>
           <defs>
             <radialGradient id="hubBYS" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#22C55E" />
-              <stop offset="60%" stopColor="#06B6D4" />
-              <stop offset="100%" stopColor="#0284C7" />
+              <stop offset="0%" stopColor="#FFBE0B" />
+              <stop offset="50%" stopColor="#FB5607" />
+              <stop offset="100%" stopColor="#8338EC" />
             </radialGradient>
             <filter id="txtShadow">
               <feDropShadow dx="0" dy="1" stdDeviation="1.5" floodColor="#000" floodOpacity="0.8" />
@@ -519,7 +519,7 @@ function RouletteWheel({
             return (
               <g key={i}>
                 <path d={`M ${CCX} ${CCY} L ${x1} ${y1} A ${R} ${R} 0 0 1 ${x2} ${y2} Z`}
-                  fill={SEG_COLORS[i] ?? '#06B6D4'} stroke="#0E7490" strokeWidth="2" />
+                  fill={SEG_COLORS[i] ?? '#FB5607'} stroke="#0a0a0a" strokeWidth="2" />
                 {!hideNumbers && (
                   <text x={tx} y={ty} textAnchor="middle" dominantBaseline="middle"
                     fontSize="18" fontFamily="monospace" fontWeight="900" fill={SEG_TEXT_COLORS[i] ?? '#ffffff'}
@@ -540,8 +540,8 @@ function RouletteWheel({
               <>
                 {/* Solid gold fill — blinks fully on/off */}
                 <path d={`M ${CCX} ${CCY} L ${CCX + R * Math.cos(sA)} ${CCY + R * Math.sin(sA)} A ${R} ${R} 0 0 1 ${CCX + R * Math.cos(eA)} ${CCY + R * Math.sin(eA)} Z`}
-                  fill="#22C55E" opacity={segBlink ? 1 : 0}
-                  style={{ filter: 'drop-shadow(0 0 18px #22C55E) drop-shadow(0 0 8px #06B6D4)', transition: 'opacity 0.12s ease' }} />
+                  fill="#FFBE0B" opacity={segBlink ? 1 : 0}
+                  style={{ filter: 'drop-shadow(0 0 18px #FFBE0B) drop-shadow(0 0 8px #FB5607)', transition: 'opacity 0.12s ease' }} />
                 {/* Bright white flash overlay on blink-on */}
                 <path d={`M ${CCX} ${CCY} L ${CCX + R * Math.cos(sA)} ${CCY + R * Math.sin(sA)} A ${R} ${R} 0 0 1 ${CCX + R * Math.cos(eA)} ${CCY + R * Math.sin(eA)} Z`}
                   fill="#ffffff" opacity={segBlink ? 0.35 : 0}
@@ -549,25 +549,25 @@ function RouletteWheel({
               </>
             );
           })()}
-          <circle cx={CCX} cy={CCY} r={R} fill="none" stroke="#0E7490" strokeWidth="3" opacity="0.9" />
+          <circle cx={CCX} cy={CCY} r={R} fill="none" stroke="#8338EC" strokeWidth="3" opacity="0.9" />
           {Array.from({ length: 8 }).map((_, i) => {
             const a = (i / 8) * TWO_PI;
             return <line key={i} x1={CCX + 28 * Math.cos(a)} y1={CCY + 28 * Math.sin(a)}
               x2={CCX + 52 * Math.cos(a)} y2={CCY + 52 * Math.sin(a)}
-              stroke="#0E7490" strokeWidth="3" opacity="0.8" strokeLinecap="round" />;
+              stroke="#FB5607" strokeWidth="3" opacity="0.8" strokeLinecap="round" />;
           })}
-          <circle cx={CCX} cy={CCY} r={52} fill="#22C55E" stroke="#0E7490" strokeWidth="4" />
-          <circle cx={CCX} cy={CCY} r={28} fill="#06B6D4" stroke="#22C55E" strokeWidth="2" />
+          <circle cx={CCX} cy={CCY} r={52} fill="#FB5607" stroke="#FFBE0B" strokeWidth="4" />
+          <circle cx={CCX} cy={CCY} r={28} fill="#8338EC" stroke="#FB5607" strokeWidth="2" />
           <text x={CCX} y={CCY} textAnchor="middle" dominantBaseline="middle" fontSize="22" fill="#ffffff" fontWeight="900">✶</text>
         </svg>
         <div className="absolute left-1/2 z-20"
           style={{ top: '-3.5%', transform: `translateX(-50%) rotate(${pointerDeg}deg)`,
             transformOrigin: '50% 80%', transition: pointerDeg === 0 ? 'transform 60ms ease-out' : 'none',
-            filter: 'drop-shadow(0 7px 0 rgba(6,182,212,0.4))', willChange: 'transform' }}>
+            filter: 'drop-shadow(0 7px 0 rgba(251,86,7,0.5))', willChange: 'transform' }}>
           <svg width="44" height="56" viewBox="0 0 68 82" overflow="visible">
             <path d="M34 78 5 13Q0 2 13 2h42q13 0 8 11L34 78Z"
-              fill="#22C55E" stroke="#0E7490" strokeWidth="5" strokeLinejoin="round" />
-            <circle cx="34" cy="15" r="7" fill="#06B6D4" />
+              fill="#FB5607" stroke="#FFBE0B" strokeWidth="5" strokeLinejoin="round" />
+            <circle cx="34" cy="15" r="7" fill="#8338EC" />
           </svg>
         </div>
       </div>
@@ -576,13 +576,13 @@ function RouletteWheel({
           <>
             <p className="text-bys-yellow/70 text-xs uppercase tracking-widest font-bold">Wheel landed on</p>
             <p className="font-black font-mono text-5xl"
-              style={{ color: '#FFBE0B', textShadow: '0 0 32px #FFBE0B, 0 0 64px #FB560755' }}>
+              style={{ color: '#FFBE0B', textShadow: '0 0 32px #FFBE0B, 0 0 64px #8338EC88' }}>
               #{padTicket(landingNum, max)}
             </p>
           </>
         ) : running ? (
           <p className="font-black text-xl uppercase tracking-widest animate-pulse"
-            style={{ color: glowColor, textShadow: `0 0 16px ${glowColor}` }}>
+            style={{ color: glowColor, textShadow: `0 0 20px ${glowColor}, 0 0 40px ${glowColor}55` }}>
             {sd > 0.7 ? '🔥 Almost…' : sd > 0.3 ? '⏳ Slowing…' : '🎡 Spinning…'}
           </p>
         ) : null}

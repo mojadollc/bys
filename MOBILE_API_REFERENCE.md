@@ -352,7 +352,7 @@ POST /api/support/conversation/message
 
 ---
 
-## 📊 Analytics & Tracking
+## 📊 Analytics & Visitor Intelligence
 
 | Method | URL | Auth | Description |
 |--------|-----|------|-------------|
@@ -373,10 +373,74 @@ POST /api/tracking/event
 {
   "visitorId": "<device-uuid>",
   "userId": "<user-id-if-logged-in>",
-  "type": "slot_selected",
+  "type": "RAFFLE_VIEW",
   "raffleId": "<uuid>",
-  "slotNumbers": [42]
+  "raffleTitle": "Grand Draw 2026",
+  "slotNumbers": [42],
+  "referrer": "",
+  "utmSource": "",
+  "utmMedium": "",
+  "utmCampaign": "",
+  "metadata": {}
 }
+```
+
+> ⚠️ `visitorId` must be a stable UUID generated once per device install and persisted in SharedPreferences. Never regenerate it on each launch.
+
+### Valid `type` values for `POST /api/tracking/event`
+
+| Type | When to fire |
+|------|--------------|
+| `PAGE_VIEW` | Every screen open |
+| `RAFFLE_VIEW` | User opens raffle detail screen |
+| `SLOT_CHECKED` | User opens the slot grid |
+| `SLOT_SELECTED` | User taps/selects a slot |
+| `CHECKOUT_STARTED` | User proceeds to payment (before opening HitPay) |
+| `CHECKOUT_ABANDONED` | User backs out / closes payment tab without completing |
+| `PURCHASE_COMPLETED` | Payment redirect success intercepted (WebView/Custom Tab) |
+
+> `LEAD_CAPTURED` is fired automatically by the server when `POST /api/tracking/lead` is called — do not fire it manually.
+
+### Lead Capture (pre-registration interest form)
+```json
+POST /api/tracking/lead
+{
+  "visitorId": "<device-uuid>",
+  "name": "Juan dela Cruz",
+  "email": "user@example.com",
+  "phone": "+639171234567",
+  "raffleId": "<uuid>",
+  "raffleTitle": "Grand Draw 2026",
+  "slotNumbers": [42, 43],
+  "consentGiven": true,
+  "source": "android_app"
+}
+```
+
+### Recommended tracking sequence on Android
+
+```
+App open
+  → POST /api/tracking/event  { type: "PAGE_VIEW", visitorId, path: "/home" }
+  → GET  /api/referral-links/click/:slug  (if opened via referral deep link)
+
+Raffle screen opened
+  → POST /api/tracking/event  { type: "RAFFLE_VIEW", visitorId, raffleId, raffleTitle }
+
+Slot grid opened
+  → POST /api/tracking/event  { type: "SLOT_CHECKED", visitorId, raffleId }
+
+Slot tapped
+  → POST /api/tracking/event  { type: "SLOT_SELECTED", visitorId, raffleId, slotNumbers: [42] }
+
+Pay button tapped
+  → POST /api/tracking/event  { type: "CHECKOUT_STARTED", visitorId, raffleId, slotNumbers: [42,43] }
+
+User closes payment tab without paying
+  → POST /api/tracking/event  { type: "CHECKOUT_ABANDONED", visitorId, raffleId, slotNumbers: [42,43] }
+
+Payment success redirect intercepted
+  → POST /api/tracking/event  { type: "PURCHASE_COMPLETED", visitorId, userId, raffleId, slotNumbers: [42,43] }
 ```
 
 ---

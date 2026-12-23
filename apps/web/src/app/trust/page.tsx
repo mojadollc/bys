@@ -178,7 +178,7 @@ export default async function TrustPage() {
         />
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {TRUST_PILLARS.map(({ icon: Icon, title, desc, points }) => (
-            <div key={title} className="card p-6">
+            <div key={title} className="bg-[#1a1a1a] border border-[#2d2d2d] rounded-2xl p-6">
               <div className="w-12 h-12 rounded-2xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center mb-4">
                 <Icon className="w-6 h-6 text-brand-500" />
               </div>
@@ -209,7 +209,7 @@ export default async function TrustPage() {
           />
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {winnerStories.map((s) => (
-              <div key={s.id} className="card p-0 overflow-hidden flex flex-col">
+              <div key={s.id} className="bg-[#1a1a1a] border border-[#2d2d2d] rounded-2xl p-0 overflow-hidden flex flex-col">
                 {s.imageUrl && (
                   <img src={s.imageUrl} alt={s.winnerName} className="w-full h-48 object-cover" />
                 )}
@@ -257,7 +257,7 @@ export default async function TrustPage() {
           centered
         />
         <div className="max-w-xl mx-auto">
-          <div className="card overflow-hidden">
+          <div className="bg-[#1a1a1a] border border-[#2d2d2d] rounded-2xl overflow-hidden">
             <div className="grid grid-cols-4 text-xs font-semibold text-white/50 uppercase tracking-wider px-5 py-3 border-b border-white/10 bg-white/5">
               <span>Method</span>
               <span className="text-center">Fee %</span>

@@ -122,7 +122,7 @@ export function PWAInstallBanner({ children }: { children?: React.ReactNode }) {
             <div className="bg-gradient-to-r from-[#ea6c0a] to-[#f97316] px-6 pt-6 pb-7 flex items-center gap-4">
               <div className="w-16 h-16 rounded-2xl overflow-hidden bg-white flex-shrink-0 shadow-md flex items-center justify-center p-1">
                 <Image
-                  src="/icons/icon-192.png"
+                  src="/icons/pwa-icon.png"
                   alt="MyLuckyWheels"
                   width={56}
                   height={56}

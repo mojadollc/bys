@@ -417,13 +417,11 @@ function EventCard({ event, open, setOpen, onRefresh }: {
               <ExternalLink className="w-3 h-3" /> Arena
             </Link>
           )}
-          {!isCompleted && (
-            <button type="button" onClick={(e) => { e.stopPropagation(); if (!confirm(`Delete "${event.title}"?`)) return; act('delete', () => adminApi.deleteDrawEvent(event.id)); }}
-              disabled={!!busy} className="p-1.5 rounded-lg text-gray-600 hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-40 touch-manipulation">
+          <button type="button" onClick={(e) => { e.stopPropagation(); if (!confirm(`Delete "${event.title}"? This will also delete all draw records and tickets.`)) return; act('delete', () => adminApi.deleteDrawEvent(event.id)); }}
+              disabled={!!busy || isLive} title={isLive ? 'Cannot delete a live draw' : 'Delete event'}
+              className="p-1.5 rounded-lg text-gray-600 hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-40 touch-manipulation">
               {busy === 'delete' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
             </button>
-          )}
-          {open ? <ChevronUp className="w-4 h-4 text-gray-500" /> : <ChevronDown className="w-4 h-4 text-gray-500" />}
         </div>
       </button>
 

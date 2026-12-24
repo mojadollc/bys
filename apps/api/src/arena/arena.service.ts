@@ -105,15 +105,22 @@ export class ArenaService {
   async deleteEvent(drawEventId: string, ctx: AuditContext) {
     const ev = await this.prisma.drawEvent.findUnique({ where: { id: drawEventId } });
     if (!ev) throw new NotFoundException('Draw event not found');
-    if (ev.status !== 'SCHEDULED' || ev.scrambleStartedAt) {
-      throw new BadRequestException('Cannot delete a started draw event or its audit records');
-    }
+    if (ev.status === 'LIVE') throw new BadRequestException('Cannot delete a draw event that is currently live');
+
     await this.prisma.$transaction(async (tx) => {
       await tx.liveDrawPick.deleteMany({ where: { drawEventId } });
       await tx.drawMechanic.deleteMany({ where: { drawEventId } });
       await tx.witnessApproval.deleteMany({ where: { drawEventId } });
       await tx.drawSnapshot.deleteMany({ where: { drawEventId } });
+      // If a Draw record exists (completed draw), delete it and its claim
+      const draw = await tx.draw.findUnique({ where: { raffleId: ev.raffleId } });
+      if (draw) {
+        await tx.winnerClaim.deleteMany({ where: { drawId: draw.id } });
+        await tx.draw.delete({ where: { id: draw.id } });
+      }
       await tx.drawEvent.delete({ where: { id: drawEventId } });
+      // Reset raffle status back to ACTIVE so it can be reused or deleted
+      await tx.raffle.update({ where: { id: ev.raffleId }, data: { status: 'ACTIVE' } });
     });
     await this.audit.log(ctx, 'DRAW_EVENT_UPDATED', 'DrawEvent', drawEventId, ev, null);
     return { message: 'Draw event deleted' };

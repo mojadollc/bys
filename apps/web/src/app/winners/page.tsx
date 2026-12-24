@@ -55,7 +55,6 @@ export default function WinnersPage() {
             {[
               { value: stories.length || '—', label: 'Winners' },
               { value: '100%', label: 'Live Verified' },
-              { value: 'DTI', label: 'Registered' },
             ].map(({ value, label }) => (
               <div key={label} className="text-center">
                 <p className="text-white font-black text-2xl">{value}</p>

@@ -2,9 +2,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
   Shield, CheckCircle2, FileText, Lock, Eye, Award,
-  Banknote, PhoneCall, RefreshCw, Users, Zap, HeartHandshake, Trophy, Quote,
+  Banknote, PhoneCall, RefreshCw, Users, Zap, HeartHandshake, Quote,
 } from 'lucide-react';
 import { Section, SectionHeader } from '@/components/ui/Section';
+import ScrollReveal from '@/components/ui/ScrollReveal';
 
 export const metadata: Metadata = {
   title: 'Trust & Transparency — Legit Online Raffle Philippines | MyLuckyWheels',
@@ -130,18 +131,24 @@ export default async function TrustPage() {
   const winnerStories = await getWinnerStories();
   return (
     <>
+      <ScrollReveal />
+
       {/* Hero */}
-      <div className="bg-hero-gradient pt-[var(--nav-height)]">
-        <div className="container-bys py-8">
+      <div className="bg-hero-gradient pt-[var(--nav-height)] relative overflow-hidden">
+        {/* Animated background orbs */}
+        <div className="absolute top-0 left-1/4 w-96 h-96 rounded-full bg-brand-500/10 blur-3xl animate-float-y pointer-events-none" style={{ animationDelay: '0s' }} />
+        <div className="absolute bottom-0 right-1/4 w-80 h-80 rounded-full bg-bys-purple/10 blur-3xl animate-float-y pointer-events-none" style={{ animationDelay: '1.8s' }} />
+
+        <div className="container-bys py-8 relative">
           <div className="max-w-2xl">
-            <div className="flex items-center gap-2 mb-4">
+            <div className="flex items-center gap-2 mb-4 animate-reveal-right delay-0">
               <Shield className="w-6 h-6 text-brand-500" />
               <span className="text-brand-500 font-semibold text-sm uppercase tracking-widest">Trust Center</span>
             </div>
-            <h1 className="text-5xl font-black text-white mb-4">
+            <h1 className="text-5xl font-black text-white mb-4 animate-blur-in delay-100">
               Why You Can <span className="gradient-text">Trust MyLuckyWheels</span>
             </h1>
-            <p className="text-white/70 text-xl leading-relaxed">
+            <p className="text-white/70 text-xl leading-relaxed animate-reveal-up delay-200">
               We built MyLuckyWheels on a foundation of transparency, fairness, and accountability. Here's exactly how we protect you and your money.
             </p>
           </div>
@@ -153,12 +160,16 @@ export default async function TrustPage() {
         <div className="container-bys py-6">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
             {[
-              { icon: '🏆', value: '100%', label: 'Winner rate — every raffle' },
-              { icon: '🔴', value: 'Live', label: 'Every draw streamed publicly' },
-              { icon: '🔒', value: 'BSP', label: 'Licensed payment gateway' },
-              { icon: '📋', value: 'SHA-256', label: 'Verifiable draw hash' },
-            ].map(({ icon, value, label }) => (
-              <div key={label} className="text-center">
+              { icon: '🏆', value: '100%', label: 'Winner rate — every raffle', delay: 0 },
+              { icon: '🔴', value: 'Live', label: 'Every draw streamed publicly', delay: 100 },
+              { icon: '🔒', value: 'BSP', label: 'Licensed payment gateway', delay: 200 },
+              { icon: '📋', value: 'SHA-256', label: 'Verifiable draw hash', delay: 300 },
+            ].map(({ icon, value, label, delay }) => (
+              <div
+                key={label}
+                className="text-center reveal"
+                style={{ transitionDelay: `${delay}ms` }}
+              >
                 <div className="text-3xl mb-2">{icon}</div>
                 <div className="text-3xl font-black text-white mb-1">{value}</div>
                 <div className="text-white/50 text-sm">{label}</div>
@@ -177,9 +188,13 @@ export default async function TrustPage() {
           centered
         />
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {TRUST_PILLARS.map(({ icon: Icon, title, desc, points }) => (
-            <div key={title} className="bg-[#1a1a1a] border border-[#2d2d2d] rounded-2xl p-6">
-              <div className="w-12 h-12 rounded-2xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center mb-4">
+          {TRUST_PILLARS.map(({ icon: Icon, title, desc, points }, i) => (
+            <div
+              key={title}
+              className="shimmer-card reveal bg-[#1a1a1a] border border-[#2d2d2d] rounded-2xl p-6 hover:border-brand-500/30 hover:shadow-brand transition-all duration-500"
+              style={{ transitionDelay: `${(i % 3) * 100}ms` }}
+            >
+              <div className="w-12 h-12 rounded-2xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center mb-4 transition-transform duration-300 group-hover:scale-110">
                 <Icon className="w-6 h-6 text-brand-500" />
               </div>
               <h3 className="text-white font-bold text-lg mb-2">{title}</h3>
@@ -208,10 +223,20 @@ export default async function TrustPage() {
             dark
           />
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {winnerStories.map((s) => (
-              <div key={s.id} className="bg-[#1a1a1a] border border-[#2d2d2d] rounded-2xl p-0 overflow-hidden flex flex-col">
+            {winnerStories.map((s, i) => (
+              <div
+                key={s.id}
+                className="shimmer-card reveal-scale bg-[#1a1a1a] border border-[#2d2d2d] rounded-2xl p-0 overflow-hidden flex flex-col hover:border-brand-500/30 hover:-translate-y-1 transition-all duration-500"
+                style={{ transitionDelay: `${(i % 3) * 120}ms` }}
+              >
                 {s.imageUrl && (
-                  <img src={s.imageUrl} alt={s.winnerName} className="w-full h-48 object-cover" />
+                  <div className="overflow-hidden h-48">
+                    <img
+                      src={s.imageUrl}
+                      alt={s.winnerName}
+                      className="w-full h-full object-cover transition-transform duration-700 hover:scale-105"
+                    />
+                  </div>
                 )}
                 <div className="p-5 flex flex-col flex-1">
                   <Quote className="w-5 h-5 text-brand-500 mb-2 flex-shrink-0" />
@@ -238,8 +263,12 @@ export default async function TrustPage() {
           dark
         />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {HOW_DRAW_WORKS.map(({ step, title, desc }) => (
-            <div key={step} className="bg-dark-700 border border-dark-500 rounded-2xl p-5">
+          {HOW_DRAW_WORKS.map(({ step, title, desc }, i) => (
+            <div
+              key={step}
+              className="reveal bg-dark-700 border border-dark-500 rounded-2xl p-5 hover:border-brand-500/30 transition-all duration-300"
+              style={{ transitionDelay: `${i * 80}ms` }}
+            >
               <div className="text-brand-500 font-black text-3xl mb-3 font-mono">{step}</div>
               <h4 className="text-white font-bold mb-2">{title}</h4>
               <p className="text-dark-100 text-sm leading-relaxed">{desc}</p>
@@ -256,7 +285,7 @@ export default async function TrustPage() {
           subtitle="We pass through payment gateway fees at cost — no markup. You always see the exact total before paying."
           centered
         />
-        <div className="max-w-xl mx-auto">
+        <div className="max-w-xl mx-auto reveal">
           <div className="bg-[#1a1a1a] border border-[#2d2d2d] rounded-2xl overflow-hidden">
             <div className="grid grid-cols-4 text-xs font-semibold text-white/50 uppercase tracking-wider px-5 py-3 border-b border-white/10 bg-white/5">
               <span>Method</span>
@@ -264,8 +293,11 @@ export default async function TrustPage() {
               <span className="text-center">Fixed</span>
               <span className="text-right">Note</span>
             </div>
-            {PAYMENT_METHODS.map(({ name, fee, fixed, note }) => (
-              <div key={name} className="grid grid-cols-4 items-center px-5 py-3.5 border-b border-white/10 last:border-0 text-sm">
+            {PAYMENT_METHODS.map(({ name, fee, fixed, note }, i) => (
+              <div
+                key={name}
+                className="grid grid-cols-4 items-center px-5 py-3.5 border-b border-white/10 last:border-0 text-sm hover:bg-white/5 transition-colors duration-200"
+              >
                 <span className="text-white font-medium">{name}</span>
                 <span className="text-center text-white/70">{fee}</span>
                 <span className="text-center text-white/70">{fixed}</span>
@@ -281,9 +313,9 @@ export default async function TrustPage() {
 
       {/* Verify a draw */}
       <Section dark>
-        <div className="max-w-2xl mx-auto text-center">
+        <div className="max-w-2xl mx-auto text-center reveal">
           <div className="w-16 h-16 rounded-2xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center mx-auto mb-6">
-            <RefreshCw className="w-8 h-8 text-brand-500" />
+            <RefreshCw className="w-8 h-8 text-brand-500 animate-spin" style={{ animationDuration: '4s' }} />
           </div>
           <h2 className="text-3xl font-bold text-white mb-4">Verify Any Draw Yourself</h2>
           <p className="text-slate-300 mb-8 leading-relaxed">
@@ -310,7 +342,7 @@ export default async function TrustPage() {
 
       {/* Contact compliance */}
       <Section>
-        <div className="max-w-2xl mx-auto text-center">
+        <div className="max-w-2xl mx-auto text-center reveal">
           <div className="w-16 h-16 rounded-2xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center mx-auto mb-6">
             <PhoneCall className="w-8 h-8 text-brand-500" />
           </div>
@@ -320,11 +352,15 @@ export default async function TrustPage() {
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
             {[
-              { icon: PhoneCall, label: 'Phone / Viber', value: '+63 917 000 0000' },
-              { icon: FileText,  label: 'Email',         value: 'compliance@myluckywheels.com' },
-              { icon: Users,     label: 'Facebook',      value: 'fb.com/MyLuckyWheels' },
-            ].map(({ icon: Icon, label, value }) => (
-              <div key={label} className="bg-white/5 border border-white/10 rounded-2xl p-4 text-center">
+              { icon: PhoneCall, label: 'Phone / Viber', value: '+63 917 000 0000', delay: 0 },
+              { icon: FileText,  label: 'Email',         value: 'compliance@myluckywheels.com', delay: 100 },
+              { icon: Users,     label: 'Facebook',      value: 'fb.com/MyLuckyWheels', delay: 200 },
+            ].map(({ icon: Icon, label, value, delay }) => (
+              <div
+                key={label}
+                className="reveal bg-white/5 border border-white/10 rounded-2xl p-4 text-center hover:bg-white/10 hover:border-white/20 transition-all duration-300"
+                style={{ transitionDelay: `${delay}ms` }}
+              >
                 <Icon className="w-5 h-5 text-brand-500 mx-auto mb-2" />
                 <p className="text-white/50 text-xs mb-1">{label}</p>
                 <p className="text-white text-sm font-medium">{value}</p>

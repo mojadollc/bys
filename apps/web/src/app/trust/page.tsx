@@ -42,7 +42,7 @@ export const metadata: Metadata = {
 async function getWinnerStories() {
   try {
     const base = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
-    const res = await fetch(`${base}/winner-stories`, { next: { revalidate: 300 } });
+    const res = await fetch(`${base}/winner-stories`, { cache: 'no-store' });
     if (!res.ok) return [];
     return res.json() as Promise<{ id: string; winnerName: string; carName: string; imageUrl: string; quote: string; raffleTitle: string; drawnAt: string }[]>;
   } catch { return []; }

@@ -186,6 +186,15 @@ export default function AdminRafflesPage() {
     } finally { setSaving(false); }
   }
 
+  async function handleToggleStatus(r: Raffle) {
+    const next = r.status === 'ACTIVE' ? 'DRAFT' : 'ACTIVE';
+    if (!confirm(`${next === 'ACTIVE' ? 'Publish' : 'Unpublish'} "${r.title}"?\n\n${
+      next === 'ACTIVE' ? 'It will appear on the website and app.' : 'It will be hidden from the website and app.'
+    }`)) return;
+    try { await adminApi.updateRaffle(r.id, { status: next }); await load(); }
+    catch (e: unknown) { setError(e instanceof Error ? e.message : 'Failed'); }
+  }
+
   async function handleDelete(r: Raffle) {
     if (!confirm(`Delete raffle "${r.title}"?`)) return;
     try { await adminApi.deleteRaffle(r.id); await load(); }
@@ -236,7 +245,17 @@ export default function AdminRafflesPage() {
                       <div className="h-1.5 bg-indigo-500 rounded-full" style={{ width: `${Math.min(100, (r.soldTickets / r.maxTickets) * 100)}%` }} />
                     </div>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => handleToggleStatus(r)}
+                      disabled={r.status === 'COMPLETED' || r.status === 'CANCELLED'}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors touch-manipulation disabled:opacity-40 ${
+                        r.status === 'ACTIVE'
+                          ? 'bg-amber-50 text-amber-700 border border-amber-200 active:bg-amber-100'
+                          : 'bg-emerald-50 text-emerald-700 border border-emerald-200 active:bg-emerald-100'
+                      }`}>
+                      {r.status === 'ACTIVE' ? 'Unpublish' : 'Publish'}
+                    </button>
                     <button onClick={() => openEdit(r)} className="p-2 rounded-xl text-slate-400 active:text-indigo-600 active:bg-indigo-50 transition-colors touch-manipulation"><Pencil className="w-4 h-4" /></button>
                     <button onClick={() => handleDelete(r)} className="p-2 rounded-xl text-slate-400 active:text-red-600 active:bg-red-50 transition-colors touch-manipulation"><Trash2 className="w-4 h-4" /></button>
                   </div>
@@ -280,6 +299,16 @@ export default function AdminRafflesPage() {
                     </td>
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3 justify-end">
+                        <button
+                          onClick={() => handleToggleStatus(r)}
+                          disabled={r.status === 'COMPLETED' || r.status === 'CANCELLED'}
+                          className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors disabled:opacity-40 ${
+                            r.status === 'ACTIVE'
+                              ? 'bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100'
+                              : 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
+                          }`}>
+                          {r.status === 'ACTIVE' ? 'Unpublish' : 'Publish'}
+                        </button>
                         <button onClick={() => openEdit(r)} className="text-slate-400 hover:text-indigo-600 transition-colors"><Pencil className="w-4 h-4" /></button>
                         <button onClick={() => handleDelete(r)} className="text-slate-400 hover:text-red-600 transition-colors"><Trash2 className="w-4 h-4" /></button>
                       </div>

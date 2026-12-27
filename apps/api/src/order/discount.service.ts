@@ -12,6 +12,7 @@ export class CreateDiscountDto {
 }
 
 export class UpdateDiscountDto {
+  @ApiPropertyOptional() @IsOptional() @IsString() raffleId?: string | null;
   @ApiPropertyOptional() @IsOptional() @IsInt() @Min(2) minTickets?: number;
   @ApiPropertyOptional({ enum: ['FIXED', 'PERCENT'] }) @IsOptional() @IsIn(['FIXED', 'PERCENT']) discountType?: 'FIXED' | 'PERCENT';
   @ApiPropertyOptional() @IsOptional() @IsNumber() @IsPositive() discountValue?: number;
@@ -63,6 +64,7 @@ export class DiscountService {
     return this.prisma.multiTicketDiscount.update({
       where: { id },
       data: {
+        ...('raffleId'      in dto && { raffleId:      dto.raffleId ?? null }),
         ...(dto.minTickets    !== undefined && { minTickets:    dto.minTickets }),
         ...(dto.discountType  !== undefined && { discountType:  dto.discountType }),
         ...(dto.discountValue !== undefined && { discountValue: dto.discountValue }),

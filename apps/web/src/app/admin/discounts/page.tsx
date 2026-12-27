@@ -24,7 +24,7 @@ function DiscountModal({
     raffleId:      initial?.raffleId      ?? '',
     minTickets:    initial?.minTickets    ?? 2,
     discountType:  initial?.discountType  ?? 'FIXED' as 'FIXED' | 'PERCENT',
-    discountValue: initial?.discountValue ?? 0,
+    discountValue: initial?.discountValue != null ? Number(initial.discountValue) : 0,
     label:         initial?.label         ?? '',
     isActive:      initial?.isActive      ?? true,
   });
@@ -152,12 +152,12 @@ function DiscountModal({
                   max={form.discountType === 'PERCENT' ? 100 : undefined}
                   className={`${inputCls} flex-1`}
                   value={form.discountValue || ''}
-                  onChange={(e) => set('discountValue', parseFloat(e.target.value))}
+                  onChange={(e) => set('discountValue', e.target.value === '' ? 0 : parseFloat(e.target.value))}
                 />
               </div>
               <p className="text-xs text-slate-400 mt-1">
                 {form.discountType === 'FIXED'
-                  ? `₱${(form.discountValue || 0).toFixed(2)} off the total when buying ${form.minTickets}+ tickets`
+                  ? `₱${(Number(form.discountValue) || 0).toFixed(2)} off the total when buying ${form.minTickets}+ tickets`
                   : `${form.discountValue || 0}% off the subtotal when buying ${form.minTickets}+ tickets`}
               </p>
             </div>

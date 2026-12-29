@@ -117,7 +117,8 @@ function LoginForm() {
     setError('');
     setLoading(true);
     try {
-      await login(emailForm.email, emailForm.password);
+      const user = await login(emailForm.email, emailForm.password);
+      router.push(user.role === 'ADMIN' || user.role === 'SUB_ADMIN' ? '/admin' : from);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Login failed');
     } finally {

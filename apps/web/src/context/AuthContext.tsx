@@ -6,7 +6,7 @@ import { tokenStore } from '@/lib/auth/tokens';
 interface AuthState {
   user: AuthUser | null;
   loading: boolean;
-  login:        (email: string, password: string) => Promise<void>;
+  login:        (email: string, password: string) => Promise<AuthUser>;
   phoneLogin:   (data: { user: AuthUser; accessToken: string; refreshToken: string }) => void;
   guestLogin:   (name: string, email?: string, phone?: string) => Promise<void>;
   upgradeGuest: (password: string) => Promise<void>;
@@ -56,10 +56,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(data.user);
   }, []);
 
-  const login = useCallback(async (email: string, password: string) => {
+  const login = useCallback(async (email: string, password: string): Promise<AuthUser> => {
     const data = await authApi.login({ email, password });
     tokenStore.setTokens(data.accessToken, data.refreshToken);
     setUser(data.user);
+    return data.user;
   }, []);
 
   const register = useCallback(async (data: { email: string; name: string; password: string; referralCode?: string }) => {

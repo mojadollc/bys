@@ -5,6 +5,7 @@ import { PWAProvider, PWAInstallBanner } from '@/components/pwa/PWAProvider';
 import { RootShell } from '@/components/layout/RootShell';
 import { ChristmasOverlay } from '@/components/ui/ChristmasOverlay';
 import { FcmPrompt } from '@/components/pwa/FcmPrompt';
+import LiveBuyerToast from '@/components/ui/LiveBuyerToast';
 
 const SITE_URL = 'https://myluckywheels.com';
 const OG_IMAGE = `${SITE_URL}/og-image.jpg`; // 1200×630 — place this file in /public/
@@ -274,6 +275,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <PWAProvider />
           <ChristmasOverlay />
           <FcmPrompt />
+          <LiveBuyerToast />
           {/* PWAInstallBanner wraps everything so MobileNav can access the install context */}
           <PWAInstallBanner>
             <RootShell>{children}</RootShell>

@@ -216,39 +216,71 @@ export default async function TrustPage() {
       {winnerStories.length > 0 && (
         <Section dark>
           <SectionHeader
-            eyebrow="Real Winners. Real Cars."
-            title="Winner Stories"
-            subtitle="Every raffle has a winner. Here are some of theirs."
+            eyebrow="Every Raffle Has a Winner"
+            title="Here are some of theirs."
+            subtitle="Real people. Real draws. Real cars handed over."
             centered
             dark
           />
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {winnerStories.map((s, i) => (
-              <div
-                key={s.id}
-                className="shimmer-card reveal-scale bg-[#1a1a1a] border border-[#2d2d2d] rounded-2xl p-0 overflow-hidden flex flex-col hover:border-brand-500/30 hover:-translate-y-1 transition-all duration-500"
-                style={{ transitionDelay: `${(i % 3) * 120}ms` }}
-              >
-                {s.imageUrl && (
-                  <div className="overflow-hidden h-48">
-                    <img
-                      src={s.imageUrl}
-                      alt={s.winnerName}
-                      className="w-full h-full object-cover transition-transform duration-700 hover:scale-105"
-                    />
+            {winnerStories.map((s, i) => {
+              const initials = s.winnerName.trim().split(/\s+/).map((w: string) => w[0]).join('').slice(0, 2).toUpperCase();
+              const drawDate = new Date(s.drawnAt).toLocaleDateString('en-PH', { year: 'numeric', month: 'long', day: 'numeric' });
+              const GRAD = ['#FFBE0B,#FB5607','#FB5607,#FF006E','#8338EC,#3A86FF','#FF006E,#FFBE0B'];
+              return (
+                <div
+                  key={s.id}
+                  className="shimmer-card reveal-scale bg-[#141414] border border-[#2a2a2a] rounded-2xl overflow-hidden flex flex-col hover:border-brand-500/40 hover:-translate-y-1 hover:shadow-[0_8px_32px_rgba(255,190,11,0.08)] transition-all duration-500"
+                  style={{ transitionDelay: `${(i % 3) * 120}ms` }}
+                >
+                  {/* Photo or gradient avatar header */}
+                  <div className="relative h-52 flex-shrink-0 overflow-hidden">
+                    {s.imageUrl ? (
+                      <img src={s.imageUrl} alt={s.winnerName} className="w-full h-full object-cover transition-transform duration-700 hover:scale-105" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center" style={{ background: `linear-gradient(135deg, ${GRAD[i % 4]})` }}>
+                        <span className="text-white font-black text-5xl opacity-80">{initials}</span>
+                      </div>
+                    )}
+                    {/* Verified badge */}
+                    <div className="absolute top-3 left-3 flex items-center gap-1.5 bg-black/60 backdrop-blur-sm text-emerald-400 text-xs font-bold px-2.5 py-1 rounded-full">
+                      <CheckCircle2 className="w-3 h-3" /> Verified Winner
+                    </div>
+                    {/* Car name overlay */}
+                    <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 to-transparent px-4 py-3">
+                      <p className="text-white font-black text-base leading-tight">{s.carName}</p>
+                      <p className="text-white/50 text-xs mt-0.5">{s.raffleTitle}</p>
+                    </div>
                   </div>
-                )}
-                <div className="p-5 flex flex-col flex-1">
-                  <Quote className="w-5 h-5 text-brand-500 mb-2 flex-shrink-0" />
-                  <p className="text-dark-100 text-sm leading-relaxed italic flex-1">"{s.quote}"</p>
-                  <div className="mt-4 pt-4 border-t border-dark-600">
-                    <p className="text-white font-bold text-sm">{s.winnerName}</p>
-                    <p className="text-brand-400 text-xs font-medium">{s.carName}</p>
-                    <p className="text-dark-300 text-xs mt-0.5">{s.raffleTitle}</p>
+
+                  {/* Quote + identity */}
+                  <div className="p-5 flex flex-col flex-1 gap-4">
+                    {/* Quote */}
+                    <div className="relative">
+                      <Quote className="w-4 h-4 text-brand-500 mb-2 opacity-70" />
+                      <p className="text-white/75 text-sm leading-relaxed italic">&ldquo;{s.quote}&rdquo;</p>
+                    </div>
+
+                    {/* Winner identity row */}
+                    <div className="mt-auto pt-4 border-t border-white/10 flex items-center gap-3">
+                      {/* Avatar */}
+                      <div
+                        className="w-9 h-9 rounded-full flex items-center justify-center text-white font-black text-xs flex-shrink-0 ring-2 ring-brand-500/30"
+                        style={{ background: `linear-gradient(135deg, ${GRAD[i % 4]})` }}
+                      >
+                        {initials}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-white font-bold text-sm truncate">{s.winnerName}</p>
+                        <p className="text-white/40 text-xs">{drawDate}</p>
+                      </div>
+                      {/* Trophy icon */}
+                      <Award className="w-5 h-5 text-brand-500 flex-shrink-0 opacity-70" />
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </Section>
       )}

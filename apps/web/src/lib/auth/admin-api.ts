@@ -164,6 +164,12 @@ export const adminApi = {
   getAbandonedCheckouts: (days = 30) => adminFetch<AbandonedCheckout[]>(`/tracking/abandoned?days=${days}`),
   getVisitorSessions:    (days = 30) => adminFetch<VisitorSession[]>(`/tracking/sessions?days=${days}`),
 
+  // ── Short Links ────────────────────────────────────────────────────────────
+  listShortLinks:   () => adminFetch<ShortLink[]>('/admin/short-links'),
+  createShortLink:  (data: { slug: string; destination: string; title?: string }) => adminFetch<ShortLink>('/admin/short-links', { method: 'POST', body: JSON.stringify(data) }),
+  updateShortLink:  (id: string, data: Partial<ShortLink>) => adminFetch<ShortLink>(`/admin/short-links/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  deleteShortLink:  (id: string) => adminFetch(`/admin/short-links/${id}`, { method: 'DELETE' }),
+
   // ── Events ─────────────────────────────────────────────────────────────────
   listAdminEvents:  () => adminFetch<SiteEvent[]>('/admin/events'),
   createEvent:      (data: Partial<SiteEvent>) => adminFetch<SiteEvent>('/admin/events', { method: 'POST', body: JSON.stringify(data) }),
@@ -472,6 +478,19 @@ export interface DiscountRule {
   createdAt: string;
   updatedAt: string;
   raffle?: { id: string; title: string } | null;
+}
+
+export interface ShortLink {
+  id: string;
+  slug: string;
+  destination: string;
+  title: string;
+  clicks: number;
+  isActive: boolean;
+  createdById: string;
+  createdBy?: { id: string; name: string; email: string | null };
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface SubAdminRecord {

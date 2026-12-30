@@ -182,6 +182,7 @@ model User {
   grantedPermissions SubAdminPermission[] @relation("SubAdminGranter")
   supportConversations SupportConversation[] @relation("UserSupport")
   blogPosts        BlogPost[]
+  shortLinks       ShortLink[]
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
@@ -789,6 +790,25 @@ model BlogPost {
   @@index([status])
   @@index([slug])
   @@map("blog_posts")
+}
+
+// ─── Short Links ─────────────────────────────────────────────────────────────
+
+model ShortLink {
+  id          String   @id @default(uuid())
+  slug        String   @unique  // e.g. "summer-draw"
+  destination String            // full URL to redirect to
+  title       String   @default("")  // admin label
+  clicks      Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdById String
+  createdBy   User     @relation(fields: [createdById], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([slug])
+  @@index([isActive])
+  @@map("short_links")
 }
 
 // ─── Winner Stories ─────────────────────────────────────────────────────────

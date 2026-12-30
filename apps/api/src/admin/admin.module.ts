@@ -13,14 +13,15 @@ import { ReferralLinkService } from './referral-link.service';
 import { AdminController, SubAdminMeController } from './admin.controller';
 import { VehicleController, CampaignController, WinnerStoryController } from './public.controller';
 import { ReferralLinkController } from './referral-link.controller';
+import { ShortLinkService, ShortLinkAdminController, ShortLinkRedirectController } from './short-link.service';
 import { R2Service } from '../common/r2.service';
 import { FirebaseService } from '../common/firebase.service';
 import { AdminOrSubAdminGuard } from '../auth/roles.guard';
 
 @Module({
   imports: [ScheduleModule.forRoot(), PrismaModule, NotificationModule],
-  controllers: [AdminController, SubAdminMeController, VehicleController, CampaignController, WinnerStoryController, ReferralLinkController],
-  providers: [AdminService, AuditService, VehicleService, CampaignService, WinnerStoryService, FraudService, ReferralLinkService, R2Service, FirebaseService, AdminOrSubAdminGuard, Reflector],
+  controllers: [AdminController, SubAdminMeController, VehicleController, CampaignController, WinnerStoryController, ReferralLinkController, ShortLinkAdminController, ShortLinkRedirectController],
+  providers: [AdminService, AuditService, VehicleService, CampaignService, WinnerStoryService, FraudService, ReferralLinkService, ShortLinkService, R2Service, FirebaseService, AdminOrSubAdminGuard, Reflector],
   exports: [AuditService, FraudService, ReferralLinkService, R2Service, AdminOrSubAdminGuard],
 })
 export class AdminModule {}

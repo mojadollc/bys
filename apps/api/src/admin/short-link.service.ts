@@ -88,6 +88,13 @@ export class ShortLinkService {
     return { message: 'Deleted' };
   }
 
+  async resolve(slug: string): Promise<{ destination: string } | null> {
+    const link = await this.prisma.shortLink.findUnique({ where: { slug } });
+    if (!link || !link.isActive) return null;
+    this.prisma.shortLink.update({ where: { id: link.id }, data: { clicks: { increment: 1 } } }).catch(() => {});
+    return { destination: link.destination };
+  }
+
   async redirect(slug: string, res: Response) {
     const link = await this.prisma.shortLink.findUnique({ where: { slug } });
     if (!link || !link.isActive) {
@@ -97,6 +104,21 @@ export class ShortLinkService {
     // Increment click count (fire-and-forget)
     this.prisma.shortLink.update({ where: { id: link.id }, data: { clicks: { increment: 1 } } }).catch(() => {});
     res.redirect(301, link.destination);
+  }
+}
+
+// ── Public resolve endpoint (called by Next.js SSR) ─────────────────────────
+
+@ApiTags('short-links')
+@Controller('admin/short-links/resolve')
+export class ShortLinkResolveController {
+  constructor(private svc: ShortLinkService) {}
+
+  @Get(':slug')
+  async resolve(@Param('slug') slug: string) {
+    const result = await this.svc.resolve(slug);
+    if (!result) throw new NotFoundException('Short link not found or inactive');
+    return result;
   }
 }
 
